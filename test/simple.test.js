@@ -56,13 +56,13 @@ describe('help ladder', () => {
     expect(simpleMarks(g).ghost).toBe(1);
     choose(g, 1);
     expect(attempt(g).ok).toBe(true);
-    expect(simpleStars(g, true)).toBe(1);
+    expect(simpleStars(g)).toBe(1);
   });
-  it('gives 3 stars for a right first try with a right prediction', () => {
+  it('gives 3 stars for a right first try without help', () => {
     const g = startSimple(ramp);
     choose(g, 3);
     attempt(g);
-    expect(simpleStars(g, true)).toBe(3);
+    expect(simpleStars(g)).toBe(3);
   });
   it('"?" climbs one level', () => {
     const g = startSimple(ramp);

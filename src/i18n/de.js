@@ -95,7 +95,7 @@ export default {
   cheer: ['Nicht schlimm, Erfinder brauchen viele Versuche!', 'Aus Fehlern lernt man am meisten.', 'Fast! Schau genau hin, wo es anders lief.'],
   stars: {
     s2plan: 'Bauplan ohne Fehler', s3apply: 'Rätsel beim ersten Versuch',
-    s1: 'Maschine läuft', s2: 'Richtig vorhergesagt', s2proof: 'Ohne Tipp', s2det: 'Beim ersten Raten', s3: 'Beim ersten Kurbeln', s3det: 'Ohne Tipp',
+    s1: 'Maschine läuft', s2: 'Richtig vorhergesagt', s2help: 'Ohne Hilfe', s2proof: 'Ohne Tipp', s2det: 'Beim ersten Raten', s3: 'Beim ersten Kurbeln', s3det: 'Ohne Tipp',
     total: '{n} von {m} Sternen', again: 'Nochmal für mehr Sterne?',
   },
   sound: { on: 'Ton an', off: 'Ton aus' },
