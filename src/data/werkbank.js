@@ -25,7 +25,7 @@ export const WERKBANK = [
     solution: { pulleys: [[0, 'ps'], [1, 'pl']], belts: [[0, 1]] },
   },
   {
-    id: 'w4', load: 'piano', strength: 12, weight: 90, made: { pl: 'm3' },
+    id: 'w4', load: 'piano', strength: 12, weight: 90, made: { pl: 'm3' }, firstHelp: 2,
     axles: [{ kind: 'crank', x: 4, y: 21 }, { kind: 'free', x: 4, y: 17 }, { kind: 'drum', x: 14, y: 7 }],
     crate: { gs: 1, gm: 2, gl: 1, ps: 1, pl: 1, belt: 1 },
     solution: { gears: [[0, 'gs'], [1, 'gl']], pulleys: [[1, 'ps'], [2, 'pl']], belts: [[1, 2]] },

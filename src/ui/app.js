@@ -6,6 +6,7 @@ import { ISLANDS, islandOpen, stopOpen, allSolved } from '../data/world.js';
 import { startRiddle, riddleBody, riddleActions, riddleStars, ruleText } from './riddleui.js';
 import { mapSVG as islandMapSVG } from './mapsvg.js';
 import { startBench, inventory as benchInv, put, takeOff, belt as addBenchBelt, undo as benchUndo, crank as benchCrank, predictionKey } from '../game/benchgame.js';
+import { helpLevel, askHelp, helpMarks, nextStep, MAX_HELP } from '../game/help.js';
 import { benchSVG, LIFT, PER_TURN, U } from './benchsvg.js';
 import { pathToDrum, GEAR_R, PULLEY_R } from '../sim/bench.js';
 import { startPuzzle, inventory, place, remove, addBelt, removeBeltsAt, flipCrank, undo, run } from '../game/board.js';
@@ -271,11 +272,11 @@ function benchHTML() {
       ${soundBtn()}</header>
     <div class="goal"><p>${esc(t(`bench.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
     ${chips}
-    <div class="benchwrap">${benchSVG(p, bn.g.bench, { sel: bn.beltFrom, bumps: v.bumps, path: v.path, lift: v.lift, labels: v.labels })}<div class="turns" ${v.turns ? '' : 'hidden'}>🔄 ${t('bench.turns', { n: v.turns || 0 })}</div></div>
     <div class="rixline">${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}</div>
+    <div class="benchwrap">${benchSVG(p, bn.g.bench, { sel: bn.beltFrom, bumps: v.bumps, path: v.path, lift: v.lift, labels: v.labels, ...helpMarks(bn.g) })}<div class="turns" ${v.turns ? '' : 'hidden'}>🔄 ${t('bench.turns', { n: v.turns || 0 })}</div></div>
     <div class="dock"><div class="crate">${crate}</div>
       <div class="controls"><button class="ib" data-act="bnUndo" aria-label="${t('ui.undo')}">↶</button>
-        <button class="ib" data-act="bnHint" aria-label="${t('ui.hint')}">?</button>
+        <button class="ib hintbtn" data-act="bnHint" aria-label="${t('ui.hint')}">?${helpLevel(bn.g) ? `<span class="cnt">${helpLevel(bn.g)}</span>` : ''}</button>
         <button class="btn go" data-act="bnStart">${t('bench.start')} ⟳</button></div></div>
   </div>`;
 }
@@ -428,8 +429,21 @@ function afterRun(out, res, items, picks, stage = []) {
   stageFrame(app.querySelector('svg.stage'), stage, 1);
 }
 
+function helpText(g) {
+  const lv = helpLevel(g);
+  if (lv <= 0) return t('bench.help.h0');
+  if (lv >= MAX_HELP) {
+    const st = nextStep(g);
+    if (!st) return t('bench.help.stepDone');
+    if (st.kind === 'part') return t('bench.help.stepPart', { part: t(`bench.help.acc.${st.part}`) });
+    return t(st.kind === 'clear' ? 'bench.help.stepClear' : 'bench.help.stepBelt');
+  }
+  return t(`bench.help.${g.puzzle.id}.h${lv}`);
+}
+
 function benchRun(predicted) {
   const bn = S.bn;
+  const lvBefore = helpLevel(bn.g);
   const pick = predicted ? S.sheet?.pick : null;
   S.sheet = null;
   bn.tool = null;
@@ -452,7 +466,7 @@ function benchRun(predicted) {
   }
   const svg = app.querySelector('svg.bench');
   const counter = app.querySelector('.benchwrap .turns');
-  const after = () => benchAfter(res, out, turns, lift, pick);
+    const after = () => benchAfter(res, out, turns, lift, pick, lvBefore);
   if (!svg) return after();
   if (out.why === 'heavy' || out.why === 'bump' || out.why === 'jam' || out.why === 'still') {
     svg.classList.add(out.why === 'still' ? 'freespin' : 'wobble');
@@ -497,7 +511,7 @@ function spinBench(svg, res, turns, lift, T, counter, done) {
   anim = requestAnimationFrame(step);
 }
 
-function benchAfter(res, out, turns, lift, pick) {
+function benchAfter(res, out, turns, lift, pick, lvBefore = 0) {
   const bn = S.bn;
   const p = bn.g.puzzle;
   const labels = {};
@@ -507,11 +521,13 @@ function benchAfter(res, out, turns, lift, pick) {
   if (out.ok) {
     const id = p.id;
     if (!solved(id)) S.save.solved.push(id);
-    const n = 1 + (bn.predRight ? 1 : 0) + (bn.g.runs <= 1 ? 1 : 0);
+    const lv = helpLevel(bn.g);
+    const shown = lv > 0;
+    const n = Math.min([3, 2, 2, 1][lv], 1 + (bn.predRight ? 1 : 0) + (bn.g.runs <= 1 ? 1 : 0));
     S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
     save(S.save);
     const text = p.needRate ? t('bench.okFast', { r: fracText(res.drum) }) : t('bench.ok', { force: Math.round(out.force), weight: p.weight, turns });
-    S.sheet = { type: 'result', ok: true, text, extra: predText, stars: n, starWhy: [[true, t('stars.s1')], [bn.predRight, t('stars.s2')], [bn.g.runs <= 1, t('stars.s3')]] };
+    S.sheet = { type: 'result', ok: true, text, extra: predText, stars: n, starWhy: shown ? [[true, t('stars.s1')], [bn.predRight && lv < MAX_HELP, t('stars.s2')], [false, t('bench.help.shownStar')]] : [[true, t('stars.s1')], [bn.predRight, t('stars.s2')], [bn.g.runs <= 1, t('stars.s3')]] };
     render();
     sfx.win();
     for (let i = 0; i < n; i++) setTimeout(() => sfx.star(i), 500 + i * 250);
@@ -522,7 +538,12 @@ function benchAfter(res, out, turns, lift, pick) {
   if (out.why === 'jam') bn.view.path = [res.jam.at, res.jam.from];
   const vars = { force: Math.round(out.force || 0), weight: p.weight, load: t(`bench.loads.${p.load}`), r: res.drum ? fracText(res.drum) : '0', need: p.needRate };
   if (out.why !== 'heavy') sfx.oops();
-  S.sheet = { type: 'result', ok: false, mood: out.why === 'bump' || out.why === 'jam' ? 'dizzy' : 'sad', text: t(`bench.why.${out.why}`, vars), extra: `${predText} ${rand(t('cheer'))}`.trim() };
+  const newHelp = helpLevel(bn.g) > lvBefore;
+  if (newHelp || helpLevel(bn.g)) {
+    S.rix = helpText(bn.g);
+    S.rixMood = '';
+  }
+  S.sheet = { type: 'result', ok: false, mood: out.why === 'bump' || out.why === 'jam' ? 'dizzy' : 'sad', text: t(`bench.why.${out.why}`, vars), extra: `${predText} ${newHelp ? t('bench.help.more') : rand(t('cheer'))}`.trim() };
   render();
 }
 
@@ -728,7 +749,7 @@ const actions = {
       bn.beltFrom = null;
       if (r.ok) {
         sfx.place();
-        S.rix = '';
+        S.rix = helpLevel(bn.g) >= MAX_HELP ? helpText(bn.g) : '';
         if ((benchInv(bn.g).belt || 0) <= 0) bn.tool = null;
       } else S.rix = r.why === 'beltNeed' ? t('bench.beltNeed') : r.why === 'empty' ? t('rix.noMore') : '';
       return;
@@ -737,14 +758,16 @@ const actions = {
       const r = put(bn.g, i, bn.tool);
       if (r.ok) {
         sfx.place();
-        S.rix = '';
+        S.rix = helpLevel(bn.g) >= MAX_HELP ? helpText(bn.g) : '';
         if ((benchInv(bn.g)[bn.tool] || 0) <= 0) bn.tool = null;
       } else S.rix = r.why === 'empty' ? t('rix.noMore') : t(`bench.${r.why}`);
       return;
     }
     const r = takeOff(bn.g, i);
-    if (r.ok) sfx.remove();
-    else S.rix = t('bench.tapAxle');
+    if (r.ok) {
+      sfx.remove();
+      if (helpLevel(bn.g) >= MAX_HELP) S.rix = helpText(bn.g);
+    } else S.rix = t('bench.tapAxle');
   },
   bnUndo() {
     benchUndo(S.bn.g);
@@ -753,10 +776,8 @@ const actions = {
   },
   bnHint() {
     S.bn.hintUsed = true;
-    const p = S.bn.g.puzzle;
-    S.rix = p.needRate
-      ? 'Ein großes Rad an der Kurbel treibt ein kleines an: Das kleine muss sich viel öfter drehen. Schneller, aber mit weniger Kraft.'
-      : 'Ein kleines Rad an der Kurbel treibt ein großes an: Du musst öfter kurbeln, aber am Seil kommt viel mehr Kraft an.';
+    askHelp(S.bn.g);
+    S.rix = helpText(S.bn.g);
     S.rixMood = '';
   },
   bnStart() {
