@@ -90,3 +90,16 @@ export const STRAND = [
     concept: true,
   },
 ];
+
+const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
+// Stations in order of how many machines they use and how they are combined. Inside a station the
+// task goes from easy to hard: step 1 picks one of a few pictures, step 2 applies it (the child builds
+// or sets it up alone). The station counts as solved when its last step is solved.
+export const STATIONS = [
+  ['e1', 's1'], // lever: pictures, then place the wooden block anywhere
+  ['s2'], // ramp
+  ['s3'], // wheel and axle
+  ['s4'], // pulley
+  ['s6'], // two gears: small and big
+  ['s5'], // several gears in a row
+].map((ids) => ids.map((id) => P[id]));

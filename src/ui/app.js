@@ -331,6 +331,7 @@ function simpleHTML() {
     <header class="top"><button class="ib" data-act="openMap" aria-label="${t('ui.back')}">←</button>
       <div class="mid"><b>${esc(t(`simple.${p.id}.title`))}</b><small>${t(`islands.${island().id}`)} · ${S.stopI + 1} / ${island().stops.length}</small></div>
       ${soundBtn()}</header>
+    ${sp.steps > 1 ? `<div class="steps">${Array.from({ length: sp.steps }, (_, k) => `<span class="${k === sp.step ? 'on' : k < sp.step ? 'done' : ''}">${k < sp.step ? '✓ ' : ''}${t('simple.stepName', { n: k + 1, of: sp.steps })}: ${t(`simple.stepKind.${k === 0 ? 'pick' : 'apply'}`)}</span>`).join('')}</div>` : ''}
     <div class="goal"><span class="goaltag">📜 ${t('ui.task')}</span><p>${esc(t(`simple.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
     ${chips}
     <div class="rixline">${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}</div>
@@ -610,7 +611,7 @@ function simpleAfter(out, pick, lvBefore) {
     S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
     save(S.save);
     S.sheet = {
-      type: 'result', ok: true, text: t(`simple.${id}.ok`, { force: Math.round(out.force) }), extra: predText, explain: simpleExplainHTML(p, g.choice), stars: n,
+      type: 'result', ok: true, text: t(`simple.${id}.ok`, { force: Math.round(out.force) }), extra: sp.step < sp.steps - 1 ? t('simple.stepNext') : predText, explain: sp.step < sp.steps - 1 ? '' : simpleExplainHTML(p, g.choice), stars: n,
       starWhy: [[true, t('stars.s1')], [lv === 0, lv >= MAX_HELP ? t('bench.help.shownStar') : t('stars.s2help')], [g.runs <= 1, t('stars.s3')]],
     };
     render();
@@ -1030,6 +1031,15 @@ function animate(res, stage, done) {
 }
 
 // ---------------------------------------------------------------- actions
+function openStep(stop, k) {
+  const p = stop.steps[k];
+  S.sp = { g: startSimple(p), view: { scene: {} }, predRight: false, step: k, steps: stop.steps.length };
+  S.screen = 'simple';
+  S.sheet = null;
+  S.rix = t(p.cards ? 'simple.pickCard' : p.kind === 'lever' ? 'simple.pickLever' : p.kind === 'ramp' ? 'simple.pickRamp' : 'simple.pickCrate');
+  S.rixMood = '';
+}
+
 function openStop(i) {
   S.stopI = i;
   const stop = island().stops[i];
@@ -1041,10 +1051,9 @@ function openStop(i) {
     return;
   }
   if (stop.kind === 'simple') {
-    S.sp = { g: startSimple(stop.puzzle), view: { scene: {} }, predRight: false };
-    S.screen = 'simple';
-    S.rix = t(stop.puzzle.cards ? 'simple.pickCard' : stop.puzzle.kind === 'lever' ? 'simple.pickLever' : stop.puzzle.kind === 'ramp' ? 'simple.pickRamp' : 'simple.pickCrate');
-    S.rixMood = '';
+    // a station with several steps goes on where the child stopped last time
+    const k = stop.steps.findIndex((p) => !solved(p.id));
+    openStep(stop, k < 0 ? 0 : k);
     return;
   }
   if (stop.kind === 'bench') {
@@ -1124,6 +1133,7 @@ const actions = {
     if (!isMuted()) sfx.tap();
   },
   replay() {
+    if (S.screen === 'simple') return openStep(island().stops[S.stopI], S.sp.step);
     openStop(S.stopI);
   },
   spPick(el) {
@@ -1331,6 +1341,7 @@ const actions = {
     S.sheet = null;
   },
   afterSolve() {
+    if (S.screen === 'simple' && S.sp.step < S.sp.steps - 1) return openStep(island().stops[S.stopI], S.sp.step + 1);
     if (S.screen === 'riddle' || S.screen === 'bench' || S.screen === 'simple') return nextAfterSolve();
     const p = S.g.puzzle;
     if (p.law && !S.save.notebook.some((e) => e.law === p.law)) {

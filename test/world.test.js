@@ -4,6 +4,14 @@ import { RULES } from '../src/riddle/index.js';
 import de from '../src/i18n/de.js';
 
 describe('world', () => {
+  it('builds the easiest island from easy to hard: picture step first, then apply; two gears before several', () => {
+    const strand = ISLANDS[0].stops;
+    expect(strand[0].steps.map((p) => p.id)).toEqual(['e1', 's1']);
+    expect(strand[0].steps[0].cards).toBe(true);
+    expect(strand[0].id).toBe('s1');
+    expect(strand.map((s) => s.puzzle.kind)).toEqual(['lever', 'ramp', 'wheel', 'pulley', 'geardiff', 'gearsame']);
+  });
+
   it('has every stop with a puzzle or a known secret machine, and texts for it', () => {
     const ids = new Set();
     for (const isl of ISLANDS) {

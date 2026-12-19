@@ -2,10 +2,11 @@
 // machine on the one before it runs. Stops are gear puzzles (src/data/bucht.js) or secret
 // machines from the Think Lab (src/riddle): test, find the rule, predict, apply.
 import { WERKBANK } from './werkbank.js';
-import { STRAND } from './strand.js';
+import { STATIONS } from './strand.js';
 
 const BENCH = Object.fromEntries(WERKBANK.map((p) => [p.id, p]));
-const simple = (p) => ({ id: p.id, kind: 'simple', puzzle: p });
+// A simple-machine station: one or more steps (easy to hard). Its id is the last step's id.
+const simple = (steps) => ({ id: steps.at(-1).id, kind: 'simple', puzzle: steps[0], steps });
 const bench = (id) => ({ id, kind: 'bench', puzzle: BENCH[id] });
 // A secret machine has a job: it makes a part a workbench needs (gives) or opens the way on (opens).
 const riddle = (id, rule, level, job = {}) => ({ id, kind: 'riddle', rule, level, ...job });
@@ -17,7 +18,7 @@ export const ISLANDS = [
     // The easiest island: the two simplest machines, the lever and the ramp. One choice per puzzle.
     id: 'strand',
     theme: { sea: '#8FD3F4', sand: '#F6DFA4', land: '#F2C98B' },
-    stops: STRAND.map(simple),
+    stops: STATIONS.map(simple),
   },
   {
     id: 'bucht',
