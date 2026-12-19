@@ -1,22 +1,38 @@
 // Scenes for the lever and the ramp, drawn to scale so sizes compare like in real life.
 // Lever: 1 m = 120 px. Ramp: 1 m = 70 px. A child is 1.30 m tall in both.
+// Every moving thing is its own group, so the animation in app.js can move it:
+//   .sp-plank (rotates about the stone), .sp-rock, .sp-barrel-at / .sp-barrel-spin,
+//   .sp-pusher (the child walking up the ramp), .sp-arm (the arm reaching the plank end),
+//   .sp-gauge-fill (the force gauge).
 import { rampRun } from '../sim/simple.js';
 
 const INK = '#1B2140';
 export const SW = 380;
 export const SH = 280;
+const rad = (d) => (d * Math.PI) / 180;
+const rot = (x, y, cx, cy, deg) => {
+  const a = rad(deg);
+  return { x: cx + (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a), y: cy + (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a) };
+};
 
-function child(x, ground, s, pose = 'stand') {
-  // a child about 1.30 m tall; s = px per metre
+/** A child about 1.30 m tall standing with feet at (x, ground). Returns the parts and the shoulder. */
+function childParts(x, ground, s) {
   const h = 1.3 * s;
   const head = h * 0.13;
   const top = ground - h;
-  const arms = pose === 'push' ? `M${x} ${top + h * 0.32} L${x - h * 0.3} ${top + h * 0.42}` : pose === 'down' ? `M${x} ${top + h * 0.32} L${x - h * 0.28} ${top + h * 0.58}` : `M${x} ${top + h * 0.32} L${x - h * 0.16} ${top + h * 0.52} M${x} ${top + h * 0.32} L${x + h * 0.14} ${top + h * 0.52}`;
-  return `<g class="sp-child" stroke="${INK}" stroke-width="${Math.max(3, s * 0.04)}" stroke-linecap="round" fill="none">
-    <path d="M${x} ${top + head * 2} L${x} ${top + h * 0.6} M${x} ${top + h * 0.6} L${x - h * 0.1} ${ground} M${x} ${top + h * 0.6} L${x + h * 0.1} ${ground} ${arms}"/>
-    <path d="M${x - h * 0.1} ${top + head * 2.1} h${h * 0.2} l${h * 0.03} ${h * 0.4} h-${h * 0.26}z" fill="#FF8A3D"/>
-    <circle cx="${x}" cy="${top + head}" r="${head}" fill="#F2C29B"/><path d="M${x - head} ${top + head * 0.8} q${head} -${head * 1.4} ${head * 2} 0" fill="#5A3A22"/></g>`;
+  const sw = Math.max(3, s * 0.04);
+  const shoulder = { x, y: top + h * 0.32 };
+  const body = `<path d="M${x} ${top + head * 2} L${x} ${top + h * 0.6} M${x} ${top + h * 0.6} L${x - h * 0.1} ${ground} M${x} ${top + h * 0.6} L${x + h * 0.1} ${ground}" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" fill="none"/>
+    <path d="M${x - h * 0.1} ${top + head * 2.1} h${h * 0.2} l${h * 0.03} ${h * 0.4} h-${h * 0.26}z" fill="#FF8A3D" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"/>
+    <circle cx="${x}" cy="${top + head}" r="${head}" fill="#F2C29B" stroke="${INK}" stroke-width="${sw}"/><path d="M${x - head} ${top + head * 0.8} q${head} -${head * 1.4} ${head * 2} 0" fill="#5A3A22"/>`;
+  return { body, shoulder, sw, h };
 }
+const armPath = (sh, hand) => {
+  // shoulder -> elbow -> hand, elbow bent a little downwards
+  const ex = (sh.x + hand.x) / 2 + 4;
+  const ey = (sh.y + hand.y) / 2 + 8;
+  return `M${sh.x} ${sh.y} Q${ex} ${ey} ${hand.x.toFixed(1)} ${hand.y.toFixed(1)}`;
+};
 
 function sky(ground) {
   // sky and sand reach past the picture so a tall phone screen shows no empty band
@@ -25,16 +41,38 @@ function sky(ground) {
     <rect x="-400" y="${ground}" width="${SW + 800}" height="${SH - ground + 600}" fill="#F6DFA4"/><path d="M-400 ${ground} H${SW + 400}" stroke="${INK}" stroke-width="2.5"/>`;
 }
 
-function rock(cx, cy, r) {
-  return `<path d="M${cx - r} ${cy + r * 0.2} Q${cx - r * 0.95} ${cy - r * 0.8} ${cx - r * 0.1} ${cy - r} Q${cx + r * 0.9} ${cy - r * 0.9} ${cx + r} ${cy + r * 0.1} Q${cx + r * 0.8} ${cy + r} ${cx} ${cy + r} Q${cx - r * 0.8} ${cy + r} ${cx - r} ${cy + r * 0.2}Z" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/><path d="M${cx - r * 0.4} ${cy - r * 0.3} q${r * 0.3} -${r * 0.2} ${r * 0.6} 0" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/>`;
+function rockShape(r) {
+  // centred on 0,0 so it can roll
+  return `<path d="M${-r} ${r * 0.2} Q${-r * 0.95} ${-r * 0.8} ${-r * 0.1} ${-r} Q${r * 0.9} ${-r * 0.9} ${r} ${r * 0.1} Q${r * 0.8} ${r} 0 ${r} Q${-r * 0.8} ${r} ${-r} ${r * 0.2}Z" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/><path d="M${-r * 0.4} ${-r * 0.3} q${r * 0.3} -${r * 0.2} ${r * 0.6} 0" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/><circle cx="${r * 0.35}" cy="${r * 0.4}" r="${r * 0.12}" fill="#7C8597"/>`;
+}
+
+/** Force gauge: how hard the child must push, against what the child can. */
+export const GAUGE = { x: 14, y: 12, w: 170, h: 14 };
+export function gaugeScale(strength) {
+  return strength * 3; // the bar ends at three times the child's strength
+}
+function gaugeSVG(strength, need) {
+  const { x, y, w, h } = GAUGE;
+  const max = gaugeScale(strength);
+  const mine = x + (w * strength) / max;
+  const fw = need == null ? 0 : (w * Math.min(need, max)) / max;
+  const over = need != null && need > strength + 1e-9;
+  return `<g class="sp-gauge"><rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 30}" rx="8" fill="#fff" opacity=".85" stroke="${INK}" stroke-width="1.5"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#E9EDF5" stroke="${INK}" stroke-width="1.5"/>
+    <rect class="sp-gauge-fill ${over ? 'over' : 'ok'}" x="${x}" y="${y}" width="${fw.toFixed(1)}" height="${h}" rx="4"/>
+    <path d="M${mine} ${y - 4} v${h + 8}" stroke="${INK}" stroke-width="3"/>
+    <text x="${mine}" y="${y + h + 14}" text-anchor="middle" class="sp-gtext">💪 ${strength} kg</text>
+    <text class="sp-gauge-need" x="${x + w}" y="${y + h + 14}" text-anchor="end">${need == null ? '' : `nötig: ${Math.round(need)} kg${need > max ? ' ▶' : ''}`}</text></g>`;
 }
 
 // ------------------------------------------------------------------ lever
 export const LV = { s: 120, ground: 222, x0: 44, field: 56, stone: 36, thick: 10 };
+const ROCK_R = 0.24 * LV.s; // rock about 48 cm across
+
 export function leverGeom(p, slot) {
   const { ground, x0, field, stone, thick } = LV;
   const len = p.fields * field;
-  if (slot == null) return { px: x0 + len / 2, py: ground - thick / 2, a0: 0, a1: 0, len };
+  if (slot == null) return { px: x0 + len / 2, py: ground - thick / 2, a0: 0, a1: 0, len, flat: true };
   const px = x0 + slot * field;
   const py = ground - stone - thick / 2;
   const drop = ground - thick / 2 - py;
@@ -42,18 +80,26 @@ export function leverGeom(p, slot) {
   const a1 = (Math.asin(Math.min(1, drop / ((p.fields - slot) * field))) * 180) / Math.PI; // your end down
   return { px, py, a0, a1, len };
 }
+/** Where the rock's centre and the plank's right end (your hands) are at plank angle `ang`. */
+export function leverPoints(p, geo, ang) {
+  const { x0, thick } = LV;
+  const rock = rot(x0 + ROCK_R * 0.95, geo.py - thick / 2 - ROCK_R * 0.92, geo.px, geo.py, ang);
+  const hand = rot(x0 + geo.len, geo.py - thick / 2, geo.px, geo.py, ang);
+  return { rock, hand };
+}
+export const LEVER_CHILD_X = LV.x0 + 5 * LV.field + 30;
 
 function leverSVG(p, g, o) {
   const { ground, x0, field, stone, thick, s } = LV;
   const geo = leverGeom(p, g.choice);
-  const len = geo.len;
-  const rr = 0.24 * s; // rock 48 cm across
+  const ang = o.angle ?? geo.a0;
+  const pts = leverPoints(p, geo, ang);
   const marks = [];
   for (let k = 1; k < p.fields; k++) marks.push(`<path d="M${x0 + k * field} ${geo.py - thick / 2} v${thick}" stroke="${INK}" stroke-width="1.5" opacity=".5"/>`);
-  const ang = o.angle ?? geo.a0;
-  const plank = `<g class="sp-plank" style="transform-origin:${geo.px}px ${geo.py}px" transform="rotate(${ang} ${geo.px} ${geo.py})">
-      <rect x="${x0}" y="${geo.py - thick / 2}" width="${len}" height="${thick}" rx="3" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>${marks.join('')}
-      <g class="sp-load">${rock(x0 + rr * 0.9, geo.py - thick / 2 - rr * 0.92, rr)}</g></g>`;
+  const plank = `<g class="sp-plank" transform="rotate(${ang.toFixed(2)} ${geo.px} ${geo.py})">
+      <rect x="${x0}" y="${geo.py - thick / 2}" width="${geo.len}" height="${thick}" rx="3" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>${marks.join('')}</g>`;
+  const rk = o.rock || pts.rock;
+  const rockG = o.rockGone ? '' : `<g class="sp-rock" transform="translate(${rk.x.toFixed(1)} ${rk.y.toFixed(1)}) rotate(${(o.rockSpin || 0).toFixed(1)})">${rockShape(ROCK_R)}</g>`;
   const stoneAt = (x, cls = '') => `<path class="${cls}" d="M${x} ${ground - stone} L${x + stone * 0.6} ${ground} H${x - stone * 0.6}Z" fill="#7C8597" stroke="${INK}" stroke-width="2.5"/>`;
   const fulcrum = g.choice != null ? stoneAt(x0 + g.choice * field) : '';
   const ghost = o.ghost != null ? `<path class="sp-ghost" d="M${x0 + o.ghost * field} ${ground - stone} L${x0 + o.ghost * field + stone * 0.6} ${ground} H${x0 + o.ghost * field - stone * 0.6}Z"/>` : '';
@@ -65,14 +111,18 @@ function leverSVG(p, g, o) {
         <circle cx="${x}" cy="${ground + 32}" r="20"/><text x="${x}" y="${ground + 38}" text-anchor="middle">${crossed ? '✗' : c}</text></g>`;
     })
     .join('');
-  const handX = x0 + len + 16;
+  const kid = childParts(LEVER_CHILD_X, ground, s);
   return `<svg class="simple lever" viewBox="0 0 ${SW} ${SH}" role="img" aria-label="Hebel">${sky(ground)}
-    ${ghost}${fulcrum}${plank}${child(handX + 10, ground, s, 'down')}
+    ${ghost}${fulcrum}${plank}${rockG}
+    <g class="sp-kid ${o.strain ? 'strain' : ''}">${kid.body}<path class="sp-arm" data-sx="${kid.shoulder.x}" data-sy="${kid.shoulder.y}" d="${armPath(kid.shoulder, pts.hand)}" stroke="${INK}" stroke-width="${kid.sw}" stroke-linecap="round" fill="none"/></g>
+    ${gaugeSVG(p.strength, o.need)}
     <text x="${x0}" y="${ground + 66}" class="sp-dim">0,5 m je Feld · Brett 2,5 m</text>${slots}</svg>`;
 }
 
 // ------------------------------------------------------------------ ramp
-export const RP = { s: 70, ground: 226, jettyX: 296, boulderX: 51 };
+export const RP = { s: 70, ground: 226, jettyX: 296, boulderX: 51, startX: 150 };
+export const BARREL_R = 0.3 * RP.s; // barrel 60 cm
+export const KID_GAP = 26; // from the barrel's back to the child's feet
 export function rampGeom(p, L) {
   const { s, ground, jettyX } = RP;
   const top = ground - p.height * s;
@@ -84,18 +134,18 @@ export function rampGeom(p, L) {
   return { x0, y0: ground, x1: fits ? jettyX : x0 + run * s, y1: top, fits, top };
 }
 
-function barrel(cx, cy, r) {
-  return `<g class="sp-barrel"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#B9773E" stroke="${INK}" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="${r * 0.72}" fill="none" stroke="#6E4422" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="${r * 0.18}" fill="#6E4422"/></g>`;
+function barrelShape(r) {
+  return `<circle r="${r}" fill="#B9773E" stroke="${INK}" stroke-width="3"/><circle r="${r * 0.72}" fill="none" stroke="#6E4422" stroke-width="2.5"/><path d="M${-r * 0.7} 0 H${r * 0.7} M0 ${-r * 0.7} V${r * 0.7}" stroke="#6E4422" stroke-width="2"/><circle r="${r * 0.16}" fill="#6E4422"/>`;
 }
 
 function rampSVG(p, g, o) {
-  const { s, ground, jettyX, boulderX } = RP;
+  const { s, ground, jettyX, boulderX, startX } = RP;
   const top = ground - p.height * s;
   const geo = rampGeom(p, g.choice);
-  const jetty = `<rect x="${jettyX}" y="${top}" width="${SW - jettyX}" height="${ground - top}" fill="#B07A46" stroke="${INK}" stroke-width="2.5"/>
-    <path d="M${jettyX} ${top + 18} H${SW} M${jettyX} ${top + 40} H${SW} M${jettyX} ${top + 62} H${SW}" stroke="${INK}" stroke-width="1.5" opacity=".4"/>
-    <path d="M${jettyX + 40} ${top} v-30 h24 l6 10 l-6 10 h-24" fill="#FF5A36" stroke="${INK}" stroke-width="2"/>`;
-  const boulder = `<path d="M0 ${ground} V${ground - 70} Q20 ${ground - 96} ${boulderX - 6} ${ground - 72} Q${boulderX + 6} ${ground - 40} ${boulderX} ${ground}Z" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/>`;
+  const jetty = `<rect x="${jettyX}" y="${top}" width="${SW - jettyX + 400}" height="${ground - top}" fill="#B07A46" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M${jettyX} ${top + 18} H${SW + 400} M${jettyX} ${top + 40} H${SW + 400} M${jettyX} ${top + 62} H${SW + 400}" stroke="${INK}" stroke-width="1.5" opacity=".4"/>
+    <path d="M${jettyX + 46} ${top} v-30 h24 l6 10 l-6 10 h-24" fill="#FF5A36" stroke="${INK}" stroke-width="2"/>`;
+  const boulder = `<path d="M-400 ${ground} V${ground - 70} H0 Q20 ${ground - 96} ${boulderX - 6} ${ground - 72} Q${boulderX + 6} ${ground - 40} ${boulderX} ${ground}Z" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/>`;
   const dims = `<path d="M${jettyX + 22} ${top + 2} v${ground - top - 4}" stroke="${INK}" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${jettyX + 28}" y="${(top + ground) / 2 + 4}" class="sp-dim">1 m</text>
     <path d="M${boulderX} ${ground + 18} H${jettyX}" stroke="${INK}" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${(boulderX + jettyX) / 2}" y="${ground + 34}" text-anchor="middle" class="sp-dim">${String(p.space).replace('.', ',')} m Sand</text>`;
   const board = geo
@@ -103,16 +153,23 @@ function rampSVG(p, g, o) {
     : '';
   const ghostGeo = o.ghost != null ? rampGeom(p, o.ghost) : null;
   const ghost = ghostGeo ? `<path class="sp-ghostline" d="M${ghostGeo.x0} ${ghostGeo.y0} L${ghostGeo.x1} ${ghostGeo.y1}"/>` : '';
-  const br = 0.3 * s; // barrel 60 cm
-  const bx = o.barrel?.x ?? 150;
-  const by = o.barrel?.y ?? ground - br;
+  const b = o.barrel || { x: startX, y: ground - BARREL_R, spin: 0 };
+  const kidAt = o.kid || { x: b.x - BARREL_R - KID_GAP, y: ground, lean: 0 };
+  const kid = childParts(0, 0, s);
+  const hy = kid.h * 0.42 - BARREL_R;
+  const hand = { x: KID_GAP + BARREL_R - Math.sqrt(Math.max(0, BARREL_R * BARREL_R - hy * hy)), y: -kid.h * 0.42 };
   return `<svg class="simple ramp" viewBox="0 0 ${SW} ${SH}" role="img" aria-label="Rampe"><defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="${INK}"/></marker></defs>${sky(ground)}
-    ${jetty}${boulder}${ghost}${board}<g class="sp-load" transform="translate(${bx - 150} ${by - (ground - br)})">${barrel(150, ground - br, br)}</g>${o.barrel ? '' : child(108, ground, s, 'push')}${dims}</svg>`;
+    ${jetty}${boulder}${ghost}${board}
+    <g class="sp-pusher ${o.strain ? 'strain' : ''}" transform="translate(${kidAt.x.toFixed(1)} ${kidAt.y.toFixed(1)}) rotate(${(kidAt.lean || 0).toFixed(1)})">${kid.body}<path d="${armPath(kid.shoulder, hand)}" stroke="${INK}" stroke-width="${kid.sw}" stroke-linecap="round" fill="none"/></g>
+    <g class="sp-barrel-at" transform="translate(${b.x.toFixed(1)} ${b.y.toFixed(1)})"><g class="sp-barrel-spin" transform="rotate(${(b.spin || 0).toFixed(1)})">${barrelShape(BARREL_R)}</g></g>
+    ${gaugeSVG(p.strength, o.need)}${dims}</svg>`;
 }
 
 export function simpleSVG(p, g, o = {}) {
   return p.kind === 'lever' ? leverSVG(p, g, o) : rampSVG(p, g, o);
 }
+
+export { armPath, gaugeSVG };
 
 /** Board icons for the crate. */
 export function boardIcon(L) {
