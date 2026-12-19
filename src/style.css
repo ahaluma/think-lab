@@ -127,3 +127,70 @@ svg.board.shake { animation: shake 0.4s; }
 @media (min-width: 700px) {
   #app { max-width: 560px; }
 }
+
+/* ---------- fun pass: stage, map, stars, confetti, moods ---------- */
+.goal small { display: block; margin-top: 4px; font-weight: 500; color: var(--muted); }
+svg.stage { display: block; width: 100%; height: auto; max-height: 15dvh; border: 2.5px solid var(--ink); border-radius: 16px; background: #bfe6fa; }
+svg.stage.shake { animation: shake 0.4s; }
+svg.board { max-height: 45dvh; }
+.boardwrap.short svg.board { max-height: 36dvh; }
+.stage .st-emoji { font-size: 17px; text-anchor: middle; }
+.stage .st-want { font-size: 9px; font-weight: 800; fill: #fff; text-anchor: middle; }
+.stage .st-count { font-size: 16px; font-weight: 900; fill: var(--ink); }
+.stage .st-dot { fill: #fff; stroke: var(--ink); stroke-width: 2; transition: fill .2s; }
+.stage .st-dot.on { fill: var(--sun); }
+.stage .st-dot.over { fill: var(--bad); }
+.stage .bob { animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(2px) rotate(1deg); } }
+.stage .bellg.ring { animation: ring .5s ease-out; }
+@keyframes ring { 20% { transform: rotate(22deg); } 50% { transform: rotate(-18deg); } 80% { transform: rotate(8deg); } }
+.stage .arrived .load, .stage .arrived .bellg { animation: hop .5s ease-out 2; }
+@keyframes hop { 50% { transform: translateY(-6px); } }
+.stage .missed .bob { animation: wobble .4s ease-in-out 3; }
+@keyframes wobble { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+.stage .water { animation: waves 3s linear infinite; }
+@keyframes waves { to { transform: translateX(-28px); } }
+
+.mapwrap { border: 2.5px solid var(--ink); border-radius: 18px; overflow: hidden; }
+svg.map { display: block; width: 100%; height: auto; max-height: 72dvh; }
+.mnode { cursor: pointer; }
+.mnode .mdisc { stroke: var(--ink); stroke-width: 3; fill: #fff; }
+.mnode.open .mdisc { fill: var(--sun); }
+.mnode.solved .mdisc { fill: #ddf6e8; }
+.mnode.locked .mdisc { fill: #d9dbe3; }
+.mnode .mnum { font-size: 20px; font-weight: 900; text-anchor: middle; fill: var(--ink); }
+.mnode .mlock { font-size: 15px; text-anchor: middle; opacity: .7; }
+.mnode .mglow { fill: none; stroke: var(--go); stroke-width: 4; animation: glow 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes glow { 50% { opacity: .2; transform: scale(1.12); } }
+.mnode .mgear { animation: spin 6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.mstar { font-size: 14px; fill: #c9cbd6; text-anchor: middle; stroke: var(--ink); stroke-width: .6; }
+.mstar.on { fill: var(--sun); }
+.map .boat { animation: sail 7s ease-in-out infinite alternate; }
+@keyframes sail { to { transform: translate(14px, -4px); } }
+.nextup { min-height: 54px; font-size: 18px; }
+
+.stars { display: inline-flex; gap: 4px; }
+.stars i { font-style: normal; color: #c9cbd6; -webkit-text-stroke: 1.5px var(--ink); }
+.stars i.on { color: var(--sun); }
+.stars.big i { font-size: 44px; line-height: 1; }
+.stars.popin i.on { animation: starpop .45s cubic-bezier(.3,1.8,.5,1) both; animation-delay: calc(var(--d) + .4s); }
+@keyframes starpop { from { transform: scale(0) rotate(-90deg); } }
+.starbox { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.starbox ul { list-style: none; margin: 0; padding: 0; font-size: 14px; color: var(--muted); }
+.starbox li.on { color: var(--ink); font-weight: 700; }
+
+.rix .rixbot { transition: transform .2s; }
+.rix.happy .rixbot { animation: hop .5s ease-out 2; }
+.rix.dizzy .rixbot { animation: wobble .35s ease-in-out 3; }
+.rix.sad { background: #fde8e4; }
+
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+.confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: fall 2.2s ease-in forwards; }
+@keyframes fall { to { transform: translate(var(--x), 105dvh) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) {
+  .confetti, .stage .water, .stage .bob, .map .boat, .mnode .mgear, .mnode .mglow { animation: none !important; display: revert; }
+  .confetti { display: none; }
+}
+.puzzle .goal p { font-size: 15px; }
+.puzzle { gap: 8px; }

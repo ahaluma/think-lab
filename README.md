@@ -12,16 +12,23 @@ Zehn Rätsel, nur auf Deutsch:
 
 | # | Rätsel | Art | Was das Kind herausfindet |
 | --- | --- | --- | --- |
-| 1 | Die Lücke | Bauen | Zahnräder, die sich berühren, drehen sich mit |
-| 2 | Haken hoch | Bauen | Der Nachbar dreht andersrum (Notizbuch) |
-| 3 | Zwei Kräne | Bauen | Eine Kurbel, zwei Richtungen: vorher durchdenken |
-| 4 | Der lange Riemen | Bauen | Ein Riemen dreht gleich herum (Notizbuch) |
-| 5 | Schneller Kran | Bauen | Kleines Rad am Ende dreht schneller (Notizbuch) |
-| 6 | Die Hafenuhr | Rückwärts | 24 Zähne treiben 8 Zähne: 3×. Räder in der Mitte ändern das Tempo nicht (Notizbuch) |
-| 7 | Was ist kaputt? | Fehlersuche | Nur ein Teil darf getauscht werden |
+| 1 | Pip im Wasser | Bauen | Zahnräder, die sich berühren, drehen sich mit |
+| 2 | Mos Netz | Bauen | Der Nachbar dreht andersrum (Notizbuch) |
+| 3 | Zwei Schätze | Bauen | Eine Kurbel, zwei Richtungen: vorher durchdenken |
+| 4 | Gundula in Not | Bauen | Ein Riemen dreht gleich herum (Notizbuch) |
+| 5 | Schnell aufs Schiff | Bauen | Kleines Rad am Ende dreht schneller (Notizbuch) |
+| 6 | Die Mittagsglocke | Rückwärts | 24 Zähne treiben 8 Zähne: 3×. Räder in der Mitte ändern das Tempo nicht (Notizbuch) |
+| 7 | Die müde Glocke | Fehlersuche | Nur ein Teil darf getauscht werden |
 | 8 | Rix irrt sich | Beweis | Eine Behauptung mit einem Versuch widerlegen |
 | 9 | Die verschlossene Kiste | Detektiv | Aus Beobachtungen erschließen, was verborgen ist |
-| 10 | Die Meisterprüfung | Bauen | Zwei Kräne, Richtung und Tempo, Riemen und Räder |
+| 10 | Das große Finale | Bauen | Zwei Kräne, Richtung und Tempo, Riemen und Räder |
+
+Jedes Rätsel ist eine kleine Geschichte im Hafen: Papagei Pip ist ins Wasser gefallen, die Ziege
+Gundula sitzt im Boot fest, die Mittagsglocke soll dreimal läuten. Über dem Spielfeld zeigt eine
+Bühne, was die Maschine wirklich tut: Der Kran hebt die Ladung bis zur Fahne, dreht er falsch herum,
+macht es Platsch. Die Glocke läutet hörbar, das Kind zählt mit. Für jedes Rätsel gibt es bis zu drei
+Sterne (gelöst, richtig vorhergesagt, beim ersten Kurbeln). Die Karte ist eine gezeichnete Insel,
+gelöste Maschinen drehen sich. Alle Geräusche entstehen im Browser (Web Audio), ohne Dateien.
 
 Vor jedem Start sagt das Kind voraus, was passiert. Klappt es nicht, markiert das Spiel die Kette
 bis zur Stelle, die vom Ziel abweicht. Das Notizbuch hält die Vermutungen des Kindes fest: Bleistift,
