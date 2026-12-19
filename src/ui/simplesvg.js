@@ -136,7 +136,7 @@ export function rampGeom(p, L) {
   const run = rampRun(L, p.height);
   const fits = run <= p.space + 1e-9;
   // a board that does not fit rests on the boulder and sticks out past the jetty
-  const x0 = fits ? jettyX - run * s : RP.boulderX;
+  const x0 = fits ? jettyX - run * s : jettyX - p.space * s;
   return { x0, y0: ground, x1: fits ? jettyX : x0 + run * s, y1: top, fits, top };
 }
 
@@ -145,14 +145,15 @@ function barrelShape(r) {
 }
 
 function rampSVG(p, g, o) {
-  const { s, ground, jettyX, boulderX, startX } = RP;
+  const { s, ground, jettyX, startX } = RP;
+  const boulderX = jettyX - p.space * s; // the rocks end where the sand begins
   const top = ground - p.height * s;
   const geo = rampGeom(p, g.choice);
   const jetty = `<rect x="${jettyX}" y="${top}" width="${SW - jettyX + 400}" height="${ground - top}" fill="#B07A46" stroke="${INK}" stroke-width="2.5"/>
     <path d="M${jettyX} ${top + 18} H${SW + 400} M${jettyX} ${top + 40} H${SW + 400} M${jettyX} ${top + 62} H${SW + 400}" stroke="${INK}" stroke-width="1.5" opacity=".4"/>
     <path d="M${jettyX + 46} ${top} v-30 h24 l6 10 l-6 10 h-24" fill="#FF5A36" stroke="${INK}" stroke-width="2"/>`;
   const boulder = `<path d="M-400 ${ground} V${ground - 70} H0 Q20 ${ground - 96} ${boulderX - 6} ${ground - 72} Q${boulderX + 6} ${ground - 40} ${boulderX} ${ground}Z" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/>`;
-  const dims = `<path d="M${jettyX + 22} ${top + 2} v${ground - top - 4}" stroke="${INK}" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${jettyX + 28}" y="${(top + ground) / 2 + 4}" class="sp-dim">1 m</text>
+  const dims = p.concept ? '' : `<path d="M${jettyX + 22} ${top + 2} v${ground - top - 4}" stroke="${INK}" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${jettyX + 28}" y="${(top + ground) / 2 + 4}" class="sp-dim">1 m</text>
     <path d="M${boulderX} ${ground + 18} H${jettyX}" stroke="${INK}" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${(boulderX + jettyX) / 2}" y="${ground + 34}" text-anchor="middle" class="sp-dim">${String(p.space).replace('.', ',')} m Sand</text>`;
   const board = geo
     ? `<g class="sp-board ${geo.fits ? '' : 'nofit'}"><path d="M${geo.x0} ${geo.y0} L${geo.x1} ${geo.y1}" stroke="${INK}" stroke-width="12" stroke-linecap="round"/><path d="M${geo.x0} ${geo.y0} L${geo.x1} ${geo.y1}" stroke="#D9A66B" stroke-width="7" stroke-linecap="round"/></g>`
@@ -168,7 +169,7 @@ function rampSVG(p, g, o) {
     ${jetty}${boulder}${ghost}${board}
     <g class="sp-pusher ${o.strain ? 'strain' : ''}" transform="translate(${kidAt.x.toFixed(1)} ${kidAt.y.toFixed(1)}) rotate(${(kidAt.lean || 0).toFixed(1)})">${kid.body}<path d="${armPath(kid.shoulder, hand)}" stroke="${INK}" stroke-width="${kid.sw}" stroke-linecap="round" fill="none"/></g>
     <g class="sp-barrel-at" transform="translate(${b.x.toFixed(1)} ${b.y.toFixed(1)})"><g class="sp-barrel-spin" transform="rotate(${(b.spin || 0).toFixed(1)})">${barrelShape(BARREL_R)}</g></g>
-    ${gaugeSVG(p.strength, o.need)}${dims}</svg>`;
+    ${gaugeSVG(p.strength, o.need, p.concept)}${dims}</svg>`;
 }
 
 export function simpleSVG(p, g, o = {}) {

@@ -81,8 +81,8 @@ function wheelScene(p, g, o) {
     <circle class="mw-drum" cx="${ax}" cy="${ay}" r="15" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/><path d="M${wellL + 6} ${ay} H${wellR - 6}" stroke="${INK}" stroke-width="3"/>
     ${reach}${ghost}${crank}${bump}
     <g class="mw-kid ${o.strain ? 'strain' : ''}">${k.body}<path class="mw-arm" d="${armPath(k.shoulder, hand)}" stroke="${INK}" stroke-width="${k.sw}" stroke-linecap="round" fill="none" data-sx="${k.shoulder.x}" data-sy="${k.shoulder.y}"/></g>
-    <text x="${ax + 4}" y="${ay - 22}" class="sp-dim">Achse 10 cm</text><path d="M${ax} ${gy + 12} H${wallX}" stroke="${INK}" stroke-width="1.5"/><text x="${(ax + wallX) / 2}" y="${gy + 26}" text-anchor="middle" class="sp-dim">${p.room} cm bis zur Wand</text>
-    ${gaugeSVG(p.strength, o.need)}</svg>`;
+    ${p.concept ? '' : `<text x="${ax + 4}" y="${ay - 22}" class="sp-dim">Achse 10 cm</text><path d="M${ax} ${gy + 12} H${wallX}" stroke="${INK}" stroke-width="1.5"/><text x="${(ax + wallX) / 2}" y="${gy + 26}" text-anchor="middle" class="sp-dim">${p.room} cm bis zur Wand</text>`}
+    ${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
 }
 function wheelAnim(svg, p, choice, out) {
   const { ax, ay, wellTop } = WL;
@@ -158,19 +158,19 @@ function pulleyScene(p, g, o) {
   }
   const ropeLeft = Math.max(0, p.rope - (o.used ?? 0));
   const coil = `<g class="mp-coil"><ellipse cx="40" cy="${gy - 6}" rx="${8 + ropeLeft * 2}" ry="${3 + ropeLeft * 0.7}" fill="none" stroke="#6E4422" stroke-width="3"/></g>`;
-  const ropeTxt = `<text class="sp-dim mp-ropetxt ${o.short ? 'bad' : ''}" x="14" y="${gy + 22}">Seil: ${String(Math.round((o.used ?? 0) * 10) / 10).replace('.', ',')} m von ${p.rope} m gezogen</text>`;
+  const ropeTxt = p.concept ? (o.short ? `<text class="sp-dim mp-ropetxt bad" x="14" y="${gy + 22}">Das Seil ist zu Ende!</text>` : '') : `<text class="sp-dim mp-ropetxt ${o.short ? 'bad' : ''}" x="14" y="${gy + 22}">Seil: ${String(Math.round((o.used ?? 0) * 10) / 10).replace('.', ',')} m von ${p.rope} m gezogen</text>`;
   return `<svg class="simple pulley" viewBox="0 0 ${W} ${H}" role="img" aria-label="Baumhaus"><defs>${arrowDefs()}</defs>${ground(gy, '#CDEBFA', '#9BD17A')}
     <rect x="300" y="-200" width="26" height="${gy + 200}" fill="#8A5A2B" stroke="${INK}" stroke-width="2.5"/>
     <circle cx="330" cy="-10" r="90" fill="#6FBF5A" stroke="${INK}" stroke-width="2.5"/>
     <rect x="236" y="${floorY}" width="200" height="12" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>
     <path d="M250 ${floorY} v-44 h120" stroke="#8A5A2B" stroke-width="5" fill="none"/>
     <rect x="${cx - 40}" y="${beamY - 6}" width="${330 - cx + 40}" height="12" rx="3" fill="#8A5A2B" stroke="${INK}" stroke-width="2.5"/>
-    <path d="M226 ${gy} V${floorY + 12}" stroke="${INK}" stroke-width="1.5" marker-start="url(#mh-1B2140)" marker-end="url(#mh-1B2140)"/><text x="218" y="${(gy + floorY) / 2}" text-anchor="end" class="sp-dim">3 m</text>
+    <path d="M226 ${gy} V${floorY + 12}" stroke="${INK}" stroke-width="1.5" marker-start="url(#mh-1B2140)" marker-end="url(#mh-1B2140)"/>${p.concept ? '' : `<text x="218" y="${(gy + floorY) / 2}" text-anchor="end" class="sp-dim">3 m</text>`}
     ${o.ghost != null ? `<rect class="sp-ghostbox" x="${cx - 26}" y="${beamY + 2}" width="52" height="${gy - beamY - 6}" rx="10"/>` : ''}
     ${rig}
-    <g class="mp-sack" transform="translate(0 ${-lift})"><path d="M${cx - 16} ${gy} q-4 -${sackH * 0.7} 6 -${sackH} h20 q10 ${sackH * 0.3} 6 ${sackH}z" fill="#E8D3A3" stroke="${INK}" stroke-width="2.5"/><text x="${cx}" y="${gy - 8}" text-anchor="middle" font-size="10" font-weight="800">${p.weight} kg</text></g>
+    <g class="mp-sack" transform="translate(0 ${-lift})"><path d="M${cx - 16} ${gy} q-4 -${sackH * 0.7} 6 -${sackH} h20 q10 ${sackH * 0.3} 6 ${sackH}z" fill="#E8D3A3" stroke="${INK}" stroke-width="2.5"/>${p.concept ? '' : `<text x="${cx}" y="${gy - 8}" text-anchor="middle" font-size="10" font-weight="800">${p.weight} kg</text>`}</g>
     ${coil}<g class="mw-kid ${o.strain ? 'strain' : ''}">${k.body}<path class="mp-arm" d="${armPath(k.shoulder, hand)}" stroke="${INK}" stroke-width="${k.sw}" stroke-linecap="round" fill="none"/></g>
-    ${ropeTxt}${gaugeSVG(p.strength, o.need)}</svg>`;
+    ${ropeTxt}${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
 }
 const PULLEY_TOP = (p) => p.height * PL.s - 0.6 * PL.s + 14; // sack lifted to the floor of the treehouse
 function pulleyAnim(svg, p, choice, out, redraw) {
@@ -240,12 +240,12 @@ function geardiffScene(p, g, o) {
     rig = `<path d="M${ropeX} ${y} V${sackTop}" stroke="#6E4422" stroke-width="2.5"/>
       <g transform="translate(${x0} ${y}) rotate(${rots[0].toFixed(1)})">${gear(ra, a, '#7FD3C4')}<path d="M0 0 L0 ${-ra - 26}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="${-ra - 26}" r="6" fill="#C98B4E" stroke="${INK}" stroke-width="2"/></g>
       <g transform="translate(${xb} ${y}) rotate(${rots[1].toFixed(1)})">${gear(rb, b, '#F7A9C4')}<circle r="${drumR}" fill="#C98B4E" stroke="${INK}" stroke-width="2"/></g>
-      <text x="${x0}" y="${y + ra + 22}" text-anchor="middle" class="sp-dim">${a} Zähne</text><text x="${xb}" y="${y + rb + 22}" text-anchor="middle" class="sp-dim">${b} Zähne</text>
-      <g transform="translate(${ropeX} ${sackTop})"><path d="M-18 42 q-4 -30 6 -42 h24 q10 12 6 42z" fill="#FFF6E5" stroke="${INK}" stroke-width="2.5"/><text y="32" text-anchor="middle" font-size="10" font-weight="800">${p.weight} kg</text></g>`;
+      ${p.concept ? '' : `<text x="${x0}" y="${y + ra + 22}" text-anchor="middle" class="sp-dim">${a} Zähne</text><text x="${xb}" y="${y + rb + 22}" text-anchor="middle" class="sp-dim">${b} Zähne</text>`}
+      <g transform="translate(${ropeX} ${sackTop})"><path d="M-18 42 q-4 -30 6 -42 h24 q10 12 6 42z" fill="#FFF6E5" stroke="${INK}" stroke-width="2.5"/>${p.concept ? '' : `<text y="32" text-anchor="middle" font-size="10" font-weight="800">${p.weight} kg</text>`}</g>`;
   }
   return `<svg class="simple geardiff" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mehlsack"><defs>${arrowDefs()}</defs>
     <rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#E7D2B0"/><rect x="-400" y="280" width="${W + 800}" height="600" fill="#C98B4E" stroke="${INK}" stroke-width="2"/>
-    <path d="M-400 ${y} H${W + 400}" stroke="${INK}" stroke-width="1" opacity=".2"/>${rig}${gaugeSVG(p.strength, o.need)}</svg>`;
+    <path d="M-400 ${y} H${W + 400}" stroke="${INK}" stroke-width="1" opacity=".2"/>${rig}${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
 }
 function geardiffAnim(svg, p, choice, out, redraw) {
   const [a, b] = p.pairs[choice];
