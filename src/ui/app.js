@@ -123,9 +123,27 @@ const soundBtn = () => `<button class="ib" data-act="toggleSound" aria-label="${
 const totalStars = () => Object.values(S.save.stars).reduce((a, b) => a + b, 0);
 const starRow = (n, cls = '') => `<span class="stars ${cls}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}" style="--d:${i * 0.25}s">★</i>`).join('')}</span>`;
 
+function heroSVG() {
+  const cog = (x, y, r, c, cls) => `<g class="${cls}" style="transform-origin:${x}px ${y}px"><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#1B2140" stroke-width="${r * 0.36}" stroke-dasharray="${(r * 0.42).toFixed(1)} ${(r * 0.42).toFixed(1)}"/><circle cx="${x}" cy="${y}" r="${r * 0.8}" fill="${c}" stroke="#1B2140" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r * 0.2}" fill="#1B2140"/></g>`;
+  return `<svg viewBox="0 0 320 190" aria-hidden="true">
+    <circle cx="272" cy="40" r="22" fill="#FFC83A" class="sun"/>
+    <g class="cloud"><ellipse cx="70" cy="36" rx="30" ry="12" fill="#fff"/><ellipse cx="88" cy="28" rx="18" ry="12" fill="#fff"/></g>
+    <path d="M0 140 Q40 130 80 140 T160 140 T240 140 T320 140 V190 H0Z" fill="#4FB3E8"/>
+    <ellipse cx="160" cy="146" rx="120" ry="30" fill="#F6D98E" stroke="#1B2140" stroke-width="3"/>
+    <ellipse cx="160" cy="138" rx="92" ry="20" fill="#8BD37A"/>
+    <path d="M110 140 v-44 l12 -8 l12 8 v44" fill="#F7A9C4" stroke="#1B2140" stroke-width="3"/><path d="M104 98 l18 -16 l18 16" fill="#FF5A36" stroke="#1B2140" stroke-width="3"/>
+    ${cog(200, 108, 26, '#9DB7F5', 'cog a')}${cog(236, 126, 15, '#7FD3C4', 'cog b')}
+    <g class="robo"><line x1="160" y1="74" x2="160" y2="84" stroke="#1B2140" stroke-width="4"/><circle cx="160" cy="72" r="5" fill="#FF5A36" stroke="#1B2140" stroke-width="2.5"/>
+      <rect x="140" y="84" width="40" height="34" rx="10" fill="#9FD8F5" stroke="#1B2140" stroke-width="3.5"/>
+      <circle cx="152" cy="99" r="3.5" fill="#1B2140"/><circle cx="168" cy="99" r="3.5" fill="#1B2140"/><path d="M151 107 q9 7 18 0" stroke="#1B2140" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+    <path d="M30 160 q10 -6 20 0 M260 168 q10 -6 20 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
 function homeHTML() {
   const n = S.save.solved.length;
   return `<div class="screen home">
+    <div class="hero">${heroSVG()}</div>
     <div class="logo">Yantra</div>
     <p class="tagline">${t('app.tagline')}</p>
     ${rixHTML(t('app.intro'))}
@@ -236,7 +254,7 @@ function worldHTML() {
       <svg viewBox="0 0 80 60" width="76" height="57" aria-hidden="true"><rect width="80" height="60" rx="10" fill="${th.sea}"/>
         <ellipse cx="40" cy="34" rx="30" ry="20" fill="${th.sand}" stroke="#1B2140" stroke-width="2"/><ellipse cx="40" cy="32" rx="22" ry="13" fill="${th.land}"/>
         ${state === 'solved' ? '<text x="40" y="38" text-anchor="middle" font-size="16">⚙️</text>' : ''}</svg>
-      <span class="it"><b>${i + 1}. ${t(`islands.${isl.id}`)}</b><small>${t('world.level')[i]} · ${sub}</small></span></button></li>`;
+      <span class="inum">${state === 'locked' || state === 'soon' ? '🔒' : i + 1}</span><span class="it"><b>${t(`islands.${isl.id}`)}</b><small>${t('world.level')[i]} · ${sub}</small></span></button></li>`;
   }).join('');
   return `<div class="screen world">
     <header class="top"><button class="ib" data-act="home" aria-label="${t('ui.back')}">⌂</button>
@@ -261,16 +279,16 @@ function benchHTML() {
   const p = bn.g.puzzle;
   const inv = benchInv(bn.g);
   const crate = BENCH_PARTS.filter((k) => p.crate[k])
-    .map((k) => `<button class="part ${bn.tool === k ? 'sel' : ''}" data-act="bnTool" data-part="${k}" ${inv[k] > 0 ? '' : 'disabled'} aria-label="${t(`bench.parts.${k}`)}">${benchPartIcon(k)}<span class="cnt">${inv[k]}</span>${p.made?.[k] ? `<span class="madetag">${t('riddle.madeTag')}</span>` : ''}</button>`)
+    .map((k) => `<button class="part ${bn.tool === k ? 'sel' : ''}" data-act="bnTool" data-part="${k}" ${inv[k] > 0 ? '' : 'disabled'} aria-label="${t(`bench.parts.${k}`)}">${benchPartIcon(k)}<span class="plabel">${t(`bench.size.${k}`)}</span><span class="cnt">${inv[k]}</span>${p.made?.[k] ? `<span class="madetag">${t('riddle.madeTag')}</span>` : ''}</button>`)
     .join('');
   const v = bn.view;
-  const chips = `<div class="chips"><span class="chip">✋ ${t('bench.arm', { n: p.strength })}</span><span class="chip">🏋️ ${t('bench.load', { n: p.weight })}</span>
+  const chips = `<div class="chips"><span class="chip arm">💪 ${t('bench.arm', { n: p.strength })}</span><span class="chip wt">${t(`bench.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span>
     ${v.force ? `<span class="chip ${v.ok ? 'ok' : 'bad'}">🧵 ${t('bench.force', { n: Math.round(v.force) })}</span>` : ''}${v.rate ? `<span class="chip">🔄 ${v.rate}</span>` : ''}</div>`;
   return `<div class="screen bench">
     <header class="top"><button class="ib" data-act="openMap" aria-label="${t('ui.back')}">←</button>
       <div class="mid"><b>${esc(t(`bench.${p.id}.title`))}</b><small>${t(`islands.${island().id}`)} · ${S.stopI + 1} / ${island().stops.length}</small></div>
       ${soundBtn()}</header>
-    <div class="goal"><p>${esc(t(`bench.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
+    <div class="goal"><span class="goaltag">📜 ${t('ui.task')}</span><p>${esc(t(`bench.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
     ${chips}
     <div class="rixline">${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}</div>
     <div class="benchwrap">${benchSVG(p, bn.g.bench, { sel: bn.beltFrom, bumps: v.bumps, path: v.path, lift: v.lift, labels: v.labels, ...helpMarks(bn.g) })}<div class="turns" ${v.turns ? '' : 'hidden'}>🔄 ${t('bench.turns', { n: v.turns || 0 })}</div></div>
