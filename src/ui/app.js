@@ -9,7 +9,7 @@ import { startBench, inventory as benchInv, put, takeOff, belt as addBenchBelt, 
 import { helpLevel, askHelp, helpMarks, nextStep, MAX_HELP } from '../game/help.js';
 import { explain } from '../game/explain.js';
 import { benchSVG, LIFT, PER_TURN, U } from './benchsvg.js';
-import { simpleSVG, boardIcon, leverGeom, rampGeom, RP } from './simplesvg.js';
+import { simpleSVG, boardIcon, leverGeom, leverPoints, rampGeom, RP, BARREL_R, KID_GAP, LV, GAUGE, gaugeScale, armPath } from './simplesvg.js';
 import { startSimple, choose as spChoose, attempt as spAttempt, outcomeKey as spKey, simpleHelp, askSimpleHelp, simpleMarks, simpleStars } from '../game/simplegame.js';
 import { pathToDrum, GEAR_R, PULLEY_R } from '../sim/bench.js';
 import { startPuzzle, inventory, place, remove, addBelt, removeBeltsAt, flipCrank, undo, run } from '../game/board.js';
@@ -313,7 +313,7 @@ function simpleHTML() {
     ? `<div class="crate">${p.choices.map((c) => `<button class="part ${g.choice === c ? 'sel' : ''} ${simpleMarks(g).crossed.includes(c) ? 'crossed' : ''}" data-act="spPick" data-c="${c}" aria-label="${t('simple.boardName', { n: c })}">${boardIcon(c)}<span class="plabel">${t('simple.board', { n: c })}</span></button>`).join('')}</div>`
     : '';
   const chips = `<div class="chips"><span class="chip arm">💪 ${t('bench.arm', { n: p.strength })}</span><span class="chip wt">${t(`simple.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span>
-    ${v.force ? `<span class="chip ${v.ok ? 'ok' : 'bad'}">✋ ${t('bench.force', { n: Math.round(v.force) })}</span>` : ''}</div>`;
+</div>`;
   const lv = simpleHelp(g);
   return `<div class="screen bench simplescreen">
     <header class="top"><button class="ib" data-act="openMap" aria-label="${t('ui.back')}">←</button>
@@ -378,6 +378,41 @@ function simpleExplainHTML(p) {
     <p class="rule">${t('simple.explain.rampRule')}</p><p class="ex">♿ ${t('simple.explain.rampEx')}</p></details>`;
 }
 
+// Where things are on the ramp at distance d from the foot of the board (negative: on the sand).
+function rampTrack(geo) {
+  const dx = geo.x1 - geo.x0;
+  const dy = geo.y1 - geo.y0;
+  const len = Math.hypot(dx, dy);
+  const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const pt = (d) => (d <= 0 ? { x: geo.x0 + d, y: geo.y0, n: { x: 0, y: -1 } } : d <= len
+    ? { x: geo.x0 + (dx * d) / len, y: geo.y0 + (dy * d) / len, n: { x: dy / len, y: -dx / len } }
+    : { x: geo.x1 + (d - len), y: geo.y1, n: { x: 0, y: -1 } });
+  const barrelAt = (d) => {
+    const q = pt(d);
+    return { x: q.x + q.n.x * (BARREL_R + 3), y: q.y + q.n.y * (BARREL_R + 3) };
+  };
+  const kidAt = (d) => {
+    const dk = Math.min(d - BARREL_R - KID_GAP, len - 6);
+    const q = pt(dk);
+    const onBoard = dk > 0 && dk < len;
+    return { x: q.x + q.n.x * 4, y: q.y + q.n.y * 4, lean: onBoard ? ang * 0.6 : 0 };
+  };
+  return { len, barrelAt, kidAt };
+}
+const ease = (r) => (r < 0.5 ? 2 * r * r : 1 - Math.pow(-2 * r + 2, 2) / 2);
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+function setGauge(svg, strength, need, r) {
+  const fill = svg.querySelector('.sp-gauge-fill');
+  const txt = svg.querySelector('.sp-gauge-need');
+  if (!fill) return;
+  const max = gaugeScale(strength);
+  const now = need * r;
+  fill.setAttribute('width', ((GAUGE.w * Math.min(now, max)) / max).toFixed(1));
+  fill.setAttribute('class', `sp-gauge-fill ${now > strength + 1e-9 ? 'over' : 'ok'}`);
+  if (txt) txt.textContent = `nötig: ${Math.round(now)} kg${now > max ? ' ▶' : ''}`;
+}
+
 function simpleRun(pick) {
   const sp = S.sp;
   const g = sp.g;
@@ -394,91 +429,112 @@ function simpleRun(pick) {
   if (!svg) return after();
   const T0 = performance.now();
   cancelAnimationFrame(anim);
-  if (p.kind === 'lever') {
-    const geo = leverGeom(p, g.choice);
-    const plank = svg.querySelector('.sp-plank');
-    const rock = svg.querySelector('.sp-plank .sp-load');
-    const T = out.ok ? 1500 : 900;
-    if (out.ok) sfx.lift();
-    else sfx.boing();
+  const run = (T, frame) => {
     const step = (now) => {
       const q = Math.min(1, (now - T0) / T);
-      let a;
-      if (out.ok) a = geo.a0 + (geo.a1 - geo.a0) * (q < 0.6 ? q / 0.6 : 1);
-      else a = geo.a0 - Math.sin(q * Math.PI * 3) * 2.5 * (1 - q);
-      plank.setAttribute('transform', `rotate(${a.toFixed(2)} ${geo.px} ${geo.py})`);
-      if (out.ok && q > 0.6) {
-        const r = (q - 0.6) / 0.4;
-        rock.setAttribute('transform', `translate(${(-110 * r).toFixed(1)} ${(30 * r * r).toFixed(1)})`);
-        rock.style.opacity = String(1 - r);
-      }
+      frame(q);
       if (q < 1) anim = requestAnimationFrame(step);
       else after();
     };
     anim = requestAnimationFrame(step);
-    return;
+  };
+
+  if (p.kind === 'lever') {
+    const geo = leverGeom(p, g.choice);
+    const plank = svg.querySelector('.sp-plank');
+    const rock = svg.querySelector('.sp-rock');
+    const arm = svg.querySelector('.sp-arm');
+    const kid = svg.querySelector('.sp-kid');
+    const sh = { x: +arm.dataset.sx, y: +arm.dataset.sy };
+    const place = (ang, rockPos, spin = 0) => {
+      plank.setAttribute('transform', `rotate(${ang.toFixed(2)} ${geo.px} ${geo.py})`);
+      const pts = leverPoints(p, geo, ang);
+      const rp = rockPos || pts.rock;
+      rock.setAttribute('transform', `translate(${rp.x.toFixed(1)} ${rp.y.toFixed(1)}) rotate(${spin.toFixed(1)})`);
+      arm.setAttribute('d', armPath(sh, pts.hand));
+    };
+    if (!out.ok) {
+      // the child pushes with all its strength, the plank only trembles
+      kid.classList.add('strain');
+      sfx.boing();
+      return run(1500, (q) => {
+        setGauge(svg, p.strength, out.force, clamp01(q / 0.35));
+        const shake = q > 0.25 && q < 0.85 ? Math.sin(q * 80) * 0.6 : 0;
+        place(geo.a0 + shake);
+      });
+    }
+    sfx.lift();
+    const top = leverPoints(p, geo, geo.a1).rock;
+    const floor = LV.ground - LV.thick / 2 - 0.24 * LV.s + 2;
+    return run(2600, (q) => {
+      setGauge(svg, p.strength, out.force, clamp01(q / 0.2));
+      if (q < 0.2) return place(geo.a0);
+      if (q < 0.6) return place(geo.a0 + (geo.a1 - geo.a0) * ease((q - 0.2) / 0.4));
+      // the rock tips off the end and rolls away over the sand
+      const r = (q - 0.6) / 0.4;
+      const dist = 190 * (1 - (1 - r) * (1 - r));
+      const y = r < 0.3 ? top.y + (floor - top.y) * (r / 0.3) ** 2 : floor;
+      place(geo.a1, { x: top.x - dist, y }, (-dist / (0.24 * LV.s)) * (180 / Math.PI));
+    });
   }
+
   // ramp
   const geo = rampGeom(p, g.choice);
-  const load = svg.querySelector('.sp-load');
+  const barrelAt = svg.querySelector('.sp-barrel-at');
+  const spinG = svg.querySelector('.sp-barrel-spin');
+  const pusher = svg.querySelector('.sp-pusher');
   if (!geo || !geo.fits) {
-    svg.classList.add('wobble');
+    svg.querySelector('.sp-board')?.classList.add('shake');
     sfx.oops();
-    setTimeout(after, 800);
-    return;
+    return setTimeout(after, 900);
   }
-  const br = 0.3 * RP.s;
-  const dx = geo.x1 - geo.x0;
-  const dy = geo.y1 - geo.y0;
-  const len = Math.hypot(dx, dy);
-  const nx = dy / len;
-  const ny = -dx / len;
-  const at = (u) => ({ x: geo.x0 + dx * u + nx * (br + 4), y: geo.y0 + dy * u + ny * (br + 4) });
-  const startX = 150;
-  const startY = RP.ground - br;
-  const u0 = Math.max(0, Math.min(0.3, (startX - geo.x0) / dx));
-  const top = 1;
-  const T = out.ok ? 2600 : 1800;
-  if (out.ok) sfx.lift();
-  const place = (x, y) => load.setAttribute('transform', `translate(${(x - startX).toFixed(1)} ${(y - startY).toFixed(1)})`);
-  const step = (now) => {
-    const q = Math.min(1, (now - T0) / T);
-    if (q < 0.15) {
-      const a = at(u0);
-      const r = q / 0.15;
-      place(startX + (a.x - startX) * r, startY + (a.y - startY) * r);
-    } else if (out.ok) {
-      const r = Math.min(1, (q - 0.15) / 0.65);
-      const e = r < 0.5 ? 2 * r * r : 1 - Math.pow(-2 * r + 2, 2) / 2;
-      const a = at(u0 + (top - u0) * e);
-      if (q > 0.8) {
-        const r2 = (q - 0.8) / 0.2;
-        place(a.x + 34 * r2, a.y + 4 * r2);
-      } else place(a.x, a.y);
-    } else {
-      const r = (q - 0.15) / 0.85;
-      const up = Math.sin(r * Math.PI) * 0.4;
-      const a = at(u0 + up);
-      place(a.x, a.y);
-      if (Math.abs(r - 0.5) < 0.02) sfx.boing();
-    }
-    if (q < 1) anim = requestAnimationFrame(step);
-    else after();
+  const tr = rampTrack(geo);
+  const restX = RP.startX;
+  const d0 = Math.max(-40, Math.min(tr.len * 0.2, restX - geo.x0));
+  const put = (d, startBlend = 1) => {
+    const b = tr.barrelAt(d);
+    const rest = { x: restX, y: RP.ground - BARREL_R };
+    const x = rest.x + (b.x - rest.x) * startBlend;
+    const y = rest.y + (b.y - rest.y) * startBlend;
+    barrelAt.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    spinG.setAttribute('transform', `rotate(${(((d - d0) / BARREL_R) * 180) / Math.PI})`);
+    const k = tr.kidAt(d);
+    pusher.setAttribute('transform', `translate(${(x - b.x + k.x).toFixed(1)} ${(y - b.y + k.y).toFixed(1)}) rotate(${k.lean.toFixed(1)})`);
   };
-  anim = requestAnimationFrame(step);
+  if (!out.ok) {
+    // too steep: up a little, slower and slower, then it rolls back down
+    pusher.classList.add('strain');
+    const up = Math.max(tr.len * 0.5, 60 - d0);
+    return run(2600, (q) => {
+      setGauge(svg, p.strength, out.force, clamp01(q / 0.15));
+      if (q < 0.15) return put(d0, ease(q / 0.15));
+      if (q < 0.55) return put(d0 + up * (1 - (1 - (q - 0.15) / 0.4) ** 2));
+      if (q < 0.65) return put(d0 + up);
+      if (q < 0.66) sfx.boing();
+      return put(d0 + up - up * ((q - 0.65) / 0.35) ** 2);
+    });
+  }
+  sfx.lift();
+  const end = tr.len + BARREL_R + 30;
+  return run(3200, (q) => {
+    setGauge(svg, p.strength, out.force, clamp01(q / 0.15));
+    if (q < 0.15) return put(d0, ease(q / 0.15));
+    put(d0 + (end - d0) * ease((q - 0.15) / 0.85));
+  });
 }
 
 function simpleAfter(out, pick, lvBefore) {
   const sp = S.sp;
   const g = sp.g;
   const p = g.puzzle;
-  sp.view = { force: out.force, ok: out.ok, scene: {} };
+  sp.view = { force: out.force, ok: out.ok, scene: { need: out.why === 'nofit' ? null : out.force } };
   const predText = pick ? (sp.predRight ? t('rix.predictRight') : t('rix.predictWrong')) : '';
   if (out.ok) {
-    if (p.kind === 'lever') sp.view.scene = { angle: leverGeom(p, g.choice).a1 };
+    if (p.kind === 'lever') sp.view.scene = { need: out.force, angle: leverGeom(p, g.choice).a1, rockGone: true };
     else {
-      const geo = rampGeom(p, g.choice);
-      sp.view.scene = { barrel: { x: geo.x1 + 34, y: geo.y1 - 0.3 * RP.s - 4 } };
+      const tr = rampTrack(rampGeom(p, g.choice));
+      const end = tr.len + BARREL_R + 30;
+      sp.view.scene = { need: out.force, barrel: { ...tr.barrelAt(end), spin: 0 }, kid: tr.kidAt(end) };
     }
     const id = p.id;
     if (!solved(id)) S.save.solved.push(id);
@@ -491,7 +547,6 @@ function simpleAfter(out, pick, lvBefore) {
       starWhy: lv > 0 ? [[true, t('stars.s1')], [sp.predRight && lv < MAX_HELP, t('stars.s2')], [false, t('bench.help.shownStar')]] : [[true, t('stars.s1')], [sp.predRight, t('stars.s2')], [g.runs <= 1, t('stars.s3')]],
     };
     render();
-    if (p.kind === 'lever') app.querySelector('.sp-plank .sp-load')?.setAttribute('style', 'opacity:0');
     sfx.win();
     for (let i = 0; i < n; i++) setTimeout(() => sfx.star(i), 500 + i * 250);
     confetti();

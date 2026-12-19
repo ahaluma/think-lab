@@ -390,9 +390,16 @@ svg.simple .sp-ghost { fill: none; stroke: var(--go); stroke-width: 3; stroke-da
 svg.simple .sp-ghostline { stroke: var(--go); stroke-width: 10; stroke-dasharray: 10 8; stroke-linecap: round; opacity: .8; animation: blink 1s infinite alternate; }
 svg.simple .sp-board.nofit path:last-child { stroke: #F2A08A; }
 svg.simple .sp-dim { font-size: 12px; font-weight: 800; fill: var(--ink); }
-svg.simple.wobble { animation: shake .25s 3; }
+
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .part.crossed { border-color: var(--bad); background: #FFE2DA; }
 @keyframes blink { from { opacity: .35; } to { opacity: 1; } }
 svg.simple { overflow: visible; }
 .screen.simplescreen .benchwrap { overflow: hidden; background: #F6DFA4; }
+svg.simple .sp-gauge-fill.ok { fill: #3CC27A; }
+svg.simple .sp-gauge-fill.over { fill: #FF5A36; }
+svg.simple .sp-gtext, svg.simple .sp-gauge-need { font-size: 11px; font-weight: 800; fill: var(--ink); }
+svg.simple .strain { animation: strain .12s infinite; }
+@keyframes strain { 50% { transform: translateX(1.5px); } }
+svg.simple .sp-pusher.strain { animation: none; }
+svg.simple .sp-board.shake { animation: shake .2s 4; }
