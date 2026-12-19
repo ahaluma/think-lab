@@ -115,10 +115,11 @@ export default {
   simple: {
     s1: {
       title: 'Der Steinblock vor dem Bootshaus',
-      goal: 'Ein schwerer Steinblock liegt vor der Tür des Bootshauses. Er wiegt 60 kg, du kannst aber nur mit 15 kg drücken. Du hast ein langes Brett und einen Holzklotz als Drehpunkt. Wohin legst du den Klotz unter das Brett, damit du den Block hochhebst?',
+      goal: 'Ein schwerer Steinblock versperrt die Tür vom Bootshaus. Mit den Händen bekommst du ihn nicht hoch. Du hast ein langes Brett und einen Holzklotz. Leg den Klotz unter das Brett und drück auf das andere Ende. Aber wohin mit dem Klotz?',
       h1: 'Wo der Klotz liegt, ist wichtig. Probiere: Wird es leichter, wenn dein Teil vom Brett länger wird oder kürzer?',
       h2: 'Je näher der Klotz am Block liegt, desto länger ist dein Teil vom Brett, und desto leichter wird es.',
-      ok: 'Geschafft! Du drückst mit {force} kg, und der Steinblock hebt sich, bis das Brett gerade ist. Jetzt kann man ihn zur Seite schieben.',
+      ok: 'Geschafft! Der Steinblock hebt sich, bis das Brett gerade ist. Jetzt kann man ihn zur Seite schieben.',
+      why: { heavy: 'Zu schwer! Du drückst mit aller Kraft, aber der Block bewegt sich nicht.' },
     },
     s2: {
       title: 'Das Fass auf den Steg',
@@ -163,7 +164,7 @@ export default {
     },
     pickCrate: 'Wähle etwas aus der Kiste unten.',
     start: 'Ausprobieren',
-    pickLever: 'Tippe auf eine Zahl unter dem Brett. Dort kommt der Klotz hin.',
+    pickLever: 'Tippe unter das Brett, wo der Klotz hin soll.',
     pickRamp: 'Nimm ein Brett aus der Kiste.',
     needChoice: 'Wähle zuerst, wo der Stein hinkommt oder welches Brett du nimmst.',
     board: '{n} m',
@@ -186,6 +187,10 @@ export default {
     loadIcon: { rock: '🪨', barrel: '🛢️', bucket: '🪣', sack: '🎒', mill: '⚙️', flour: '🌾' },
     explain: {
       title: 'So funktioniert es',
+      leverArmsM: 'Dein Klotz lag {a} m vom Block weg. Von dort bis zu deinen Händen waren es {b} m.',
+      leverKM: 'Dein Teil vom Brett war {k}× so lang: {b} m : {a} m = {k}. Darum wurde deine Kraft {k}× so groß.',
+      leverCalc: 'Rechnung: Der Block wiegt {w} kg. Du musstest nur {w} kg : {k} = {f} kg drücken. Du schaffst {s} kg, das reicht.',
+      leverExample: 'Beispiel: Liegt der Klotz {a} m vom Block weg, sind es nur {b} : {a} = {k}. Dann bräuchtest du {w} kg : {k} = {f} kg. Das ist mehr als deine {s} kg, zu schwer!',
       leverArms: 'Vom Klotz bis zum Block: {a} Feld. Vom Klotz bis zu deinen Händen: {b} Felder.',
       leverK: 'Dein Arm ist {k}× so lang wie der Arm vom Block: {b} : {a} = {k}.',
       leverF: 'Darum wird deine Kraft {k}× so groß: {s} kg × {k} = {w} kg. Das reicht genau für den Block.',
