@@ -409,3 +409,7 @@ svg.simple .mp-ropetxt.bad { fill: var(--bad); }
 svg.simple .mw-kid.strain { animation: strain .12s infinite; }
 .part.ghost { outline: 4px dashed var(--go); outline-offset: 2px; animation: blink 1s infinite alternate; }
 .part .plabel.long { font-size: 10px; line-height: 1.05; white-space: normal; text-align: center; }
+svg.simple .sp-spot { cursor: pointer; }
+svg.simple .sp-spot circle { fill: #fff; stroke: var(--ink); stroke-width: 2; opacity: .8; }
+svg.simple .sp-spot.on circle { fill: #FFC83A; opacity: 1; }
+svg.simple .sp-x { font-size: 16px; font-weight: 900; fill: var(--bad); }
