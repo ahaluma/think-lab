@@ -68,7 +68,7 @@ function gaugeSVG(strength, need, concept = false) {
 }
 
 // ------------------------------------------------------------------ lever
-export const LV = { s: 120, ground: 222, x0: 44, field: 28, stone: 36, thick: 10 };
+export const LV = { s: 120, ground: 222, x0: 44, field: 28, stone: 26, thick: 10 };
 
 export function leverGeom(p, slot) {
   const { ground, x0, field, stone, thick } = LV;
@@ -77,7 +77,8 @@ export function leverGeom(p, slot) {
   const px = x0 + slot * field;
   const py = ground - stone - thick / 2;
   const drop = ground - thick / 2 - py;
-  const a0 = -(Math.asin(Math.min(1, drop / (slot * field))) * 180) / Math.PI; // rock end down on the sand
+  // rock end down on the sand; a very short arm would stand the plank on end, so it tips at most 40°
+  const a0 = -Math.min(40, (Math.asin(Math.min(1, drop / (slot * field))) * 180) / Math.PI);
   const a1 = (Math.asin(Math.min(1, drop / ((p.fields - slot) * field))) * 180) / Math.PI; // your end down
   return { px, py, a0, a1, len, level: 0 };
 }
@@ -106,7 +107,7 @@ function leverSVG(p, g, o) {
   const fulcrum = g.choice != null ? stoneAt(x0 + g.choice * field) : '';
   const ghost = o.ghost != null ? `<path class="sp-ghost" d="M${x0 + o.ghost * field} ${ground - stone} L${x0 + o.ghost * field + stone * 0.6} ${ground} H${x0 + o.ghost * field - stone * 0.6}Z"/>` : '';
   // tap anywhere along the sand under the plank: each spot is a wide, invisible target with a small dot
-  const slots = p.choices
+  const slots = p.cards ? '' : p.choices
     .map((c) => {
       const x = x0 + c * field;
       const crossed = o.crossed?.includes(c);
@@ -122,7 +123,7 @@ function leverSVG(p, g, o) {
     ${ghost}${fulcrum}${plank}${rockG}
     <g class="sp-kid ${o.strain ? 'strain' : ''}">${kid.body}<path class="sp-arm" data-sx="${kid.shoulder.x}" data-sy="${kid.shoulder.y}" d="${armPath(kid.shoulder, pts.hand)}" stroke="${INK}" stroke-width="${kid.sw}" stroke-linecap="round" fill="none"/></g>
     ${spare}${gaugeSVG(p.strength, o.need, p.concept)}
-    <text x="${x0}" y="${ground + 52}" class="sp-dim">Tippe unter das Brett: Dort kommt der Klotz hin.</text>${slots}</svg>`;
+    ${p.cards ? '' : `<text x="${x0}" y="${ground + 52}" class="sp-dim">Tippe unter das Brett: Dort kommt der Klotz hin.</text>`}${slots}</svg>`;
 }
 
 // ------------------------------------------------------------------ ramp
@@ -177,6 +178,19 @@ export function simpleSVG(p, g, o = {}) {
 }
 
 export { armPath, gaugeSVG };
+
+/** A picture card for the easiest lever: plank, stone block on the left, your hand on the right,
+ * and the wooden block at spot `c`. Drawn simple and big so the one difference is easy to see. */
+export function leverCardIcon(c, fields) {
+  const x0 = 8, x1 = 112, y = 40;
+  const x = x0 + ((x1 - x0) * c) / fields;
+  return `<svg viewBox="0 0 120 64" width="120" height="64" aria-hidden="true">
+    <line x1="0" y1="62" x2="120" y2="62" stroke="#D9A66B" stroke-width="3"/>
+    <rect x="${x0}" y="${y - 22}" width="22" height="18" rx="3" fill="#8E96A8" stroke="${INK}" stroke-width="2.5"/>
+    <rect x="${x0}" y="${y - 4}" width="${x1 - x0}" height="7" rx="2" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M${x} ${y + 3} L${x + 13} 62 H${x - 13}Z" fill="#E0802F" stroke="${INK}" stroke-width="2.5"/>
+    <text x="${x1 - 4}" y="${y - 10}" font-size="20" text-anchor="middle">✋</text></svg>`;
+}
 
 /** Board icons for the crate. */
 export function boardIcon(L) {

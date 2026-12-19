@@ -2,6 +2,20 @@
 // Each puzzle has one choice to make; real sizes, real weights.
 export const STRAND = [
   {
+    // The very easiest version: three ready pictures, one clear difference (where the wooden block lies).
+    id: 'e1',
+    kind: 'lever',
+    load: 'rock',
+    weight: 60,
+    strength: 15,
+    fields: 10,
+    cards: true, // pick one of a few picture cards instead of tapping anywhere
+    choices: [2, 5, 8], // near the stone block, in the middle, near your hands
+    solution: 2,
+    concept: true,
+    predict: ['heavy', 'moves'],
+  },
+  {
     id: 's1',
     kind: 'lever',
     load: 'rock',
