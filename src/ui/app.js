@@ -5,6 +5,9 @@ import { makeRng } from '../core/random.js';
 import { ISLANDS, islandOpen, stopOpen, allSolved } from '../data/world.js';
 import { startRiddle, riddleBody, riddleActions, riddleStars, ruleText } from './riddleui.js';
 import { mapSVG as islandMapSVG } from './mapsvg.js';
+import { startBench, inventory as benchInv, put, takeOff, belt as addBenchBelt, undo as benchUndo, crank as benchCrank, predictionKey } from '../game/benchgame.js';
+import { benchSVG, LIFT, PER_TURN, U } from './benchsvg.js';
+import { pathToDrum, GEAR_R, PULLEY_R } from '../sim/bench.js';
 import { startPuzzle, inventory, place, remove, addBelt, removeBeltsAt, flipCrank, undo, run } from '../game/board.js';
 import { LAWS, newEntry, review } from '../game/notebook.js';
 import { key, PARTS, GEARS, pathTo } from '../sim/machine.js';
@@ -51,7 +54,7 @@ setMuted(!!S.save.settings.muted);
 
 // ---------------------------------------------------------------- small helpers
 const island = () => ISLANDS[S.isl];
-const stopTitle = (st) => t(st.kind === 'gear' ? `puzzles.${st.id}.title` : `riddles.${st.id}.title`);
+const stopTitle = (st) => t(st.kind === 'gear' ? `puzzles.${st.id}.title` : st.kind === 'bench' ? `bench.${st.id}.title` : `riddles.${st.id}.title`);
 const solved = (id) => S.save.solved.includes(id);
 const unlocked = (i) => stopOpen(island(), i, S.save.solved);
 const islandStars = (isl) => isl.stops.reduce((a, st) => a + (S.save.stars[st.id] || 0), 0);
@@ -97,7 +100,7 @@ function rateText(r) {
 
 // ---------------------------------------------------------------- screens
 function render() {
-  const html = { home: homeHTML, map: mapHTML, puzzle: puzzleHTML, lab: puzzleHTML, notebook: notebookHTML, riddle: riddleHTML, world: worldHTML }[S.screen]();
+  const html = { home: homeHTML, map: mapHTML, puzzle: puzzleHTML, lab: puzzleHTML, notebook: notebookHTML, riddle: riddleHTML, world: worldHTML, bench: benchHTML }[S.screen]();
   app.innerHTML = html + (S.sheet ? sheetHTML() : '');
 }
 
@@ -140,6 +143,7 @@ function mapHTML() {
     stars: S.save.stars[p.id] || 1,
     title: esc(stopTitle(p)),
     kind: p.kind,
+    icon: p.gives ? '🏭' : p.opens ? '🚪' : '',
   }));
   const done = isl.stops.filter((p) => solved(p.id)).length;
   const nextI = isl.stops.findIndex((p, i) => !solved(p.id) && unlocked(i));
@@ -242,6 +246,40 @@ function worldHTML() {
     <ol class="isles">${cards}</ol></div>`;
 }
 
+const BENCH_PARTS = ['gs', 'gm', 'gl', 'ps', 'pl', 'belt'];
+function benchPartIcon(k) {
+  if (k === 'belt') return partIcon('belt');
+  if (k.startsWith('p')) {
+    const r = k === 'ps' ? 9 : 16;
+    return `<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="${r}" fill="#D9A66B" stroke="#1B2140" stroke-width="2.5"/><circle cx="20" cy="20" r="${r - 4}" fill="none" stroke="#8A5A2B" stroke-width="2"/></svg>`;
+  }
+  return partIcon({ gs: 'gear8', gm: 'gear16', gl: 'gear24' }[k], { gs: 22, gm: 30, gl: 38 }[k]);
+}
+function benchHTML() {
+  const bn = S.bn;
+  const p = bn.g.puzzle;
+  const inv = benchInv(bn.g);
+  const crate = BENCH_PARTS.filter((k) => p.crate[k])
+    .map((k) => `<button class="part ${bn.tool === k ? 'sel' : ''}" data-act="bnTool" data-part="${k}" ${inv[k] > 0 ? '' : 'disabled'} aria-label="${t(`bench.parts.${k}`)}">${benchPartIcon(k)}<span class="cnt">${inv[k]}</span>${p.made?.[k] ? `<span class="madetag">${t('riddle.madeTag')}</span>` : ''}</button>`)
+    .join('');
+  const v = bn.view;
+  const chips = `<div class="chips"><span class="chip">✋ ${t('bench.arm', { n: p.strength })}</span><span class="chip">🏋️ ${t('bench.load', { n: p.weight })}</span>
+    ${v.force ? `<span class="chip ${v.ok ? 'ok' : 'bad'}">🧵 ${t('bench.force', { n: Math.round(v.force) })}</span>` : ''}${v.rate ? `<span class="chip">🔄 ${v.rate}</span>` : ''}</div>`;
+  return `<div class="screen bench">
+    <header class="top"><button class="ib" data-act="openMap" aria-label="${t('ui.back')}">←</button>
+      <div class="mid"><b>${esc(t(`bench.${p.id}.title`))}</b><small>${t(`islands.${island().id}`)} · ${S.stopI + 1} / ${island().stops.length}</small></div>
+      ${soundBtn()}</header>
+    <div class="goal"><p>${esc(t(`bench.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
+    ${chips}
+    <div class="benchwrap">${benchSVG(p, bn.g.bench, { sel: bn.beltFrom, bumps: v.bumps, path: v.path, lift: v.lift, labels: v.labels })}<div class="turns" ${v.turns ? '' : 'hidden'}>🔄 ${t('bench.turns', { n: v.turns || 0 })}</div></div>
+    <div class="rixline">${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}</div>
+    <div class="dock"><div class="crate">${crate}</div>
+      <div class="controls"><button class="ib" data-act="bnUndo" aria-label="${t('ui.undo')}">↶</button>
+        <button class="ib" data-act="bnHint" aria-label="${t('ui.hint')}">?</button>
+        <button class="btn go" data-act="bnStart">${t('bench.start')} ⟳</button></div></div>
+  </div>`;
+}
+
 function riddleHTML() {
   const st = island().stops[S.stopI];
   return `<div class="screen riddle">
@@ -272,6 +310,12 @@ function sheetHTML() {
       : '';
     body = `${rixHTML(s.text, s.ok ? 'happy' : s.mood || 'sad')}${starList}${s.extra ? `<p class="extra">${esc(s.extra)}</p>` : ''}
       <div class="sheetbtns"><button class="btn ${s.ok ? 'go' : ''}" data-act="${s.ok ? 'afterSolve' : 'closeSheet'}">${s.ok ? t('ui.next') : t('ui.retry')}</button></div>`;
+  } else if (s.type === 'bpredict') {
+    body = `<h3>${t('bench.predict')}</h3><div class="pops col">${['heavy', 'slow', 'same', 'fast']
+      .map((k) => `<button class="pop ${s.pick === k ? 'sel' : ''}" data-act="bnPick" data-k="${k}">${t(`bench.p${k[0].toUpperCase()}${k.slice(1)}`)}</button>`)
+      .join('')}</div>
+      <div class="sheetbtns"><button class="btn" data-act="bnRun">${t('ui.predictSkip')}</button>
+      <button class="btn go" data-act="bnRun" data-predicted="1" ${s.pick ? '' : 'disabled'}>${t('bench.start')} ⟳</button></div>`;
   } else if (s.type === 'law') {
     const [a, b] = t(`law.${s.law}`);
     body = `<h3>${t('law.title')}</h3><p>${t('law.prompt')}</p>
@@ -384,6 +428,104 @@ function afterRun(out, res, items, picks, stage = []) {
   stageFrame(app.querySelector('svg.stage'), stage, 1);
 }
 
+function benchRun(predicted) {
+  const bn = S.bn;
+  const pick = predicted ? S.sheet?.pick : null;
+  S.sheet = null;
+  bn.tool = null;
+  bn.beltFrom = null;
+  const { res, out } = benchCrank(bn.g);
+  const p = bn.g.puzzle;
+  bn.predRight = !!pick && pick === predictionKey(out);
+  bn.view = {};
+  S.rix = '';
+  render();
+  // how far the load goes and how often the crank turns in the animation
+  let turns = 0;
+  let lift = 0;
+  if (out.ok) {
+    turns = p.needRate ? 1 : Math.round(LIFT / (out.r * PER_TURN));
+    lift = LIFT;
+  } else if (out.why === 'slow') {
+    turns = 1;
+    lift = out.r * PER_TURN;
+  }
+  const svg = app.querySelector('svg.bench');
+  const counter = app.querySelector('.benchwrap .turns');
+  const after = () => benchAfter(res, out, turns, lift, pick);
+  if (!svg) return after();
+  if (out.why === 'heavy' || out.why === 'bump' || out.why === 'jam' || out.why === 'still') {
+    svg.classList.add(out.why === 'still' ? 'freespin' : 'wobble');
+    if (out.why === 'still') spinBench(svg, res, 1, 0, 1200, null, after);
+    else setTimeout(after, 700);
+    if (out.why === 'heavy') sfx.boing();
+    return;
+  }
+  if (counter) counter.hidden = false;
+  sfx.lift();
+  spinBench(svg, res, turns, lift, Math.min(4200, 1600 + turns * 90), counter, after);
+}
+
+function spinBench(svg, res, turns, lift, T, counter, done) {
+  cancelAnimationFrame(anim);
+  const groups = [...svg.querySelectorAll('g.spin')].map((el) => {
+    const i = +el.dataset.i;
+    const a = S.bn.g.bench.axles[i];
+    const r = res.rates[i];
+    return { el, cx: a.x * U, cy: a.y * U, rate: r ? r.n / r.d : 0 };
+  });
+  const load = svg.querySelector('.bn-load > g');
+  const rope = svg.querySelector('.bn-rope');
+  const y2 = +rope.getAttribute('y2');
+  const t0 = performance.now();
+  let ticks = 0;
+  const step = (now) => {
+    const q = Math.min(1, (now - t0) / T);
+    const e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+    for (const g of groups) if (g.rate) g.el.setAttribute('transform', `rotate(${(360 * g.rate * turns * e) % 360} ${g.cx} ${g.cy})`);
+    load.setAttribute('transform', `translate(0 ${(-lift * e).toFixed(1)})`);
+    rope.setAttribute('y2', (y2 - (lift - (S.bn.view.lift || 0)) * e).toFixed(1));
+    const k = Math.floor(e * Math.max(turns, 1) * 4);
+    if (k > ticks) {
+      ticks = k;
+      sfx.tick();
+    }
+    if (counter) counter.textContent = `🔄 ${t('bench.turns', { n: Math.max(1, Math.round(turns * e)) })}`;
+    if (q < 1) anim = requestAnimationFrame(step);
+    else done();
+  };
+  anim = requestAnimationFrame(step);
+}
+
+function benchAfter(res, out, turns, lift, pick) {
+  const bn = S.bn;
+  const p = bn.g.puzzle;
+  const labels = {};
+  if (!res.jam && !res.bumps.length) for (const [i, r] of Object.entries(res.rates)) if (bn.g.bench.axles[i].kind !== 'crank') labels[i] = rateText(r);
+  bn.view = { lift, labels, turns, force: out.force, ok: out.ok, rate: out.r ? t('bench.rate', { r: fracText(res.drum) }) : '', bumps: res.bumps };
+  const predText = pick ? (bn.predRight ? t('rix.predictRight') : t('rix.predictWrong')) : '';
+  if (out.ok) {
+    const id = p.id;
+    if (!solved(id)) S.save.solved.push(id);
+    const n = 1 + (bn.predRight ? 1 : 0) + (bn.g.runs <= 1 ? 1 : 0);
+    S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
+    save(S.save);
+    const text = p.needRate ? t('bench.okFast', { r: fracText(res.drum) }) : t('bench.ok', { force: Math.round(out.force), weight: p.weight, turns });
+    S.sheet = { type: 'result', ok: true, text, extra: predText, stars: n, starWhy: [[true, t('stars.s1')], [bn.predRight, t('stars.s2')], [bn.g.runs <= 1, t('stars.s3')]] };
+    render();
+    sfx.win();
+    for (let i = 0; i < n; i++) setTimeout(() => sfx.star(i), 500 + i * 250);
+    confetti();
+    return;
+  }
+  if (out.why === 'still' || out.why === 'slow' || out.why === 'heavy') bn.view.path = pathToDrum(bn.g.bench, res);
+  if (out.why === 'jam') bn.view.path = [res.jam.at, res.jam.from];
+  const vars = { force: Math.round(out.force || 0), weight: p.weight, load: t(`bench.loads.${p.load}`), r: res.drum ? fracText(res.drum) : '0', need: p.needRate };
+  if (out.why !== 'heavy') sfx.oops();
+  S.sheet = { type: 'result', ok: false, mood: out.why === 'bump' || out.why === 'jam' ? 'dizzy' : 'sad', text: t(`bench.why.${out.why}`, vars), extra: `${predText} ${rand(t('cheer'))}`.trim() };
+  render();
+}
+
 function finishRiddle() {
   const rd = S.rd;
   const id = rd.stop.id;
@@ -393,7 +535,12 @@ function finishRiddle() {
   S.save.rules = (S.save.rules || []).filter((r) => r.id !== id);
   S.save.rules.push({ id, title: t(`riddles.${id}.title`), text: ruleText(rd) });
   save(S.save);
-  S.sheet = { type: 'result', ok: true, text: `${t('riddle.solved')} „${ruleText(rd)}“`, stars: n, starWhy: why };
+  const job = rd.stop.gives
+    ? t('riddle.made', { part: t(`bench.parts.${rd.stop.gives}`), to: t(`bench.${rd.stop.to}.title`) })
+    : rd.stop.opens
+      ? t(`riddle.opened.${rd.stop.opens}`)
+      : '';
+  S.sheet = { type: 'result', ok: true, text: job || `${t('riddle.solved')} „${ruleText(rd)}“`, extra: job ? `${t('riddle.solved')} „${ruleText(rd)}“` : '', stars: n, starWhy: why };
   render();
   sfx.win();
   for (let i = 0; i < n; i++) setTimeout(() => sfx.star(i), 500 + i * 250);
@@ -479,6 +626,13 @@ function openStop(i) {
     S.rix = '';
     return;
   }
+  if (stop.kind === 'bench') {
+    S.bn = { g: startBench(stop.puzzle), tool: null, beltFrom: null, view: {}, hintUsed: false, predRight: false };
+    S.screen = 'bench';
+    S.rix = i === 0 ? t('bench.tapAxle') : '';
+    S.rixMood = '';
+    return;
+  }
   openPuzzle(stop.puzzle);
 }
 function openPuzzle(p) {
@@ -551,6 +705,70 @@ const actions = {
   replay() {
     openStop(S.stopI);
   },
+  bnTool(el) {
+    const k = el.dataset.part;
+    sfx.tap();
+    S.bn.tool = S.bn.tool === k ? null : k;
+    S.bn.beltFrom = null;
+    S.rix = S.bn.tool === 'belt' ? t('ui.beltPick').replace('in einer Reihe oder Spalte', 'mit Riemenscheibe') : '';
+  },
+  bnAxle(el) {
+    const bn = S.bn;
+    const i = +el.dataset.i;
+    bn.view = {};
+    S.rixMood = '';
+    if (bn.tool === 'belt') {
+      if (bn.beltFrom === null) {
+        if (!bn.g.bench.axles[i].pulley) return (S.rix = t('bench.beltNeed'));
+        bn.beltFrom = i;
+        S.rix = t('bench.beltFirst');
+        return;
+      }
+      const r = addBenchBelt(bn.g, bn.beltFrom, i);
+      bn.beltFrom = null;
+      if (r.ok) {
+        sfx.place();
+        S.rix = '';
+        if ((benchInv(bn.g).belt || 0) <= 0) bn.tool = null;
+      } else S.rix = r.why === 'beltNeed' ? t('bench.beltNeed') : r.why === 'empty' ? t('rix.noMore') : '';
+      return;
+    }
+    if (bn.tool) {
+      const r = put(bn.g, i, bn.tool);
+      if (r.ok) {
+        sfx.place();
+        S.rix = '';
+        if ((benchInv(bn.g)[bn.tool] || 0) <= 0) bn.tool = null;
+      } else S.rix = r.why === 'empty' ? t('rix.noMore') : t(`bench.${r.why}`);
+      return;
+    }
+    const r = takeOff(bn.g, i);
+    if (r.ok) sfx.remove();
+    else S.rix = t('bench.tapAxle');
+  },
+  bnUndo() {
+    benchUndo(S.bn.g);
+    S.bn.view = {};
+    S.bn.beltFrom = null;
+  },
+  bnHint() {
+    S.bn.hintUsed = true;
+    const p = S.bn.g.puzzle;
+    S.rix = p.needRate
+      ? 'Ein großes Rad an der Kurbel treibt ein kleines an: Das kleine muss sich viel öfter drehen. Schneller, aber mit weniger Kraft.'
+      : 'Ein kleines Rad an der Kurbel treibt ein großes an: Du musst öfter kurbeln, aber am Seil kommt viel mehr Kraft an.';
+    S.rixMood = '';
+  },
+  bnStart() {
+    S.sheet = { type: 'bpredict', pick: null };
+  },
+  bnPick(el) {
+    S.sheet.pick = el.dataset.k;
+  },
+  bnRun(el) {
+    benchRun(!!el.dataset.predicted);
+    return 'async';
+  },
   openWorld() {
     S.screen = 'world';
     S.sheet = null;
@@ -568,6 +786,7 @@ const actions = {
   },
   speak() {
     if (S.screen === 'riddle') return speak(t(`riddles.${S.rd.stop.id}.goal`));
+    if (S.screen === 'bench') return speak(t(`bench.${S.bn.g.puzzle.id}.goal`));
     speak(S.screen === 'lab' ? t('rix.labHello') : t(`puzzles.${S.g.puzzle.id}.goal`));
   },
   tool(el) {
@@ -652,7 +871,7 @@ const actions = {
     S.sheet = null;
   },
   afterSolve() {
-    if (S.screen === 'riddle') return nextAfterSolve();
+    if (S.screen === 'riddle' || S.screen === 'bench') return nextAfterSolve();
     const p = S.g.puzzle;
     if (p.law && !S.save.notebook.some((e) => e.law === p.law)) {
       S.sheet = { type: 'law', law: p.law, picks: LAWS[p.law].blanks.map(() => undefined) };
@@ -699,7 +918,7 @@ function nextAfterSolve() {
     const nextIsl = ISLANDS[S.isl + 1];
     S.screen = 'world';
     S.rixMood = 'happy';
-    S.rix = nextIsl && !nextIsl.soon ? t('world.unlocked', { name: t(`islands.${nextIsl.id}`) }) : t('done.text');
+    S.rix = nextIsl && !nextIsl.soon ? t('world.unlocked', { name: t(`islands.${nextIsl.id}`) }) : t('world.more');
     setTimeout(confetti, 50);
     return;
   }
