@@ -4,13 +4,15 @@ import { RULES } from '../src/riddle/index.js';
 import de from '../src/i18n/de.js';
 
 describe('world', () => {
-  it('builds the easiest island from easy to hard: picture step first, then apply; two gears before several', () => {
-    const strand = ISLANDS[0].stops;
-    expect(strand[0].steps.map((p) => p.id)).toEqual(['e1', 's1']);
-    expect(strand[0].steps[0].cards).toBe(true);
-    expect(strand[0].id).toBe('s1');
-    expect(strand.map((s) => s.puzzle.kind)).toEqual(['lever', 'ramp', 'wheel', 'pulley', 'geardiff', 'gearsame']);
+  it('mixes two machines like a zipper on each island: pictures, build, numbers, then a final task', () => {
+    const strand = ISLANDS[0].stops.map((s) => s.puzzle);
+    expect(strand.map((p) => p.id)).toEqual(['e1', 'e2', 's1', 's2', 'c1', 'c2', 'f1']);
+    expect(strand.map((p) => p.kind)).toEqual(['lever', 'ramp', 'lever', 'ramp', 'lever', 'ramp', 'choose']);
+    expect(strand.map((p) => p.stage)).toEqual([1, 1, 2, 2, 3, 3, 'final']);
+    expect(ISLANDS[1].stops.map((s) => s.puzzle.kind)).toEqual(['wheel', 'pulley']);
+    expect(ISLANDS[2].stops.slice(0, 2).map((s) => s.puzzle.kind)).toEqual(['geardiff', 'gearsame']);
   });
+
 
   it('has every stop with a puzzle or a known secret machine, and texts for it', () => {
     const ids = new Set();
@@ -42,8 +44,10 @@ describe('world', () => {
     expect(islandOpen(1, [])).toBe(false);
     expect(islandOpen(1, first.slice(0, 1))).toBe(false);
     expect(islandOpen(1, first)).toBe(true);
-    expect(islandOpen(1, ['w1'])).toBe(true); // played before the easier island came in front
-    expect(islandOpen(2, [...first, ...ISLANDS[1].stops.map((s) => s.id)])).toBe(false); // coming soon
+    expect(islandOpen(1, ['s3'])).toBe(true); // played before the island got its place
+    expect(islandOpen(2, ['w1'])).toBe(true);
+    const ids = (i) => ISLANDS[i].stops.map((s) => s.id);
+    expect(islandOpen(3, [...first, ...ids(1), ...ids(2)])).toBe(false); // coming soon
   });
   it('opens the stops of an island one after the other', () => {
     const isl = { stops: NEXT_STEPS };

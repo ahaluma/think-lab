@@ -4,6 +4,7 @@ export const STRAND = [
   {
     // The very easiest version: three ready pictures, one clear difference (where the wooden block lies).
     id: 'e1',
+    stage: 1,
     kind: 'lever',
     load: 'rock',
     weight: 60,
@@ -17,6 +18,7 @@ export const STRAND = [
   },
   {
     id: 's1',
+    stage: 2,
     kind: 'lever',
     load: 'rock',
     weight: 60, // a stone block, about 45 × 30 × 20 cm
@@ -28,7 +30,23 @@ export const STRAND = [
     predict: ['heavy', 'moves'],
   },
   {
+    // Step 3 of the lever: real numbers. The block should rise as high as it can, and it rises
+    // higher the farther the wooden block lies from it, but then it gets heavier. Work out the spot.
+    id: 'c1',
+    stage: 3,
+    kind: 'lever',
+    load: 'rock',
+    weight: 60,
+    strength: 15,
+    fields: 10,
+    calc: true, // numbers are shown; the child picks a number of plank pieces
+    choices: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    solution: 2, // 60 kg × 2 : 8 = 15 kg, exactly what you can push; 1 piece works but lifts too little
+    predict: ['heavy', 'moves'],
+  },
+  {
     id: 's2',
+    stage: 2,
     kind: 'ramp',
     load: 'barrel',
     weight: 60,
@@ -39,6 +57,54 @@ export const STRAND = [
     solution: 3,
     predict: ['heavy', 'moves', 'nofit'],
     concept: true,
+  },
+  {
+    // Ramp, stage 1: three pictures, only the board differs.
+    id: 'e2',
+    stage: 1,
+    kind: 'ramp',
+    load: 'barrel',
+    weight: 60,
+    strength: 20,
+    height: 1,
+    space: 4,
+    cards: true,
+    choices: [2, 3, 5],
+    solution: 3,
+    concept: true,
+    predict: ['heavy', 'moves', 'nofit'],
+  },
+  {
+    // Ramp, stage 3: real numbers. How long must the board be?
+    id: 'c2',
+    stage: 3,
+    kind: 'ramp',
+    load: 'barrel',
+    weight: 60,
+    strength: 15,
+    height: 1,
+    space: 4,
+    calc: true,
+    choices: [2, 3, 4, 5, 6], // 60 kg × 1 m : 4 m = 15 kg; 3 m is too heavy, 5 m does not fit
+    solution: 4,
+    predict: ['heavy', 'moves', 'nofit'],
+  },
+  {
+    // Final task of the island: which machine helps here? The barrel must go up onto the jetty and stay
+    // there. A lever lifts it only a little; a ramp brings it all the way up.
+    id: 'f1',
+    stage: 'final',
+    kind: 'choose',
+    cards: true,
+    choices: ['lever', 'ramp'],
+    solution: 'ramp',
+    concept: true,
+    options: {
+      lever: { id: 'f1', kind: 'lever', load: 'barrel', weight: 60, strength: 15, fields: 10, choices: [2], pick: 2, fail: 'low', concept: true, cards: true },
+      ramp: { id: 'f1', kind: 'ramp', load: 'barrel', weight: 60, strength: 20, height: 1, space: 4, choices: [3], pick: 3, concept: true },
+    },
+    strength: 20,
+    predict: ['heavy', 'moves'],
   },
   {
     id: 's3',
@@ -92,14 +158,10 @@ export const STRAND = [
 ];
 
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
-// Stations in order of how many machines they use and how they are combined. Inside a station the
-// task goes from easy to hard: step 1 picks one of a few pictures, step 2 applies it (the child builds
-// or sets it up alone). The station counts as solved when its last step is solved.
-export const STATIONS = [
-  ['e1', 's1'], // lever: pictures, then place the wooden block anywhere
-  ['s2'], // ramp
-  ['s3'], // wheel and axle
-  ['s4'], // pulley
-  ['s6'], // two gears: small and big
-  ['s5'], // several gears in a row
-].map((ids) => ids.map((id) => P[id]));
+const pick = (ids) => ids.map((id) => P[id]);
+// Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
+// (build it alone, no numbers), 3 work it out with real numbers. The two machines take turns like a
+// zipper, every stage is a new little story, and a final task asks which machine helps.
+export const STRAND_ORDER = pick(['e1', 'e2', 's1', 's2', 'c1', 'c2', 'f1']); // lever and ramp
+export const BRUNNEN_ORDER = pick(['s3', 's4']); // wheel and pulley (stages 1 and 3 still to come)
+export const GEAR_ORDER = pick(['s6', 's5']); // two gears small and big, then several gears

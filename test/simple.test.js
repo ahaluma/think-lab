@@ -15,6 +15,32 @@ describe('picture cards (easiest lever)', () => {
   });
 });
 
+describe('lever with real numbers (step 3)', () => {
+  const c1 = byId('c1');
+  it('2 pieces is exactly your strength; 1 lifts too little; 3 or more is too heavy', () => {
+    expect(tryIt(c1, 2)).toMatchObject({ ok: true, force: 15 });
+    expect(tryIt(c1, 1).why).toBe('low');
+    expect(tryIt(c1, 3).why).toBe('heavy');
+    expect(solutions(c1)).toEqual([2]);
+  });
+});
+
+describe('ramp with real numbers and the final task', () => {
+  it('ramp: 4 m is exactly 15 kg; 3 m too heavy; 5 m does not fit', () => {
+    const c2 = byId('c2');
+    expect(tryIt(c2, 4)).toMatchObject({ ok: true, force: 15 });
+    expect(tryIt(c2, 3).why).toBe('heavy');
+    expect(tryIt(c2, 5).why).toBe('nofit');
+    expect(solutions(c2)).toEqual([4]);
+  });
+  it('final: only the ramp brings the barrel up; the lever lifts it a little', () => {
+    const f1 = byId('f1');
+    expect(tryIt(f1, 'lever').why).toBe('low');
+    expect(tryIt(f1, 'ramp').ok).toBe(true);
+    expect(solutions(f1)).toEqual(['ramp']);
+  });
+});
+
 describe('lever', () => {
   it('force = load × load arm / your arm', () => {
     expect(leverForce(lever, 2)).toBe(15); // 0.5 m : 2 m
