@@ -365,3 +365,14 @@ b, h3, .btn, .chip { font-weight: 600; }
 .screen.bench .controls .btn.go { min-height: 54px; }
 .goal p { padding-right: 34px; }
 .screen.bench .benchwrap svg { max-height: max(260px, calc(100dvh - 500px)); }
+.explain { background: #e7f0ff; border: 3px solid var(--ink); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.explain summary { font-weight: 700; font-size: 18px; cursor: pointer; }
+.explain p { margin: 4px 0 0; font-size: 16px; }
+.explain .rule { font-weight: 700; background: #fff3c4; border-radius: 12px; padding: 6px 10px; border: 2px solid var(--ink); }
+.explain .ex { color: var(--muted); }
+.explain .expic { display: block; width: 100%; max-width: 250px; height: auto; margin: 6px auto 0; }
+/* workbench: the scene takes all the room between the task and the crate */
+.screen.bench { height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 0; }
+.screen.bench .benchwrap { flex: 1 1 0; min-height: 200px; display: flex; }
+.screen.bench .benchwrap svg { flex: 1; width: 100%; height: 100%; max-height: none; }
+.screen.bench .dock { position: static; margin-top: 0; }
