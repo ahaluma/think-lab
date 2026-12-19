@@ -5,11 +5,12 @@ export const STRAND = [
     id: 's1',
     kind: 'lever',
     load: 'rock',
-    weight: 60, // a big rock, about 40 cm across
+    weight: 60, // a stone block, about 45 × 30 × 20 cm
     strength: 15, // what a child can push down
-    fields: 5, // plank 2.5 m, five fields of 50 cm
-    choices: [1, 2, 3, 4],
-    solution: 1,
+    fields: 10, // plank 2.5 m; the wooden block can go at any of 9 spots, 25 cm apart
+    choices: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    solution: 1, // 25 cm and 50 cm from the stone both work; 25 cm is easiest
+    concept: true, // no numbers in the task: the child finds the idea first, the numbers come in the explanation
     predict: ['heavy', 'moves'],
   },
   {

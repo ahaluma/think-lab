@@ -43,9 +43,9 @@ function sky(ground) {
 
 // a stone block (60 kg of stone is about 45 × 30 × 20 cm), centred on 0,0 so it can tilt with the plank
 const BLOCK = { w: 0.45 * 120, h: 0.3 * 120 };
-function rockShape() {
+function rockShape(label = true) {
   const { w, h } = BLOCK;
-  return `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="4" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/><path d="M${-w / 2 + 6} ${-h / 2 + 7} h${w * 0.4}" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/><path d="M${w * 0.1} ${-h / 2} l-6 ${h * 0.45} M${-w * 0.25} ${h / 2} l5 ${-h * 0.35}" stroke="${INK}" stroke-width="1.5" opacity=".45"/><text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="${INK}">60 kg</text>`;
+  return `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="4" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/><path d="M${-w / 2 + 6} ${-h / 2 + 7} h${w * 0.4}" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/><path d="M${w * 0.1} ${-h / 2} l-6 ${h * 0.45} M${-w * 0.25} ${h / 2} l5 ${-h * 0.35}" stroke="${INK}" stroke-width="1.5" opacity=".45"/>${label ? `<text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="${INK}">60 kg</text>` : ''}`;
 }
 
 /** Force gauge: how hard the child must push, against what the child can. */
@@ -53,7 +53,7 @@ export const GAUGE = { x: 14, y: 12, w: 170, h: 14 };
 export function gaugeScale(strength) {
   return strength * 3; // the bar ends at three times the child's strength
 }
-function gaugeSVG(strength, need) {
+function gaugeSVG(strength, need, concept = false) {
   const { x, y, w, h } = GAUGE;
   const max = gaugeScale(strength);
   const mine = x + (w * strength) / max;
@@ -63,12 +63,12 @@ function gaugeSVG(strength, need) {
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#E9EDF5" stroke="${INK}" stroke-width="1.5"/>
     <rect class="sp-gauge-fill ${over ? 'over' : 'ok'}" x="${x}" y="${y}" width="${fw.toFixed(1)}" height="${h}" rx="4"/>
     <path d="M${mine} ${y - 4} v${h + 8}" stroke="${INK}" stroke-width="3"/>
-    <text x="${mine}" y="${y + h + 14}" text-anchor="middle" class="sp-gtext">💪 ${strength} kg</text>
-    <text class="sp-gauge-need" x="${x + w}" y="${y + h + 14}" text-anchor="end">${need == null ? '' : `nötig: ${Math.round(need)} kg${need > max ? ' ▶' : ''}`}</text></g>`;
+    <text x="${mine}" y="${y + h + 14}" text-anchor="middle" class="sp-gtext">💪 ${concept ? 'deine Kraft' : `${strength} kg`}</text>
+    <text class="sp-gauge-need ${concept ? 'concept' : ''}" x="${x + w}" y="${y + h + 14}" text-anchor="end">${need == null ? '' : concept ? (over ? 'zu schwer' : 'reicht!') : `nötig: ${Math.round(need)} kg${need > max ? ' ▶' : ''}`}</text></g>`;
 }
 
 // ------------------------------------------------------------------ lever
-export const LV = { s: 120, ground: 222, x0: 44, field: 56, stone: 36, thick: 10 };
+export const LV = { s: 120, ground: 222, x0: 44, field: 28, stone: 36, thick: 10 };
 
 export function leverGeom(p, slot) {
   const { ground, x0, field, stone, thick } = LV;
@@ -88,7 +88,7 @@ export function leverPoints(p, geo, ang) {
   const hand = rot(x0 + geo.len, geo.py - thick / 2, geo.px, geo.py, ang);
   return { rock, hand };
 }
-export const LEVER_CHILD_X = LV.x0 + 5 * LV.field + 30;
+export const LEVER_CHILD_X = LV.x0 + 10 * LV.field + 30;
 
 function leverSVG(p, g, o) {
   const { ground, x0, field, stone, thick, s } = LV;
@@ -96,28 +96,33 @@ function leverSVG(p, g, o) {
   const ang = o.angle ?? geo.a0;
   const pts = leverPoints(p, geo, ang);
   const marks = [];
-  for (let k = 1; k < p.fields; k++) marks.push(`<path d="M${x0 + k * field} ${geo.py - thick / 2} v${thick}" stroke="${INK}" stroke-width="1.5" opacity=".5"/>`);
+  // wood grain only: the plank has no marks, the child judges the spot by eye
+  marks.push(`<path d="M${x0 + 20} ${geo.py} h${geo.len * 0.3} M${x0 + geo.len * 0.5} ${geo.py + 1} h${geo.len * 0.35}" stroke="#8A5A2B" stroke-width="1.2" opacity=".6"/>`);
   const plank = `<g class="sp-plank" transform="rotate(${ang.toFixed(2)} ${geo.px} ${geo.py})">
       <rect x="${x0}" y="${geo.py - thick / 2}" width="${geo.len}" height="${thick}" rx="3" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>${marks.join('')}</g>`;
   const rk = o.rock || pts.rock;
-  const rockG = `<g class="sp-rock" transform="translate(${rk.x.toFixed(1)} ${rk.y.toFixed(1)}) rotate(${ang.toFixed(2)})">${rockShape()}</g>`;
+  const rockG = `<g class="sp-rock" transform="translate(${rk.x.toFixed(1)} ${rk.y.toFixed(1)}) rotate(${ang.toFixed(2)})">${rockShape(!p.concept)}</g>`;
   const stoneAt = (x, cls = '') => `<path class="${cls}" d="M${x} ${ground - stone} L${x + stone * 0.6} ${ground} H${x - stone * 0.6}Z" fill="#A0683A" stroke="${INK}" stroke-width="2.5"/>`;
   const fulcrum = g.choice != null ? stoneAt(x0 + g.choice * field) : '';
   const ghost = o.ghost != null ? `<path class="sp-ghost" d="M${x0 + o.ghost * field} ${ground - stone} L${x0 + o.ghost * field + stone * 0.6} ${ground} H${x0 + o.ghost * field - stone * 0.6}Z"/>` : '';
+  // tap anywhere along the sand under the plank: each spot is a wide, invisible target with a small dot
   const slots = p.choices
     .map((c) => {
       const x = x0 + c * field;
       const crossed = o.crossed?.includes(c);
-      return `<g class="sp-slot ${g.choice === c ? 'on' : ''} ${crossed ? 'crossed' : ''}" data-act="spPick" data-c="${c}" role="button" aria-label="Klotz an Stelle ${c}">
-        <circle cx="${x}" cy="${ground + 32}" r="20"/><text x="${x}" y="${ground + 38}" text-anchor="middle">${crossed ? '✗' : c}</text></g>`;
+      const on = g.choice === c;
+      return `<g class="sp-spot ${on ? 'on' : ''} ${crossed ? 'crossed' : ''}" data-act="spPick" data-c="${c}" role="button" aria-label="Klotz hierhin">
+        <rect x="${x - field / 2}" y="${ground - 70}" width="${field}" height="${130}" fill="transparent"/>
+        ${crossed ? `<text x="${x}" y="${ground + 30}" text-anchor="middle" class="sp-x">✗</text>` : `<circle cx="${x}" cy="${ground + 24}" r="${on ? 7 : 5}"/>`}</g>`;
     })
     .join('');
+  const spare = g.choice == null ? `<g class="sp-spare"><path d="M${LEVER_CHILD_X - 70} ${ground - stone} L${LEVER_CHILD_X - 70 + stone * 0.6} ${ground} H${LEVER_CHILD_X - 70 - stone * 0.6}Z" fill="#A0683A" stroke="${INK}" stroke-width="2.5"/></g>` : '';
   const kid = childParts(LEVER_CHILD_X, ground, s);
   return `<svg class="simple lever" viewBox="0 0 ${SW} ${SH}" role="img" aria-label="Hebel">${sky(ground)}
     ${ghost}${fulcrum}${plank}${rockG}
     <g class="sp-kid ${o.strain ? 'strain' : ''}">${kid.body}<path class="sp-arm" data-sx="${kid.shoulder.x}" data-sy="${kid.shoulder.y}" d="${armPath(kid.shoulder, pts.hand)}" stroke="${INK}" stroke-width="${kid.sw}" stroke-linecap="round" fill="none"/></g>
-    ${gaugeSVG(p.strength, o.need)}
-    <text x="${x0}" y="${ground + 66}" class="sp-dim">0,5 m je Feld · Brett 2,5 m</text>${slots}</svg>`;
+    ${spare}${gaugeSVG(p.strength, o.need, p.concept)}
+    <text x="${x0}" y="${ground + 52}" class="sp-dim">Tippe unter das Brett: Dort kommt der Klotz hin.</text>${slots}</svg>`;
 }
 
 // ------------------------------------------------------------------ ramp

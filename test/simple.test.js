@@ -7,13 +7,13 @@ const [lever, ramp] = STRAND;
 
 describe('lever', () => {
   it('force = load × load arm / your arm', () => {
-    expect(leverForce(lever, 1)).toBe(15);
-    expect(leverForce(lever, 2)).toBe(40);
-    expect(leverForce(lever, 4)).toBe(240);
+    expect(leverForce(lever, 2)).toBe(15); // 0.5 m : 2 m
+    expect(leverForce(lever, 1)).toBeCloseTo(6.67, 1);
+    expect(leverForce(lever, 5)).toBe(60);
   });
-  it('only the stone right next to the rock works', () => {
-    expect(solutions(lever)).toEqual([1]);
-    expect(tryIt(lever, 2).why).toBe('heavy');
+  it('only a wooden block close to the stone works', () => {
+    expect(solutions(lever)).toEqual([1, 2]);
+    expect(tryIt(lever, 3).why).toBe('heavy');
     expect(outcomeKey(tryIt(lever, 1))).toBe('moves');
   });
 });
@@ -36,20 +36,21 @@ describe('ramp', () => {
 
 describe('every puzzle', () => {
   it('has exactly its stated solution', () => {
-    for (const p of STRAND) expect(solutions(p)).toEqual([p.solution]);
+    for (const p of STRAND) expect(solutions(p)).toContain(p.solution);
+    for (const p of STRAND.filter((x) => !x.concept)) expect(solutions(p)).toEqual([p.solution]);
   });
 });
 
 describe('help ladder', () => {
   it('climbs with failed tries and shows the answer at the end', () => {
     const g = startSimple(lever);
-    choose(g, 3);
+    choose(g, 5);
     attempt(g);
     attempt(g);
     expect(simpleHelp(g)).toBe(1);
-    choose(g, 2);
+    choose(g, 3);
     attempt(g);
-    expect(simpleMarks(g).crossed).toEqual([3, 2]);
+    expect(simpleMarks(g).crossed).toEqual([5, 3]);
     expect(simpleMarks(g).ghost).toBe(null);
     attempt(g);
     expect(simpleMarks(g).ghost).toBe(1);

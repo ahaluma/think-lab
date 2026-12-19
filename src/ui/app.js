@@ -324,7 +324,7 @@ function simpleHTML() {
       const icon = p.kind === 'ramp' ? boardIcon(c) : MACHINES[p.kind].icon(p, c);
       return `<button class="part ${g.choice === c ? 'sel' : ''} ${mk.crossed.includes(c) ? 'crossed' : ''} ${mk.ghost === c ? 'ghost' : ''}" data-act="spPick" data-c="${c}" aria-label="${esc(label)}">${icon}<span class="plabel ${label.length > 8 ? 'long' : ''}">${esc(label)}</span></button>`;
     }).join('')}</div>`;
-  const chips = `<div class="chips"><span class="chip arm">💪 ${t('bench.arm', { n: p.strength })}</span><span class="chip wt">${t(`simple.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span>
+  const chips = p.concept ? '' : `<div class="chips"><span class="chip arm">💪 ${t('bench.arm', { n: p.strength })}</span><span class="chip wt">${t(`simple.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span>
 </div>`;
   const lv = simpleHelp(g);
   return `<div class="screen bench simplescreen">
@@ -376,30 +376,44 @@ function machineExplainHTML(p) {
     <p class="rule">${esc(rule)}</p><p class="ex">${icon} ${esc(ex)}</p></details>`;
 }
 
-function simpleExplainHTML(p) {
+function simpleExplainHTML(p, choice) {
   if (isMachine(p.kind)) return machineExplainHTML(p);
   const L = (x) => `<p>${esc(x)}</p>`;
   let pic = '';
   let lines = [];
   if (p.kind === 'lever') {
-    const a = p.solution;
-    const b = p.fields - a;
+    // the spot the child chose, in metres: 25 cm per step
+    const slot = choice ?? p.solution;
+    const m = (x) => fmtN(x);
+    const a = slot * 0.25;
+    const b = (p.fields - slot) * 0.25;
     const k = b / a;
-    lines = [t('simple.explain.leverArms', { a, b }), t('simple.explain.leverK', { a, b, k }), t('simple.explain.leverF', { s: p.strength, k, w: p.strength * k }), t('simple.explain.leverWay', { k })];
-    const f = 44;
+    const f = p.weight / k;
+    const worse = 4; // a spot that does not work, for the example: 1 m from the block
+    const wa = worse * 0.25;
+    const wb = (p.fields - worse) * 0.25;
+    lines = [
+      t('simple.explain.leverArmsM', { a: m(a), b: m(b) }),
+      t('simple.explain.leverKM', { a: m(a), b: m(b), k: m(k) }),
+      t('simple.explain.leverCalc', { w: p.weight, k: m(k), f: m(f), s: p.strength }),
+      t('simple.explain.leverExample', { w: p.weight, a: m(wa), b: m(wb), k: m(wb / wa), f: m(p.weight / (wb / wa)), s: p.strength }),
+      t('simple.explain.leverWay', { k: m(k) }),
+    ];
+    const W = 260;
     const x0 = 14;
-    const px = x0 + a * f;
-    const end = x0 + p.fields * f;
-    pic = `<svg class="expic" viewBox="0 0 ${end + 14} 96" aria-hidden="true">
+    const scale = (W - 2 * x0) / (p.fields * 0.25);
+    const px = x0 + a * scale;
+    const end = x0 + p.fields * 0.25 * scale;
+    pic = `<svg class="expic" viewBox="0 0 ${W} 96" aria-hidden="true">
       <rect x="${x0}" y="40" width="${end - x0}" height="8" rx="3" fill="#C98B4E" stroke="#1B2140" stroke-width="2"/>
       <path d="M${px} 48 l12 22 h-24z" fill="#A0683A" stroke="#1B2140" stroke-width="2"/>
       <rect x="${x0}" y="22" width="26" height="18" rx="2" fill="#9AA3B5" stroke="#1B2140" stroke-width="2"/>
       <path d="M${end - 4} 18 v16 m-6 -6 l6 6 l6 -6" stroke="#E5481F" stroke-width="3" fill="none" stroke-linecap="round"/>
       <path d="M${x0} 80 H${px}" stroke="#7FD3C4" stroke-width="5" stroke-linecap="round"/><path d="M${px} 80 H${end}" stroke="#F7A9C4" stroke-width="5" stroke-linecap="round"/>
-      <text x="${(x0 + px) / 2}" y="94" text-anchor="middle" font-size="10" font-weight="700">${a} Feld</text>
-      <text x="${(px + end) / 2}" y="94" text-anchor="middle" font-size="10" font-weight="700">${b} Felder</text>
-      <text x="${x0 + 12}" y="10" text-anchor="middle" font-size="10" font-weight="700">${p.weight} kg</text>
-      <text x="${end - 4}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#E5481F">${p.strength} kg</text></svg>`;
+      <text x="${(x0 + px) / 2}" y="94" text-anchor="middle" font-size="10" font-weight="700">${m(a)} m</text>
+      <text x="${(px + end) / 2}" y="94" text-anchor="middle" font-size="10" font-weight="700">${m(b)} m</text>
+      <text x="${x0 + 13}" y="14" text-anchor="middle" font-size="10" font-weight="700">${p.weight} kg</text>
+      <text x="${end - 4}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#E5481F">${m(f)} kg</text></svg>`;
     return `<details class="explain" open><summary>${t('simple.explain.title')}</summary>${pic}${lines.map(L).join('')}
       <p class="rule">${t('simple.explain.leverRule')}</p><p class="ex">🎢 ${t('simple.explain.leverEx')}</p></details>`;
   }
@@ -450,7 +464,7 @@ function setGauge(svg, strength, need, r) {
   const now = need * r;
   fill.setAttribute('width', ((GAUGE.w * Math.min(now, max)) / max).toFixed(1));
   fill.setAttribute('class', `sp-gauge-fill ${now > strength + 1e-9 ? 'over' : 'ok'}`);
-  if (txt) txt.textContent = `nötig: ${Math.round(now)} kg${now > max ? ' ▶' : ''}`;
+  if (txt) txt.textContent = txt.classList.contains('concept') ? (r < 1 ? '' : now > strength + 1e-9 ? 'zu schwer' : 'reicht!') : `nötig: ${Math.round(now)} kg${now > max ? ' ▶' : ''}`;
 }
 
 function simpleRun(pick) {
@@ -599,7 +613,7 @@ function simpleAfter(out, pick, lvBefore) {
     S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
     save(S.save);
     S.sheet = {
-      type: 'result', ok: true, text: t(`simple.${id}.ok`, { force: Math.round(out.force) }), extra: predText, explain: simpleExplainHTML(p), stars: n,
+      type: 'result', ok: true, text: t(`simple.${id}.ok`, { force: Math.round(out.force) }), extra: predText, explain: simpleExplainHTML(p, g.choice), stars: n,
       starWhy: lv > 0 ? [[true, t('stars.s1')], [sp.predRight && lv < MAX_HELP, t('stars.s2')], [false, t('bench.help.shownStar')]] : [[true, t('stars.s1')], [sp.predRight, t('stars.s2')], [g.runs <= 1, t('stars.s3')]],
     };
     render();
@@ -614,7 +628,7 @@ function simpleAfter(out, pick, lvBefore) {
     S.rixMood = '';
   }
   const vars = { force: Math.round(out.force), strength: p.strength, run: fmtN(out.run || 0), space: fmtN(p.space || 0), len: g.choice, room: p.room, rope: fmtN(out.rope || 0), have: p.rope };
-  S.sheet = { type: 'result', ok: false, mood: 'sad', text: tk('simple.why', out.why, p.kind, vars), extra: `${predText} ${newHelp ? t('bench.help.more') : rand(t('cheer'))}`.trim() };
+  S.sheet = { type: 'result', ok: false, mood: 'sad', text: p.concept ? t(`simple.${p.id}.why.${out.why}`) : tk('simple.why', out.why, p.kind, vars), extra: `${predText} ${newHelp ? t('bench.help.more') : rand(t('cheer'))}`.trim() };
   render();
 }
 
