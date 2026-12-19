@@ -24,4 +24,49 @@ export const STRAND = [
     solution: 3,
     predict: ['heavy', 'moves', 'nofit'],
   },
+  {
+    id: 's3',
+    kind: 'wheel',
+    load: 'bucket',
+    weight: 30, // a bucket full of water
+    strength: 12,
+    axle: 10, // the rope winds on an axle 10 cm thick (radius)
+    room: 40, // the wall is 40 cm from the axle
+    choices: [20, 30, 50], // crank length in cm
+    solution: 30,
+    predict: ['heavy', 'moves', 'nofit'],
+  },
+  {
+    id: 's4',
+    kind: 'pulley',
+    load: 'sack',
+    weight: 40,
+    strength: 25,
+    height: 3, // the treehouse floor is 3 m up
+    rope: 8, // the rope is 8 m long
+    choices: [1, 2, 4], // rope strands: fixed pulley, loose pulley, pulley block
+    solution: 2,
+    predict: ['heavy', 'moves', 'short'],
+  },
+  {
+    id: 's5',
+    kind: 'gearsame',
+    load: 'mill',
+    weight: 10,
+    strength: 12,
+    choices: [2, 3, 4], // equal gears in a row, the crank sits on the first, the mill on the last
+    solution: 3,
+    predict: ['moves', 'wrongway'],
+  },
+  {
+    id: 's6',
+    kind: 'geardiff',
+    load: 'flour',
+    weight: 36,
+    strength: 12,
+    pairs: { up: [8, 24], same: [16, 16], down: [24, 8] }, // [gear on the crank, gear on the drum] in teeth
+    choices: ['down', 'same', 'up'],
+    solution: 'up',
+    predict: ['heavy', 'moves'],
+  },
 ];

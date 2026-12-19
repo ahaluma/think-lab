@@ -1,0 +1,291 @@
+// Scenes for the wheel and axle, the pulley and the gears on the Werkzeug-Strand.
+// Each kind has: a scene (scene(p, g, o)), a crate icon (icon(p, c)) and an animation
+// (animate(svg, p, choice, out) -> { T, frame(q) }). The force gauge comes from simplesvg.js.
+import { gaugeSVG, armPath } from './simplesvg.js';
+
+const INK = '#1B2140';
+const W = 380;
+const H = 280;
+const rad = (d) => (d * Math.PI) / 180;
+const ease = (r) => (r < 0.5 ? 2 * r * r : 1 - Math.pow(-2 * r + 2, 2) / 2);
+const c01 = (x) => Math.max(0, Math.min(1, x));
+
+function ground(y, sky = '#CDEBFA', sand = '#E9D3A6') {
+  return `<rect x="-400" y="-600" width="${W + 800}" height="${y + 600}" fill="${sky}"/><rect x="-400" y="${y}" width="${W + 800}" height="${H - y + 600}" fill="${sand}"/><path d="M-400 ${y} H${W + 400}" stroke="${INK}" stroke-width="2.5"/>`;
+}
+function kid(x, gy, s) {
+  const h = 1.3 * s;
+  const head = h * 0.13;
+  const top = gy - h;
+  const sw = Math.max(3, s * 0.035);
+  return {
+    sw,
+    shoulder: { x, y: top + h * 0.32 },
+    body: `<path d="M${x} ${top + head * 2} L${x} ${top + h * 0.6} M${x} ${top + h * 0.6} L${x - h * 0.1} ${gy} M${x} ${top + h * 0.6} L${x + h * 0.1} ${gy}" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" fill="none"/>
+      <path d="M${x - h * 0.1} ${top + head * 2.1} h${h * 0.2} l${h * 0.03} ${h * 0.4} h-${h * 0.26}z" fill="#FF8A3D" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <circle cx="${x}" cy="${top + head}" r="${head}" fill="#F2C29B" stroke="${INK}" stroke-width="${sw}"/><path d="M${x - head} ${top + head * 0.8} q${head} -${head * 1.4} ${head * 2} 0" fill="#5A3A22"/>`,
+  };
+}
+export function gearPath(r, teeth) {
+  // a gear outline with `teeth` square-ish teeth, centred on 0,0
+  const d = [];
+  const tooth = 2 * Math.PI / teeth;
+  const ro = r + Math.max(3, r * 0.14);
+  for (let i = 0; i < teeth; i++) {
+    const a = i * tooth;
+    const pts = [[r, a], [ro, a + tooth * 0.15], [ro, a + tooth * 0.45], [r, a + tooth * 0.6]];
+    for (const [rr, aa] of pts) d.push(`${(rr * Math.cos(aa)).toFixed(1)} ${(rr * Math.sin(aa)).toFixed(1)}`);
+  }
+  return `M${d.join(' L')}Z`;
+}
+function gear(r, teeth, fill) {
+  return `<path d="${gearPath(r, teeth)}" fill="${fill}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><circle r="${r * 0.55}" fill="none" stroke="${INK}" stroke-width="1.5" opacity=".4"/><path d="M${-r * 0.5} 0 H${r * 0.5}" stroke="${INK}" stroke-width="2" opacity=".35"/><circle r="${Math.max(3, r * 0.14)}" fill="${INK}"/>`;
+}
+const turnArrow = (x, y, r, cw, color) => {
+  const s = cw ? 1 : 0;
+  const a0 = rad(-150);
+  const a1 = rad(-30);
+  const p0 = cw ? [x + r * Math.cos(a0), y + r * Math.sin(a0)] : [x + r * Math.cos(a1), y + r * Math.sin(a1)];
+  const p1 = cw ? [x + r * Math.cos(a1), y + r * Math.sin(a1)] : [x + r * Math.cos(a0), y + r * Math.sin(a0)];
+  return `<path d="M${p0[0].toFixed(1)} ${p0[1].toFixed(1)} A${r} ${r} 0 0 ${s} ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}" stroke="${color}" stroke-width="4" fill="none" marker-end="url(#mh-${color.slice(1)})"/>`;
+};
+const arrowDefs = () => ['3CC27A', 'FF5A36', '1B2140'].map((c) => `<marker id="mh-${c}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#${c}"/></marker>`).join('');
+
+// ------------------------------------------------------------------ wheel and axle: the well
+// 1 m = 150 px. Axle 10 cm radius = 15 px. A hut wall stands 40 cm (60 px) from the axle.
+const WL = { s: 150, gy: 250, ax: 150, ay: 112, wellTop: 162, wellL: 92, wellR: 208 };
+const cm = (x) => (x / 100) * WL.s;
+function wheelScene(p, g, o) {
+  const { s, gy, ax, ay, wellTop, wellL, wellR } = WL;
+  const wallX = ax + cm(p.room);
+  const L = g.choice == null ? null : cm(g.choice);
+  const ang = o.crank ?? -90;
+  const hx = L == null ? null : ax + L * Math.cos(rad(ang));
+  const hy = L == null ? null : ay + L * Math.sin(rad(ang));
+  const bucketY = o.bucketY ?? gy - 22; // down in the well, behind its front wall
+  const k = kid(48, gy, s);
+  const hand = hx == null ? { x: k.shoulder.x + 26, y: k.shoulder.y + 34 } : { x: hx, y: hy };
+  const crank = L == null ? '' : `<g class="mw-crank"><path d="M${ax} ${ay} L${hx.toFixed(1)} ${hy.toFixed(1)}" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M${ax} ${ay} L${hx.toFixed(1)} ${hy.toFixed(1)}" stroke="#9AA3B5" stroke-width="4" stroke-linecap="round"/><circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/></g>`;
+  const ghost = o.ghost != null ? `<circle class="sp-ghostring" cx="${ax}" cy="${ay}" r="${cm(o.ghost)}"/>` : '';
+  const reach = L == null ? '' : `<circle cx="${ax}" cy="${ay}" r="${L}" fill="none" stroke="${INK}" stroke-width="1.2" stroke-dasharray="3 5" opacity=".45"/>`;
+  const bump = o.bump ? `<circle cx="${wallX}" cy="${ay}" r="12" fill="none" stroke="#FF5A36" stroke-width="4"/>` : '';
+  return `<svg class="simple wheel" viewBox="0 0 ${W} ${H}" role="img" aria-label="Brunnen"><defs>${arrowDefs()}</defs>${ground(gy)}
+    <rect x="${wallX}" y="${gy - 220}" width="${W - wallX + 400}" height="220" fill="#F1C27D" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M${wallX} ${gy - 160} H${W + 400} M${wallX} ${gy - 100} H${W + 400} M${wallX} ${gy - 40} H${W + 400}" stroke="${INK}" stroke-width="1.2" opacity=".35"/>
+    <rect x="${wellL}" y="${wellTop - 6}" width="${wellR - wellL}" height="12" rx="4" fill="#7C8597" stroke="${INK}" stroke-width="2"/>
+    <path d="M${wellL + 6} ${wellTop} V${ay - 4} M${wellR - 6} ${wellTop} V${ay - 4}" stroke="#8A5A2B" stroke-width="7"/>
+    <path d="M${ax} ${ay + 15} V${bucketY - 18}" stroke="#6E4422" stroke-width="2.5" class="mw-rope"/>
+    <g class="mw-bucket" transform="translate(${ax} ${bucketY})"><path d="M-16 -18 h32 l-4 30 h-24z" fill="#9FD8F5" stroke="${INK}" stroke-width="2.5"/><path d="M-16 -18 q16 -16 32 0" stroke="${INK}" stroke-width="2" fill="none"/></g>
+    <rect x="${wellL}" y="${wellTop}" width="${wellR - wellL}" height="${gy - wellTop}" fill="#B3BAC7" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M${wellL} ${wellTop + 30} H${wellR} M${wellL} ${wellTop + 60} H${wellR} M${wellL + 30} ${wellTop} V${wellTop + 30} M${wellL + 80} ${wellTop + 30} V${wellTop + 60}" stroke="${INK}" stroke-width="1.2" opacity=".4"/>
+    <circle class="mw-drum" cx="${ax}" cy="${ay}" r="15" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/><path d="M${wellL + 6} ${ay} H${wellR - 6}" stroke="${INK}" stroke-width="3"/>
+    ${reach}${ghost}${crank}${bump}
+    <g class="mw-kid ${o.strain ? 'strain' : ''}">${k.body}<path class="mw-arm" d="${armPath(k.shoulder, hand)}" stroke="${INK}" stroke-width="${k.sw}" stroke-linecap="round" fill="none" data-sx="${k.shoulder.x}" data-sy="${k.shoulder.y}"/></g>
+    <text x="${ax + 4}" y="${ay - 22}" class="sp-dim">Achse 10 cm</text><path d="M${ax} ${gy + 12} H${wallX}" stroke="${INK}" stroke-width="1.5"/><text x="${(ax + wallX) / 2}" y="${gy + 26}" text-anchor="middle" class="sp-dim">${p.room} cm bis zur Wand</text>
+    ${gaugeSVG(p.strength, o.need)}</svg>`;
+}
+function wheelAnim(svg, p, choice, out) {
+  const { ax, ay, wellTop } = WL;
+  const L = cm(choice);
+  const crank = svg.querySelector('.mw-crank');
+  const arm = svg.querySelector('.mw-arm');
+  const bucket = svg.querySelector('.mw-bucket');
+  const rope = svg.querySelector('.mw-rope');
+  const sh = { x: +arm.dataset.sx, y: +arm.dataset.sy };
+  const setCrank = (deg) => {
+    const hx = ax + L * Math.cos(rad(deg));
+    const hy = ay + L * Math.sin(rad(deg));
+    crank.innerHTML = `<path d="M${ax} ${ay} L${hx.toFixed(1)} ${hy.toFixed(1)}" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M${ax} ${ay} L${hx.toFixed(1)} ${hy.toFixed(1)}" stroke="#9AA3B5" stroke-width="4" stroke-linecap="round"/><circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>`;
+    arm.setAttribute('d', armPath(sh, { x: hx, y: hy }));
+  };
+  const setBucket = (y) => {
+    bucket.setAttribute('transform', `translate(${ax} ${y.toFixed(1)})`);
+    rope.setAttribute('d', `M${ax} ${ay + 15} V${(y - 18).toFixed(1)}`);
+  };
+  const low = WL.gy - 22;
+  const high = wellTop - 34;
+  if (out.why === 'nofit') {
+    // the crank swings round until it hits the wall, then bounces back
+    const wallX = ax + cm(p.room);
+    const hitDeg = -Math.acos(Math.min(1, (wallX - ax - 7) / L)) * (180 / Math.PI);
+    return { T: 1400, frame: (q) => {
+      const a = q < 0.5 ? -90 + (hitDeg + 90) * ease(q / 0.5) : hitDeg - 14 * Math.sin((q - 0.5) * Math.PI * 4) * (1 - q);
+      setCrank(a);
+      if (q > 0.48 && !svg.querySelector('.mw-hit')) svg.insertAdjacentHTML('beforeend', `<circle class="mw-hit" cx="${wallX}" cy="${(ay + L * Math.sin(rad(hitDeg))).toFixed(1)}" r="12" fill="none" stroke="#FF5A36" stroke-width="4"/>`);
+    } };
+  }
+  if (!out.ok) return { T: 1500, strain: true, frame: (q) => setCrank(-90 + Math.sin(q * 60) * 4 * (q < 0.85 ? 1 : 0)) };
+  const turns = 4;
+  return { T: 3200, frame: (q) => {
+    const e = ease(c01((q - 0.12) / 0.88));
+    setCrank(-90 + 360 * turns * e);
+    setBucket(low + (high - low) * e);
+  } };
+}
+export const wheelEnd = () => ({ bucketY: WL.wellTop - 34, crank: -90 });
+
+// ------------------------------------------------------------------ pulley: the treehouse
+// 1 m = 55 px. Floor of the treehouse 3 m up.
+const PL = { s: 55, gy: 252, beamY: 52, cx: 176 };
+function pulleyGeom(n) {
+  // x positions of the rope strands between the top and the load
+  const w = n === 1 ? 0 : n === 2 ? 14 : 30;
+  const xs = n === 1 ? [PL.cx] : n === 2 ? [PL.cx - 7, PL.cx + 7] : [PL.cx - 15, PL.cx - 5, PL.cx + 5, PL.cx + 15];
+  return { w, xs };
+}
+function wheelDisc(x, y, r) {
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#D9A66B" stroke="${INK}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="2.5" fill="${INK}"/>`;
+}
+function pulleyScene(p, g, o) {
+  const { s, gy, beamY, cx } = PL;
+  const floorY = gy - p.height * s;
+  const n = g.choice;
+  const lift = o.lift ?? 0; // px the sack has gone up
+  const sackH = 0.6 * s;
+  const sackTop = gy - sackH - lift;
+  const k = kid(78, gy, s);
+  const hand = o.hand || { x: 104, y: k.shoulder.y + 22 };
+  let rig = '';
+  if (n != null) {
+    const { xs } = pulleyGeom(n);
+    const top = beamY + 12;
+    const low = sackTop - 12;
+    const strands = xs.map((x) => `<path d="M${x} ${top} V${low}" stroke="#6E4422" stroke-width="2.5"/>`).join('');
+    const topBlock = n === 1 ? wheelDisc(cx, top, 9) : n === 2 ? wheelDisc(cx - 7 + 7, top, 9) : `<rect x="${cx - 20}" y="${top - 8}" width="40" height="16" rx="6" fill="#D9A66B" stroke="${INK}" stroke-width="2.5"/>`;
+    const lowBlock = n === 1 ? '' : n === 2 ? wheelDisc(cx, low, 9) : `<rect x="${cx - 20}" y="${low - 8}" width="40" height="16" rx="6" fill="#D9A66B" stroke="${INK}" stroke-width="2.5"/>`;
+    const pull = `<path class="mp-pull" d="M${xs[0]} ${top} L${hand.x.toFixed(1)} ${hand.y.toFixed(1)}" stroke="#6E4422" stroke-width="2.5"/>`;
+    rig = `<path d="M${cx} ${beamY} V${top - 8}" stroke="${INK}" stroke-width="2"/>${strands}${pull}${topBlock}${lowBlock}<path d="M${cx} ${low + (n === 1 ? 0 : 8)} V${sackTop}" stroke="#6E4422" stroke-width="2.5"/>`;
+  }
+  const ropeLeft = Math.max(0, p.rope - (o.used ?? 0));
+  const coil = `<g class="mp-coil"><ellipse cx="40" cy="${gy - 6}" rx="${8 + ropeLeft * 2}" ry="${3 + ropeLeft * 0.7}" fill="none" stroke="#6E4422" stroke-width="3"/></g>`;
+  const ropeTxt = `<text class="sp-dim mp-ropetxt ${o.short ? 'bad' : ''}" x="14" y="${gy + 22}">Seil: ${String(Math.round((o.used ?? 0) * 10) / 10).replace('.', ',')} m von ${p.rope} m gezogen</text>`;
+  return `<svg class="simple pulley" viewBox="0 0 ${W} ${H}" role="img" aria-label="Baumhaus"><defs>${arrowDefs()}</defs>${ground(gy, '#CDEBFA', '#9BD17A')}
+    <rect x="300" y="-200" width="26" height="${gy + 200}" fill="#8A5A2B" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="330" cy="-10" r="90" fill="#6FBF5A" stroke="${INK}" stroke-width="2.5"/>
+    <rect x="236" y="${floorY}" width="200" height="12" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M250 ${floorY} v-44 h120" stroke="#8A5A2B" stroke-width="5" fill="none"/>
+    <rect x="${cx - 40}" y="${beamY - 6}" width="${330 - cx + 40}" height="12" rx="3" fill="#8A5A2B" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M226 ${gy} V${floorY + 12}" stroke="${INK}" stroke-width="1.5" marker-start="url(#mh-1B2140)" marker-end="url(#mh-1B2140)"/><text x="218" y="${(gy + floorY) / 2}" text-anchor="end" class="sp-dim">3 m</text>
+    ${o.ghost != null ? `<rect class="sp-ghostbox" x="${cx - 26}" y="${beamY + 2}" width="52" height="${gy - beamY - 6}" rx="10"/>` : ''}
+    ${rig}
+    <g class="mp-sack" transform="translate(0 ${-lift})"><path d="M${cx - 16} ${gy} q-4 -${sackH * 0.7} 6 -${sackH} h20 q10 ${sackH * 0.3} 6 ${sackH}z" fill="#E8D3A3" stroke="${INK}" stroke-width="2.5"/><text x="${cx}" y="${gy - 8}" text-anchor="middle" font-size="10" font-weight="800">${p.weight} kg</text></g>
+    ${coil}<g class="mw-kid ${o.strain ? 'strain' : ''}">${k.body}<path class="mp-arm" d="${armPath(k.shoulder, hand)}" stroke="${INK}" stroke-width="${k.sw}" stroke-linecap="round" fill="none"/></g>
+    ${ropeTxt}${gaugeSVG(p.strength, o.need)}</svg>`;
+}
+const PULLEY_TOP = (p) => p.height * PL.s - 0.6 * PL.s + 14; // sack lifted to the floor of the treehouse
+function pulleyAnim(svg, p, choice, out, redraw) {
+  const full = PULLEY_TOP(p);
+  if (out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ lift: q > 0.2 && q < 0.85 ? Math.abs(Math.sin(q * 50)) * 2 : 0, hand: { x: 104, y: 170 + Math.sin(q * 40) * 2 }, used: 0 }) };
+  const maxLift = out.why === 'short' ? (p.rope / choice / p.height) * full : full;
+  const T = out.why === 'short' ? 3000 : 3400;
+  return { T, frame: (q) => {
+    const e = c01((q - 0.1) / 0.8);
+    const lift = maxLift * e;
+    const used = (lift / full) * p.height * choice;
+    // the hands pull in strokes: up high, then down to the waist
+    const stroke = (used * 2) % 1;
+    const hand = { x: 104 + stroke * 4, y: 140 + stroke * 50 };
+    redraw({ lift, used, hand, short: out.why === 'short' && q > 0.9 });
+  } };
+}
+export const pulleyEnd = (p, n) => ({ lift: PULLEY_TOP(p), used: p.height * n });
+
+// ------------------------------------------------------------------ equal gears: the mill
+const GS = { r: 30, y: 150, x0: 66 };
+function gearsameScene(p, g, o) {
+  const n = g.choice ?? 0;
+  const { r, y, x0 } = GS;
+  const step = 2 * r + 4;
+  const rots = o.rots || [];
+  const gears = [];
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * step;
+    gears.push(`<g class="mg-gear" data-i="${i}" transform="translate(${x} ${y}) rotate(${((rots[i] || 0) + (i % 2 ? 360 / 16 / 2 : 0)).toFixed(1)})">${gear(r, 16, i === 0 ? '#7FD3C4' : i === n - 1 ? '#F7A9C4' : '#FFE08A')}</g>`);
+    if (o.arrows) gears.push(turnArrow(x, y, r + 14, i % 2 === 0, i === n - 1 ? (i % 2 === 0 ? '#3CC27A' : '#FF5A36') : '#1B2140'));
+  }
+  const last = n ? x0 + (n - 1) * step : null;
+  const mill = n ? `<g class="mg-mill" transform="translate(${last} ${y - 96}) rotate(${(rots[n - 1] || 0).toFixed(1)})"><circle r="34" fill="#B3BAC7" stroke="${INK}" stroke-width="2.5"/><circle r="8" fill="${INK}"/>${[0, 60, 120, 180, 240, 300].map((a) => `<path d="M0 0 L${(34 * Math.cos(rad(a))).toFixed(1)} ${(34 * Math.sin(rad(a))).toFixed(1)}" stroke="${INK}" stroke-width="1.5" opacity=".5"/>`).join('')}</g><path d="M${last} ${y - 62} V${y - r}" stroke="${INK}" stroke-width="5"/>` : '';
+  const want = `<g transform="translate(${W - 86} 26)"><rect x="-10" y="-14" width="92" height="44" rx="8" fill="#fff" stroke="${INK}" stroke-width="1.5"/>${turnArrow(16, 14, 12, true, '#3CC27A')}<text x="34" y="10" class="sp-dim">Mühle</text><text x="34" y="24" class="sp-dim">rechts</text></g>`;
+  const crank = `<g class="mg-crank" transform="translate(${x0} ${y}) rotate(${(rots[0] || 0).toFixed(1)})"><path d="M0 0 L0 ${-r - 24}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="${-r - 24}" r="6" fill="#C98B4E" stroke="${INK}" stroke-width="2"/></g>`;
+  const empty = n ? '' : `<text x="${W / 2}" y="${y}" text-anchor="middle" class="sp-dim">Wähle, wie viele Zahnräder in die Reihe kommen.</text>`;
+  const bad = o.wrong ? `<text x="${last}" y="${y - 140}" text-anchor="middle" font-size="30" font-weight="900" fill="#FF5A36">✗</text>` : '';
+  return `<svg class="simple gearsame" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mühle"><defs>${arrowDefs()}</defs>
+    <rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#E7D2B0"/><rect x="-400" y="${y + r + 24}" width="${W + 800}" height="600" fill="#C98B4E" stroke="${INK}" stroke-width="2"/>
+    ${want}${mill}${gears.join('')}${n ? crank : ''}${n ? turnArrow(x0, y, r + 34, true, '#1B2140') : ''}${empty}${bad}
+    <text x="${x0 - 40}" y="${y + r + 44}" class="sp-dim">Du drehst die Kurbel rechts herum ↻</text></svg>`;
+}
+function gearsameAnim(svg, p, n, out, redraw) {
+  return { T: 2600, frame: (q) => {
+    const a = 300 * ease(c01(q / 0.85));
+    redraw({ rots: Array.from({ length: n }, (_, i) => (i % 2 ? -a : a)), arrows: q > 0.25, wrong: !out.ok && q > 0.85 });
+  } };
+}
+
+// ------------------------------------------------------------------ different gears: the flour sack
+const GD = { y: 120, x0: 96, k: 2 }; // radius = teeth × 2 px
+function geardiffScene(p, g, o) {
+  const pair = g.choice ? p.pairs[g.choice] : null;
+  const { y, x0, k } = GD;
+  const rots = o.rots || [0, 0];
+  const lift = o.lift || 0;
+  let rig = `<text x="${W / 2}" y="${y}" text-anchor="middle" class="sp-dim">Wähle zwei Zahnräder aus der Kiste.</text>`;
+  if (pair) {
+    const [a, b] = pair;
+    const ra = a * k;
+    const rb = b * k;
+    const xb = x0 + ra + rb + 6;
+    const drumR = 12;
+    const ropeX = xb + drumR;
+    const sackTop = 238 - lift;
+    rig = `<path d="M${ropeX} ${y} V${sackTop}" stroke="#6E4422" stroke-width="2.5"/>
+      <g transform="translate(${x0} ${y}) rotate(${rots[0].toFixed(1)})">${gear(ra, a, '#7FD3C4')}<path d="M0 0 L0 ${-ra - 26}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="${-ra - 26}" r="6" fill="#C98B4E" stroke="${INK}" stroke-width="2"/></g>
+      <g transform="translate(${xb} ${y}) rotate(${rots[1].toFixed(1)})">${gear(rb, b, '#F7A9C4')}<circle r="${drumR}" fill="#C98B4E" stroke="${INK}" stroke-width="2"/></g>
+      <text x="${x0}" y="${y + ra + 22}" text-anchor="middle" class="sp-dim">${a} Zähne</text><text x="${xb}" y="${y + rb + 22}" text-anchor="middle" class="sp-dim">${b} Zähne</text>
+      <g transform="translate(${ropeX} ${sackTop})"><path d="M-18 42 q-4 -30 6 -42 h24 q10 12 6 42z" fill="#FFF6E5" stroke="${INK}" stroke-width="2.5"/><text y="32" text-anchor="middle" font-size="10" font-weight="800">${p.weight} kg</text></g>`;
+  }
+  return `<svg class="simple geardiff" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mehlsack"><defs>${arrowDefs()}</defs>
+    <rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#E7D2B0"/><rect x="-400" y="280" width="${W + 800}" height="600" fill="#C98B4E" stroke="${INK}" stroke-width="2"/>
+    <path d="M-400 ${y} H${W + 400}" stroke="${INK}" stroke-width="1" opacity=".2"/>${rig}${gaugeSVG(p.strength, o.need)}</svg>`;
+}
+function geardiffAnim(svg, p, choice, out, redraw) {
+  const [a, b] = p.pairs[choice];
+  if (!out.ok) return { T: 1500, strain: true, frame: (q) => redraw({ rots: [Math.sin(q * 60) * 3, 0], lift: 0 }) };
+  return { T: 3000, frame: (q) => {
+    const e = ease(c01((q - 0.1) / 0.9));
+    const ta = 360 * 3 * e;
+    redraw({ rots: [ta, (-ta * a) / b], lift: 80 * e });
+  } };
+}
+
+// ------------------------------------------------------------------ registry
+const gearIcon = (t, r) => `<path d="${gearPath(r, t)}" fill="#FFE08A" stroke="${INK}" stroke-width="2"/>`;
+export const MACHINES = {
+  wheel: {
+    scene: wheelScene,
+    animate: (svg, p, c, out) => wheelAnim(svg, p, c, out),
+    end: () => wheelEnd(),
+    icon: (p, c) => `<svg viewBox="0 0 56 40" width="56" height="40" aria-hidden="true"><circle cx="10" cy="20" r="5" fill="${INK}"/><path d="M10 20 H${10 + c * 0.8}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M10 20 H${10 + c * 0.8}" stroke="#9AA3B5" stroke-width="3" stroke-linecap="round"/><circle cx="${10 + c * 0.8}" cy="20" r="4" fill="#C98B4E" stroke="${INK}" stroke-width="1.5"/></svg>`,
+  },
+  pulley: {
+    scene: pulleyScene,
+    animate: pulleyAnim,
+    end: (p, c) => pulleyEnd(p, c),
+    icon: (p, c) => `<svg viewBox="0 0 56 40" width="56" height="40" aria-hidden="true">${c === 1 ? `<circle cx="28" cy="12" r="8" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><path d="M20 12 V36 M36 12 V30" stroke="#6E4422" stroke-width="2"/>` : c === 2 ? `<circle cx="28" cy="8" r="6" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><circle cx="28" cy="30" r="6" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><path d="M22 8 V30 M34 8 V30" stroke="#6E4422" stroke-width="2"/>` : `<rect x="14" y="2" width="28" height="10" rx="4" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><rect x="14" y="26" width="28" height="10" rx="4" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><path d="M18 12 V26 M24 12 V26 M32 12 V26 M38 12 V26" stroke="#6E4422" stroke-width="2"/>`}</svg>`,
+  },
+  gearsame: {
+    scene: gearsameScene,
+    animate: gearsameAnim,
+    end: (p, n) => ({ rots: Array.from({ length: n }, () => 0), arrows: true }),
+    icon: (p, c) => `<svg viewBox="0 0 64 40" width="60" height="40" aria-hidden="true">${Array.from({ length: c }, (_, i) => `<g transform="translate(${32 - (c - 1) * 7 + i * 14} 20)">${gearIcon(10, 6)}</g>`).join('')}</svg>`,
+  },
+  geardiff: {
+    scene: geardiffScene,
+    animate: geardiffAnim,
+    end: () => ({ lift: 80, rots: [0, 0] }),
+    icon: (p, c) => {
+      const [a, b] = p.pairs[c];
+      return `<svg viewBox="0 0 60 40" width="58" height="40" aria-hidden="true"><g transform="translate(${8 + a * 0.55} 20)">${gearIcon(Math.max(6, a / 2), a * 0.55)}</g><g transform="translate(${8 + a * 1.1 + b * 0.55 + 2} 20)">${gearIcon(Math.max(6, b / 2), b * 0.55)}</g></svg>`;
+    },
+  },
+};
+export const isMachine = (kind) => kind in MACHINES;
