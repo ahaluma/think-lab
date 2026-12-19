@@ -9,6 +9,10 @@ import { key, PARTS, GEARS, pathTo } from '../sim/machine.js';
 import { fracText, sign, eq, frac } from '../sim/fraction.js';
 import { boardSVG, partIcon } from './boardsvg.js';
 import { load, save } from './storage.js';
+import { stageOutcome, starsFor } from '../game/stage.js';
+import { stageSVG, stageFrame, stageEnd } from './stagesvg.js';
+import { mapSVG } from './mapsvg.js';
+import { sfx, setMuted, isMuted } from './sound.js';
 
 const app = document.getElementById('app');
 const rng = makeRng();
@@ -34,7 +38,13 @@ const S = {
   view: {}, // marks, path, labels from the last run
   hintStep: 0,
   resetArm: false,
+  hintUsed: false,
+  wrongGuesses: 0,
+  lastPredRight: false,
 };
+S.save.stars = S.save.stars || {};
+S.save.settings = S.save.settings || {};
+setMuted(!!S.save.settings.muted);
 
 // ---------------------------------------------------------------- small helpers
 const puzzle = () => BUCHT[S.idx];
@@ -54,6 +64,28 @@ function speak(text) {
     /* no speech on this device */
   }
 }
+function wantLabel(it) {
+  return it.want && it.want !== 1 ? t('stage.flagN', { n: fracText(frac(Math.round(it.want * 6), 6)) }) : t('stage.flag');
+}
+function rand(list) {
+  return list[rng.int(list.length)];
+}
+function confetti() {
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  const colors = ['#FF5A36', '#FFC83A', '#12A564', '#3D8BFF', '#F7A9C4'];
+  for (let i = 0; i < 40; i++) {
+    const b = document.createElement('i');
+    b.style.left = `${rng.int(100)}%`;
+    b.style.background = colors[i % colors.length];
+    b.style.animationDelay = `${(rng.int(40) / 100).toFixed(2)}s`;
+    b.style.setProperty('--x', `${rng.int(120) - 60}px`);
+    b.style.setProperty('--r', `${rng.int(720) - 360}deg`);
+    box.appendChild(b);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 2600);
+}
 function rateText(r) {
   return `${sign(r) > 0 ? '↻' : '↺'} ${fracText(r)}×`;
 }
@@ -64,14 +96,23 @@ function render() {
   app.innerHTML = html + (S.sheet ? sheetHTML() : '');
 }
 
+const FACES = {
+  '': '<circle cx="36" cy="47" r="7" fill="#1B2140"/><circle cx="64" cy="47" r="7" fill="#1B2140"/><path d="M38 66 Q50 74 62 66" stroke="#1B2140" stroke-width="5" fill="none" stroke-linecap="round"/>',
+  happy: '<path d="M28 50 Q36 38 44 50 M56 50 Q64 38 72 50" stroke="#1B2140" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M34 60 Q50 80 66 60 Z" fill="#1B2140"/>',
+  sad: '<circle cx="36" cy="49" r="6" fill="#1B2140"/><circle cx="64" cy="49" r="6" fill="#1B2140"/><path d="M38 72 Q50 62 62 72" stroke="#1B2140" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M70 56 q4 8 0 10 q-4 -2 0 -10" fill="#3D8BFF"/>',
+  dizzy: '<path d="M30 41 l12 12 M42 41 l-12 12 M58 41 l12 12 M70 41 l-12 12" stroke="#1B2140" stroke-width="5" stroke-linecap="round"/><path d="M36 68 q7 -6 14 0 t14 0" stroke="#1B2140" stroke-width="5" fill="none" stroke-linecap="round"/>',
+  big: '<circle cx="36" cy="47" r="7" fill="#1B2140"/><circle cx="64" cy="47" r="7" fill="#1B2140"/><path d="M28 36 l14 4 M72 36 l-14 4" stroke="#1B2140" stroke-width="4" stroke-linecap="round"/><path d="M38 66 Q56 72 64 62" stroke="#1B2140" stroke-width="5" fill="none" stroke-linecap="round"/>',
+};
 function rixHTML(text, mood = '') {
-  return `<div class="rix ${mood}"><svg viewBox="0 0 100 100" width="44" height="44" aria-hidden="true">
+  return `<div class="rix ${mood}"><svg class="rixbot" viewBox="0 0 100 100" width="44" height="44" aria-hidden="true">
     <line x1="50" y1="6" x2="50" y2="20" stroke="#1B2140" stroke-width="5"/><circle cx="50" cy="7" r="6" fill="#FF5A36" stroke="#1B2140" stroke-width="3"/>
     <rect x="14" y="20" width="72" height="62" rx="16" fill="#9FD8F5" stroke="#1B2140" stroke-width="5"/>
-    <circle cx="36" cy="47" r="7" fill="#1B2140"/><circle cx="64" cy="47" r="7" fill="#1B2140"/>
-    <path d="M38 66 Q50 74 62 66" stroke="#1B2140" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
+    ${FACES[mood] ?? FACES['']}</svg>
     <p>${esc(text)}</p></div>`;
 }
+const soundBtn = () => `<button class="ib" data-act="toggleSound" aria-label="${isMuted() ? t('sound.on') : t('sound.off')}">${isMuted() ? '🔇' : '🔊'}</button>`;
+const totalStars = () => Object.values(S.save.stars).reduce((a, b) => a + b, 0);
+const starRow = (n, cls = '') => `<span class="stars ${cls}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}" style="--d:${i * 0.25}s">★</i>`).join('')}</span>`;
 
 function homeHTML() {
   const n = S.save.solved.length;
@@ -89,17 +130,20 @@ function homeHTML() {
 
 function mapHTML() {
   const n = S.save.solved.length;
-  const items = BUCHT.map((p, i) => {
-    const st = solved(p.id) ? 'solved' : unlocked(i) ? 'open' : 'locked';
-    return `<li class="${st} ${i % 2 ? 'r' : 'l'}"><button data-act="openPuzzle" data-i="${i}" ${st === 'locked' ? 'aria-disabled="true"' : ''}>
-      <span class="num">${st === 'solved' ? '✓' : i + 1}</span><span class="nm">${esc(t(`puzzles.${p.id}.title`))}</span></button></li>`;
-  }).join('');
+  const stops = BUCHT.map((p, i) => ({
+    state: solved(p.id) ? 'solved' : unlocked(i) ? 'open' : 'locked',
+    stars: S.save.stars[p.id] || 1,
+    title: esc(t(`puzzles.${p.id}.title`)),
+  }));
+  const nextI = BUCHT.findIndex((p, i) => !solved(p.id) && unlocked(i));
+  const next = nextI >= 0 ? `<button class="btn go nextup" data-act="openPuzzle" data-i="${nextI}">${nextI + 1}. ${esc(t(`puzzles.${BUCHT[nextI].id}.title`))} ▶</button>` : '';
   return `<div class="screen map">
     <header class="top"><button class="ib" data-act="home" aria-label="${t('ui.back')}">⌂</button>
-      <div class="mid"><b>${t('map.area')}</b><small>${t('map.solved', { n, m: BUCHT.length })}</small></div>
+      <div class="mid"><b>${t('map.area')}</b><small>${t('map.solved', { n, m: BUCHT.length })} · ★ ${totalStars()}/${BUCHT.length * 3}</small></div>
       <button class="ib" data-act="openNotebook" aria-label="${t('app.notebook')}">📓</button></header>
-    <ol class="trail">${items}</ol>
+    <div class="mapwrap">${mapSVG(stops)}</div>
     ${S.rix ? rixHTML(S.rix) : ''}
+    ${next}
   </div>`;
 }
 
@@ -109,6 +153,7 @@ function puzzleHTML() {
   const lab = S.screen === 'lab';
   const title = lab ? t('app.lab') : t(`puzzles.${p.id}.title`);
   const goal = lab ? t('rix.labHello') : t(`puzzles.${p.id}.goal`);
+  const tip = lab ? '' : t(`puzzles.${p.id}.tip`) === `puzzles.${p.id}.tip` ? '' : t(`puzzles.${p.id}.tip`);
   const inv = inventory(g);
   const crateParts = [...GEARS, 'belt', 'cross'].filter((k) => p.crate[k]);
   const crate = crateParts.length
@@ -127,12 +172,13 @@ function puzzleHTML() {
   return `<div class="screen puzzle">
     <header class="top"><button class="ib" data-act="${lab ? 'closeLab' : 'openMap'}" aria-label="${t('ui.back')}">←</button>
       <div class="mid"><b>${esc(title)}</b>${lab ? '' : `<small>${S.idx + 1} / ${BUCHT.length}</small>`}</div>
-      <button class="ib" data-act="openNotebook" aria-label="${t('app.notebook')}">📓</button></header>
-    <div class="goal"><p>${esc(goal)}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🔊</button></div>
+      ${soundBtn()}</header>
+    <div class="goal"><p>${esc(goal)}${tip ? `<small>${esc(tip)}</small>` : ''}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
     ${claim}
+    ${lab ? '' : stageSVG(stageOutcome(p, null), wantLabel)}
     <div class="boardwrap ${p.type === 'detective' ? 'short' : ''}">${boardSVG(g.machine, p, { ...S.view, beltFrom: S.beltFrom, hidden: p.hiddenCells })}</div>
     ${detective}
-    <div class="rixline">${S.rix ? rixHTML(S.rix) : ''}</div>
+    <div class="rixline">${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}</div>
     <div class="dock">
       ${crate ? `<div class="crate">${crate}</div>` : ''}
       <div class="controls">
@@ -185,7 +231,11 @@ function sheetHTML() {
       <div class="sheetbtns"><button class="btn" data-act="runNow">${t('ui.predictSkip')}</button>
       <button class="btn go" data-act="runNow" data-predicted="1" ${s.picks.every((x) => x !== undefined) ? '' : 'disabled'}>${t('ui.start')} ⟳</button></div>`;
   } else if (s.type === 'result') {
-    body = `${rixHTML(s.text, s.ok ? 'happy' : '')}${s.extra ? `<p class="extra">${esc(s.extra)}</p>` : ''}
+    const starList = s.stars
+      ? `<div class="starbox">${starRow(s.stars, 'big popin')}<ul>${s.starWhy.map(([ok, txt]) => `<li class="${ok ? 'on' : ''}">${ok ? '★' : '☆'} ${esc(txt)}</li>`).join('')}</ul>
+        ${s.stars < 3 ? `<button class="link" data-act="replay">${t('stars.again')}</button>` : ''}</div>`
+      : '';
+    body = `${rixHTML(s.text, s.ok ? 'happy' : s.mood || 'sad')}${starList}${s.extra ? `<p class="extra">${esc(s.extra)}</p>` : ''}
       <div class="sheetbtns"><button class="btn ${s.ok ? 'go' : ''}" data-act="${s.ok ? 'afterSolve' : 'closeSheet'}">${s.ok ? t('ui.next') : t('ui.retry')}</button></div>`;
   } else if (s.type === 'law') {
     const [a, b] = t(`law.${s.law}`);
@@ -227,23 +277,28 @@ function startRun(predicted) {
   S.beltFrom = null;
   const out = run(g);
   const res = out.res;
+  S.rix = '';
   render();
-  animate(res, () => afterRun(out, res, items, picks));
+  const stage = S.screen === 'lab' ? [] : stageOutcome(g.puzzle, res);
+  animate(res, stage, () => afterRun(out, res, items, picks, stage));
 }
 
-function afterRun(out, res, items, picks) {
+function afterRun(out, res, items, picks, stage = []) {
   const g = S.g;
   const p = g.puzzle;
   const labels = {};
   if (!res.jam) for (const [k, r] of Object.entries(res.rates)) if (g.machine.cells[k].kind !== 'crank') labels[k] = rateText(r);
   S.view = { labels };
   if (res.jam) {
+    sfx.boing();
     S.view.path = [res.jam.at, res.jam.from];
     S.rix = t('ui.jam');
+    S.rixMood = 'dizzy';
     if (S.screen === 'lab') return render();
-    S.sheet = { type: 'result', ok: false, text: t('why.jam') };
+    S.sheet = { type: 'result', ok: false, mood: 'dizzy', text: t('why.jam') };
     return render();
   }
+  S.rixMood = '';
   if (S.screen === 'lab') {
     S.rix = t('rix.labHello');
     return render();
@@ -254,6 +309,7 @@ function afterRun(out, res, items, picks) {
   }
   if (p.type === 'proof') {
     if (out.ok) {
+      S.lastPredRight = false;
       S.view.path = [out.evidence.a, out.evidence.b];
       return solve(t('proof.done'));
     }
@@ -264,8 +320,10 @@ function afterRun(out, res, items, picks) {
   for (const r of out.results) marks[key(r.x, r.y)] = r.ok ? 'ok' : 'bad';
   S.view.marks = marks;
   let predText = '';
+  S.lastPredRight = false;
   if (picks) {
     const right = items.every((it, i) => predictionRight(it, picks[i], res));
+    S.lastPredRight = right;
     S.save.stats.predictions = (S.save.stats.predictions || 0) + 1;
     if (right) S.save.stats.predictRight = (S.save.stats.predictRight || 0) + 1;
     predText = right ? t('rix.predictRight') : t('rix.predictWrong');
@@ -275,34 +333,65 @@ function afterRun(out, res, items, picks) {
   const bad = out.results.find((r) => !r.ok);
   const k = key(bad.x, bad.y);
   S.view.path = res.rates[k] ? pathTo(res, k) : [k];
-  const vars = { name: deviceName(k), got: bad.rate ? fracText(bad.rate) : '0', want: bad.turns ? fracText(bad.turns) : '' };
-  S.sheet = { type: 'result', ok: false, text: t(`why.${bad.why}`, vars), extra: predText };
+  const vars = { name: deviceName(k), got: bad.rate ? fracText(frac(Math.abs(bad.rate.n), bad.rate.d)) : '0', want: bad.turns ? fracText(bad.turns) : '' };
+  const st = stage.find((x) => x.k === k);
+  let text = t(`why.${bad.why}`, vars);
+  if (st) {
+    vars.load = t(`payload.${st.payload}`);
+    if (st.kind === 'bell') text = bad.why === 'still' ? t('story.bellStill') : t('story.bell', { ...vars, got: st.got });
+    else text = t(`story.${bad.why}`, vars);
+  }
+  if (st?.got === -1) sfx.splash();
+  else sfx.oops();
+  S.sheet = { type: 'result', ok: false, text, extra: `${predText} ${rand(t('cheer'))}`.trim() };
   render();
+  stageEnd(app.querySelector('svg.stage'), stage, marks);
+  stageFrame(app.querySelector('svg.stage'), stage, 1);
 }
 
 function solve(text, extra = '') {
   const p = S.g.puzzle;
   if (!solved(p.id)) S.save.solved.push(p.id);
   S.save.stats[p.id] = { runs: S.g.runs };
+  const n = starsFor({ type: p.type, predictedRight: S.lastPredRight, runs: S.g.runs, hintUsed: S.hintUsed, wrongGuesses: S.wrongGuesses });
+  S.save.stars[p.id] = Math.max(S.save.stars[p.id] || 0, n);
   const changed = review(S.save.notebook);
   save(S.save);
-  const lines = t('rix.solved');
+  const det = p.type === 'detective';
+  const starWhy = [
+    [true, t('stars.s1')],
+    [det ? !S.wrongGuesses : p.type === 'proof' ? !S.hintUsed : S.lastPredRight, t(det ? 'stars.s2det' : p.type === 'proof' ? 'stars.s2proof' : 'stars.s2')],
+    [det ? !S.hintUsed : S.g.runs <= 1, t(det ? 'stars.s3det' : 'stars.s3')],
+  ];
   let more = extra;
   if (changed.some((e) => e.state === 'red')) more += ` ${t('law.red')}`;
-  S.sheet = { type: 'result', ok: true, text: text || lines[rng.int(lines.length)], extra: more.trim() };
+  S.sheet = { type: 'result', ok: true, text: text || rand(t('rix.solved')), extra: more.trim(), stars: n, starWhy };
   render();
+  const svg = app.querySelector('svg.stage');
+  if (svg && S.lastStage) {
+    stageFrame(svg, S.lastStage, 1);
+    stageEnd(svg, S.lastStage, Object.fromEntries(S.lastStage.map((x) => [x.k, 'ok'])));
+  }
+  sfx.win();
+  for (let i = 0; i < n; i++) setTimeout(() => sfx.star(i), 500 + i * 250);
+  confetti();
 }
 
 // Turn every axle by its rate over one crank turn.
 let anim = null;
-function animate(res, done) {
+function animate(res, stage, done) {
   cancelAnimationFrame(anim);
+  S.lastStage = stage;
   const svg = app.querySelector('svg.board');
+  const st = app.querySelector('svg.stage');
   if (!svg || res.jam) {
     if (svg) svg.classList.add('shake');
-    setTimeout(done, res.jam ? 500 : 0);
+    if (st) st.classList.add('shake');
+    setTimeout(done, res.jam ? 600 : 0);
     return;
   }
+  if (stage.some((x) => x.kind === 'crane' && x.got > 0)) sfx.lift();
+  let ticks = 0;
   const C = 56;
   const groups = [...svg.querySelectorAll('g.spin')].map((el) => {
     const k = el.dataset.k;
@@ -316,6 +405,12 @@ function animate(res, done) {
     const q = Math.min(1, (now - t0) / T);
     const e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
     for (const g of groups) if (g.rate) g.el.setAttribute('transform', `rotate(${(360 * g.rate * e).toFixed(1)} ${g.cx} ${g.cy})`);
+    stageFrame(st, stage, e, () => sfx.ding());
+    const tk = Math.floor(e * 24);
+    if (tk > ticks) {
+      ticks = tk;
+      sfx.tick();
+    }
     if (q < 1) anim = requestAnimationFrame(step);
     else done();
   };
@@ -332,6 +427,11 @@ function openPuzzle(i) {
   S.view = {};
   S.sheet = null;
   S.hintStep = 0;
+  S.hintUsed = false;
+  S.wrongGuesses = 0;
+  S.lastPredRight = false;
+  S.lastStage = null;
+  S.rixMood = '';
   S.rix = i === 0 ? t('rix.hello') : BUCHT[i].type === 'detective' ? t('detective.ask') : '';
 }
 
@@ -380,11 +480,21 @@ const actions = {
     save(S.save);
     S.resetArm = false;
   },
+  toggleSound() {
+    S.save.settings.muted = !isMuted();
+    setMuted(S.save.settings.muted);
+    save(S.save);
+    if (!isMuted()) sfx.tap();
+  },
+  replay() {
+    openPuzzle(S.idx);
+  },
   speak() {
     speak(S.screen === 'lab' ? t('rix.labHello') : t(`puzzles.${S.g.puzzle.id}.goal`));
   },
   tool(el) {
     const part = el.dataset.part;
+    sfx.tap();
     S.tool = S.tool === part ? null : part;
     S.beltFrom = null;
     S.rix = S.tool === 'belt' || S.tool === 'cross' ? t('ui.beltPick') : '';
@@ -405,17 +515,22 @@ const actions = {
         return;
       }
       const r = addBelt(g, S.beltFrom, k, S.tool === 'cross');
+      if (r.ok) sfx.place();
       S.beltFrom = null;
       S.rix = r.ok ? '' : r.why === 'empty' ? t('rix.noMore') : t('ui.beltPick');
       if (r.ok && (inventory(g)[S.tool] || 0) <= 0) S.tool = null;
       return;
     }
     if (c && c.kind === 'crank') {
-      if (flipCrank(g, x, y)) S.rix = t('rix.crankFlip');
+      if (flipCrank(g, x, y)) {
+        sfx.tap();
+        S.rix = t('rix.crankFlip');
+      }
       return;
     }
     if (S.tool && GEARS.includes(S.tool) && (!c || (PARTS[c.kind].device && !c.gear))) {
       const r = place(g, x, y, S.tool);
+      if (r.ok) sfx.place();
       S.rix = r.ok ? '' : r.why === 'empty' ? t('rix.noMore') : t('rix.taken');
       if (r.ok && (inventory(g)[S.tool] || 0) <= 0) S.tool = null;
       return;
@@ -423,6 +538,7 @@ const actions = {
     if (c) {
       if (removeBeltsAt(g, k)) return;
       const r = remove(g, x, y);
+      if (r.ok) sfx.remove();
       if (!r.ok) S.rix = r.why === 'maxRemovals' ? t('rix.maxRemovals') : r.why === 'locked' ? t('rix.locked') : '';
       else S.rix = '';
     }
@@ -434,6 +550,7 @@ const actions = {
   },
   hint() {
     S.hintStep++;
+    S.hintUsed = true;
     S.rix = S.hintStep % 2 ? t('rix.hint1') : t('rix.hint2');
   },
   start() {
@@ -486,8 +603,12 @@ const actions = {
     if (+el.dataset.i === g.answer) {
       S.view = {};
       g.puzzle.hiddenCells = [];
+      S.lastStage = null;
       return solve(t('detective.right'));
     }
+    S.wrongGuesses++;
+    sfx.oops();
+    S.rixMood = 'sad';
     S.rix = t('detective.wrong');
   },
 };

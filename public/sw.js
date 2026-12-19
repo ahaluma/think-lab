@@ -1,7 +1,7 @@
 // Offline support: after the first visit the whole game runs without a network.
 // On install it reads index.html, caches it and every file it links (scripts, styles, icons).
 // Afterwards it answers from the cache first and updates the cache in the background.
-const CACHE = 'yantra-v1';
+const CACHE = 'yantra-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg'];
 
 self.addEventListener('install', (event) => {
