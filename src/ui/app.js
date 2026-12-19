@@ -7,6 +7,7 @@ import { startRiddle, riddleBody, riddleActions, riddleStars, ruleText } from '.
 import { mapSVG as islandMapSVG } from './mapsvg.js';
 import { startBench, inventory as benchInv, put, takeOff, belt as addBenchBelt, undo as benchUndo, crank as benchCrank, predictionKey } from '../game/benchgame.js';
 import { helpLevel, askHelp, helpMarks, nextStep, MAX_HELP } from '../game/help.js';
+import { explain } from '../game/explain.js';
 import { benchSVG, LIFT, PER_TURN, U } from './benchsvg.js';
 import { pathToDrum, GEAR_R, PULLEY_R } from '../sim/bench.js';
 import { startPuzzle, inventory, place, remove, addBelt, removeBeltsAt, flipCrank, undo, run } from '../game/board.js';
@@ -123,9 +124,27 @@ const soundBtn = () => `<button class="ib" data-act="toggleSound" aria-label="${
 const totalStars = () => Object.values(S.save.stars).reduce((a, b) => a + b, 0);
 const starRow = (n, cls = '') => `<span class="stars ${cls}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}" style="--d:${i * 0.25}s">★</i>`).join('')}</span>`;
 
+function heroSVG() {
+  const cog = (x, y, r, c, cls) => `<g class="${cls}" style="transform-origin:${x}px ${y}px"><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#1B2140" stroke-width="${r * 0.36}" stroke-dasharray="${(r * 0.42).toFixed(1)} ${(r * 0.42).toFixed(1)}"/><circle cx="${x}" cy="${y}" r="${r * 0.8}" fill="${c}" stroke="#1B2140" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r * 0.2}" fill="#1B2140"/></g>`;
+  return `<svg viewBox="0 0 320 190" aria-hidden="true">
+    <circle cx="272" cy="40" r="22" fill="#FFC83A" class="sun"/>
+    <g class="cloud"><ellipse cx="70" cy="36" rx="30" ry="12" fill="#fff"/><ellipse cx="88" cy="28" rx="18" ry="12" fill="#fff"/></g>
+    <path d="M0 140 Q40 130 80 140 T160 140 T240 140 T320 140 V190 H0Z" fill="#4FB3E8"/>
+    <ellipse cx="160" cy="146" rx="120" ry="30" fill="#F6D98E" stroke="#1B2140" stroke-width="3"/>
+    <ellipse cx="160" cy="138" rx="92" ry="20" fill="#8BD37A"/>
+    <path d="M110 140 v-44 l12 -8 l12 8 v44" fill="#F7A9C4" stroke="#1B2140" stroke-width="3"/><path d="M104 98 l18 -16 l18 16" fill="#FF5A36" stroke="#1B2140" stroke-width="3"/>
+    ${cog(200, 108, 26, '#9DB7F5', 'cog a')}${cog(236, 126, 15, '#7FD3C4', 'cog b')}
+    <g class="robo"><line x1="160" y1="74" x2="160" y2="84" stroke="#1B2140" stroke-width="4"/><circle cx="160" cy="72" r="5" fill="#FF5A36" stroke="#1B2140" stroke-width="2.5"/>
+      <rect x="140" y="84" width="40" height="34" rx="10" fill="#9FD8F5" stroke="#1B2140" stroke-width="3.5"/>
+      <circle cx="152" cy="99" r="3.5" fill="#1B2140"/><circle cx="168" cy="99" r="3.5" fill="#1B2140"/><path d="M151 107 q9 7 18 0" stroke="#1B2140" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+    <path d="M30 160 q10 -6 20 0 M260 168 q10 -6 20 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
 function homeHTML() {
   const n = S.save.solved.length;
   return `<div class="screen home">
+    <div class="hero">${heroSVG()}</div>
     <div class="logo">Yantra</div>
     <p class="tagline">${t('app.tagline')}</p>
     ${rixHTML(t('app.intro'))}
@@ -236,7 +255,7 @@ function worldHTML() {
       <svg viewBox="0 0 80 60" width="76" height="57" aria-hidden="true"><rect width="80" height="60" rx="10" fill="${th.sea}"/>
         <ellipse cx="40" cy="34" rx="30" ry="20" fill="${th.sand}" stroke="#1B2140" stroke-width="2"/><ellipse cx="40" cy="32" rx="22" ry="13" fill="${th.land}"/>
         ${state === 'solved' ? '<text x="40" y="38" text-anchor="middle" font-size="16">⚙️</text>' : ''}</svg>
-      <span class="it"><b>${i + 1}. ${t(`islands.${isl.id}`)}</b><small>${t('world.level')[i]} · ${sub}</small></span></button></li>`;
+      <span class="inum">${state === 'locked' || state === 'soon' ? '🔒' : i + 1}</span><span class="it"><b>${t(`islands.${isl.id}`)}</b><small>${t('world.level')[i]} · ${sub}</small></span></button></li>`;
   }).join('');
   return `<div class="screen world">
     <header class="top"><button class="ib" data-act="home" aria-label="${t('ui.back')}">⌂</button>
@@ -261,16 +280,16 @@ function benchHTML() {
   const p = bn.g.puzzle;
   const inv = benchInv(bn.g);
   const crate = BENCH_PARTS.filter((k) => p.crate[k])
-    .map((k) => `<button class="part ${bn.tool === k ? 'sel' : ''}" data-act="bnTool" data-part="${k}" ${inv[k] > 0 ? '' : 'disabled'} aria-label="${t(`bench.parts.${k}`)}">${benchPartIcon(k)}<span class="cnt">${inv[k]}</span>${p.made?.[k] ? `<span class="madetag">${t('riddle.madeTag')}</span>` : ''}</button>`)
+    .map((k) => `<button class="part ${bn.tool === k ? 'sel' : ''}" data-act="bnTool" data-part="${k}" ${inv[k] > 0 ? '' : 'disabled'} aria-label="${t(`bench.parts.${k}`)}">${benchPartIcon(k)}<span class="plabel">${t(`bench.size.${k}`)}</span><span class="cnt">${inv[k]}</span>${p.made?.[k] ? `<span class="madetag">${t('riddle.madeTag')}</span>` : ''}</button>`)
     .join('');
   const v = bn.view;
-  const chips = `<div class="chips"><span class="chip">✋ ${t('bench.arm', { n: p.strength })}</span><span class="chip">🏋️ ${t('bench.load', { n: p.weight })}</span>
+  const chips = `<div class="chips"><span class="chip arm">💪 ${t('bench.arm', { n: p.strength })}</span><span class="chip wt">${t(`bench.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span>
     ${v.force ? `<span class="chip ${v.ok ? 'ok' : 'bad'}">🧵 ${t('bench.force', { n: Math.round(v.force) })}</span>` : ''}${v.rate ? `<span class="chip">🔄 ${v.rate}</span>` : ''}</div>`;
   return `<div class="screen bench">
     <header class="top"><button class="ib" data-act="openMap" aria-label="${t('ui.back')}">←</button>
       <div class="mid"><b>${esc(t(`bench.${p.id}.title`))}</b><small>${t(`islands.${island().id}`)} · ${S.stopI + 1} / ${island().stops.length}</small></div>
       ${soundBtn()}</header>
-    <div class="goal"><p>${esc(t(`bench.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
+    <div class="goal"><span class="goaltag">📜 ${t('ui.task')}</span><p>${esc(t(`bench.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
     ${chips}
     <div class="rixline">${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}</div>
     <div class="benchwrap">${benchSVG(p, bn.g.bench, { sel: bn.beltFrom, bumps: v.bumps, path: v.path, lift: v.lift, labels: v.labels, ...helpMarks(bn.g) })}<div class="turns" ${v.turns ? '' : 'hidden'}>🔄 ${t('bench.turns', { n: v.turns || 0 })}</div></div>
@@ -309,7 +328,7 @@ function sheetHTML() {
       ? `<div class="starbox">${starRow(s.stars, 'big popin')}<ul>${s.starWhy.map(([ok, txt]) => `<li class="${ok ? 'on' : ''}">${ok ? '★' : '☆'} ${esc(txt)}</li>`).join('')}</ul>
         ${s.stars < 3 ? `<button class="link" data-act="replay">${t('stars.again')}</button>` : ''}</div>`
       : '';
-    body = `${rixHTML(s.text, s.ok ? 'happy' : s.mood || 'sad')}${starList}${s.extra ? `<p class="extra">${esc(s.extra)}</p>` : ''}
+    body = `${rixHTML(s.text, s.ok ? 'happy' : s.mood || 'sad')}${starList}${s.extra ? `<p class="extra">${esc(s.extra)}</p>` : ''}${s.explain || ''}
       <div class="sheetbtns"><button class="btn ${s.ok ? 'go' : ''}" data-act="${s.ok ? 'afterSolve' : 'closeSheet'}">${s.ok ? t('ui.next') : t('ui.retry')}</button></div>`;
   } else if (s.type === 'bpredict') {
     body = `<h3>${t('bench.predict')}</h3><div class="pops col">${['heavy', 'slow', 'same', 'fast']
@@ -441,6 +460,45 @@ function helpText(g) {
   return t(`bench.help.${g.puzzle.id}.h${lv}`);
 }
 
+function explainHTML(p) {
+  const e = explain(p);
+  if (!e.steps.length) return '';
+  const fmt = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+  const lines = e.steps.map((st) => {
+    const key = (st.kind === 'gear' ? 'gear' : 'belt') + (st.up ? 'Up' : 'Down');
+    return t(`bench.explain.${key}`, { a: st.a, b: st.b, k: fmt(st.k) });
+  });
+  if (e.steps.length > 1) lines.push(t('bench.explain.chain', { list: e.steps.map((st) => fmt(st.k)).join(' × '), k: fmt(e.k) }));
+  lines.push(e.mode === 'force'
+    ? t('bench.explain.force', { k: fmt(e.k), s: e.strength, f: fmt(e.force), w: e.weight })
+    : t('bench.explain.speed', { k: fmt(e.k) }));
+  const pics = e.steps.map((st) => {
+    // gears drawn with their real teeth, pulleys by their size; labels below
+    const r = (n) => (st.kind === 'gear' ? n * 1.25 : n * 11);
+    const ra = r(st.a);
+    const rb = r(st.b);
+    const top = Math.max(ra, rb) + 6;
+    const xa = Math.max(8 + ra, 34);
+    const xb = xa + ra + 46 + rb;
+    const W = Math.max(xb + rb + 8, xb + 34);
+    const H = top + Math.max(ra, rb) + 36;
+    const wheel = (cx, rr, n, fill) => st.kind === 'gear'
+      ? `<circle cx="${cx}" cy="${top}" r="${rr}" fill="none" stroke="#1B2140" stroke-width="5" stroke-dasharray="${((Math.PI * rr) / n).toFixed(2)} ${((Math.PI * rr) / n).toFixed(2)}"/><circle cx="${cx}" cy="${top}" r="${rr - 2.5}" fill="${fill}" stroke="#1B2140" stroke-width="2"/><circle cx="${cx}" cy="${top}" r="3" fill="#1B2140"/>`
+      : `<circle cx="${cx}" cy="${top}" r="${rr}" fill="#D9A66B" stroke="#1B2140" stroke-width="2.5"/><circle cx="${cx}" cy="${top}" r="3" fill="#1B2140"/>`;
+    const label = (cx, n, small, turns) => `<text x="${cx}" y="${top + Math.max(ra, rb) + 16}" text-anchor="middle" font-size="11" font-weight="600">${st.kind === 'gear' ? t('bench.explain.teeth', { n }) : small ? 'klein' : 'groß'}</text>
+      <text x="${cx}" y="${top + Math.max(ra, rb) + 30}" text-anchor="middle" font-size="11" font-weight="700" fill="#E5481F">${turns}</text>`;
+    const turnsA = st.up ? `${fmt(st.k)}× drehen` : '1× drehen';
+    const turnsB = st.up ? '1× drehen' : `${fmt(st.k)}× drehen`;
+    return `<svg class="expic" viewBox="0 0 ${W} ${H}" aria-hidden="true">${wheel(xa, ra, st.a, '#7FD3C4')}
+      <path d="M${xa + ra + 8} ${top} h30 m-8 -6 l8 6 l-8 6" stroke="#1B2140" stroke-width="3" fill="none" stroke-linecap="round"/>
+      ${wheel(xb, rb, st.b, '#F7A9C4')}${label(xa, st.a, st.a < st.b, turnsA)}${label(xb, st.b, st.b < st.a, turnsB)}</svg>`;
+  }).join('');
+  return `<details class="explain" open><summary>${t('bench.explain.title')}</summary>${pics}
+    ${lines.map((l) => `<p>${esc(l)}</p>`).join('')}
+    <p class="rule">${t(e.mode === 'force' ? 'bench.explain.ruleForce' : 'bench.explain.ruleSpeed')}</p>
+    <p class="ex">🚲 ${t(e.mode === 'force' ? 'bench.explain.exForce' : 'bench.explain.exSpeed')}</p></details>`;
+}
+
 function benchRun(predicted) {
   const bn = S.bn;
   const lvBefore = helpLevel(bn.g);
@@ -527,7 +585,7 @@ function benchAfter(res, out, turns, lift, pick, lvBefore = 0) {
     S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
     save(S.save);
     const text = p.needRate ? t('bench.okFast', { r: fracText(res.drum) }) : t('bench.ok', { force: Math.round(out.force), weight: p.weight, turns });
-    S.sheet = { type: 'result', ok: true, text, extra: predText, stars: n, starWhy: shown ? [[true, t('stars.s1')], [bn.predRight && lv < MAX_HELP, t('stars.s2')], [false, t('bench.help.shownStar')]] : [[true, t('stars.s1')], [bn.predRight, t('stars.s2')], [bn.g.runs <= 1, t('stars.s3')]] };
+    S.sheet = { type: 'result', ok: true, text, extra: predText, explain: explainHTML(p), stars: n, starWhy: shown ? [[true, t('stars.s1')], [bn.predRight && lv < MAX_HELP, t('stars.s2')], [false, t('bench.help.shownStar')]] : [[true, t('stars.s1')], [bn.predRight, t('stars.s2')], [bn.g.runs <= 1, t('stars.s3')]] };
     render();
     sfx.win();
     for (let i = 0; i < n; i++) setTimeout(() => sfx.star(i), 500 + i * 250);
