@@ -23,7 +23,7 @@ export default {
     retry: 'Zurück zum Bauen', proof: 'Beweis zeigen', choose: 'Das ist drin!', hint: 'Rix fragen',
     crate: 'Kiste', empty: 'Die Kiste ist leer.', beltPick: 'Tippe auf zwei Achsen in einer Reihe oder Spalte.',
     beltFirst: 'Jetzt die zweite Achse, in derselben Reihe oder Spalte.',
-    predictTitle: 'Was wird passieren?', predictSkip: 'Einfach starten',
+    predictTitle: 'Was wird passieren?', predictFirst: 'Wähle zuerst, was du erwartest. Dann geht es los.',
     dirCw: 'rechts herum ↻', dirCcw: 'links herum ↺', still: 'bleibt stehen', turns: '{n}× herum',
     jam: 'Die Maschine klemmt!',
   },
