@@ -191,6 +191,32 @@ export default {
     rate: 'Trommel: {r}× pro Kurbeldrehung',
     force: 'Am Seil: {n} kg',
     turns: '{n}× gekurbelt',
+    help: {
+      w1: {
+        h1: 'Deine Kraft reicht nicht. Welches Rad sitzt an der Kurbel, welches an der Trommel? Was ändert sich, wenn du sie tauschst?',
+        h2: 'Schau auf die leuchtenden Achsen: Dort sitzt noch das falsche Rad. Denk dran: Klein an der Kurbel treibt groß an der Trommel, das gibt mehr Kraft.',
+      },
+      w2: {
+        h1: 'Der Korb ist leicht. Brauchst du hier Kraft oder Tempo?',
+        h2: 'Schau auf die leuchtenden Achsen: Dort sitzt noch das falsche Rad. Denk dran: Groß an der Kurbel dreht klein ganz schnell.',
+      },
+      w3: {
+        h1: 'Die Trommel ist zu weit weg für Zahnräder. Was kann eine Drehung über eine lange Strecke tragen?',
+        h2: 'Schau auf die leuchtenden Achsen: Dort fehlt noch die richtige Riemenscheibe. Klein an der Kurbel, groß an der Trommel gibt mehr Kraft.',
+      },
+      w4: {
+        h1: 'Eine Übersetzung macht die Kraft nur etwa dreimal so groß. Was passiert, wenn du zwei hintereinander baust?',
+        h2: 'Schau auf die leuchtenden Achsen: Dort stimmt noch etwas nicht. Erst Zahnräder zur mittleren Achse, dann ein Riemen zur Trommel, jedes Mal klein treibt groß.',
+      },
+      h0: 'Probier es erst selbst! Wenn es zweimal nicht klappt, helfe ich dir Schritt für Schritt.',
+      stepPart: 'Ich zeig es dir Schritt für Schritt. Setz {part} in den gestrichelten Kreis.',
+      stepClear: 'Ich zeig es dir Schritt für Schritt. Nimm zuerst das Teil von der leuchtenden Achse weg.',
+      stepBelt: 'Jetzt fehlt nur noch der Riemen zwischen den leuchtenden Achsen.',
+      stepDone: 'Alles sitzt richtig. Jetzt kurbel und schau, warum es klappt!',
+      acc: { gs: 'das kleine Zahnrad', gm: 'das mittlere Zahnrad', gl: 'das große Zahnrad', ps: 'die kleine Riemenscheibe', pl: 'die große Riemenscheibe' },
+      more: '💡 Rix hat einen neuen Tipp für dich.',
+      shownStar: 'Mit Hilfe geschafft. Probier es später noch mal allein!',
+    },
   },
   done: {
     title: 'Die Zahnrad-Bucht läuft!',

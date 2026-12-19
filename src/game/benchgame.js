@@ -5,7 +5,7 @@ import { benchFromPuzzle, isGear, isPulley, simulate, outcome } from '../sim/ben
 const clone = (b) => ({ axles: b.axles.map((a) => ({ ...a })), belts: b.belts.map((x) => ({ ...x })) });
 
 export function startBench(p) {
-  return { puzzle: p, bench: benchFromPuzzle(p), history: [], runs: 0 };
+  return { puzzle: p, bench: benchFromPuzzle(p), history: [], runs: 0, fails: 0, asked: 0, shown: false };
 }
 
 export function inventory(g) {
@@ -77,7 +77,9 @@ export function undo(g) {
 export function crank(g) {
   g.runs++;
   const res = simulate(g.bench);
-  return { res, out: outcome(g.puzzle, res) };
+  const out = outcome(g.puzzle, res);
+  if (!out.ok) g.fails++;
+  return { res, out };
 }
 
 /** The four possible predictions and which one is right. */

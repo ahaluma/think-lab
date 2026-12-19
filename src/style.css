@@ -279,3 +279,11 @@ svg.bench.wobble .spin { animation: wob .12s linear 5; transform-box: fill-box; 
 .part .madetag { position: absolute; left: -6px; bottom: -8px; background: var(--ok); color: #fff; font-size: 10px; font-weight: 800; border-radius: 8px; padding: 0 5px; }
 .keyitem { flex-direction: column; align-items: center; }
 .keyitem small { font-weight: 900; font-size: 12px; }
+svg.bench .bn-ghost { fill: rgba(18, 165, 100, 0.12); stroke: #12A564; stroke-width: 3; stroke-dasharray: 7 5; animation: bnPulse 1.2s ease-in-out infinite; }
+svg.bench .bn-wrong { fill: none; stroke: #FFB800; stroke-width: 5; animation: bnPulse 1s ease-in-out infinite; }
+@keyframes bnPulse { 50% { opacity: 0.35; } }
+.ib.hintbtn { position: relative; }
+.ib.hintbtn .cnt { position: absolute; top: -6px; right: -6px; background: #FFB800; color: #1B2340; border-radius: 10px; font-size: 11px; font-weight: 900; padding: 1px 6px; }
+@media (prefers-reduced-motion: reduce) { svg.bench .bn-ghost, svg.bench .bn-wrong { animation: none; } }
+.screen.bench .benchwrap svg { display: block; margin: 0 auto; max-height: max(300px, calc(100dvh - 470px)); width: 100%; }
+.screen.bench .rixline .rix { margin: 0; }
