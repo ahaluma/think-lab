@@ -19,7 +19,7 @@ export function benchLayout(p, bench) {
   const drum = bench.axles.find((a) => a.kind === 'drum');
   const [lh, lw] = LOAD_SIZE[p.load];
   const loadX = (Math.max(...xs) + 3.6 + lw / 2) * U;
-  const top = FLOOR / U - LIFT / U - lh - (p.needRate ? 3.4 : 1.6);
+  const top = FLOOR / U - LIFT / U - lh - (p.needRate ? 5 : 1.6);
   const roll = { x: loadX - 0.8 * U, y: Math.min(drum.y - 3.4, top) * U, r: 0.8 * U };
   const x0 = Math.max(0, Math.min(...xs) - 3.8) * U;
   const y0 = roll.y - 1.8 * U;
@@ -120,9 +120,9 @@ export function benchSVG(p, bench, opts = {}) {
   // target height
   const [LH, LW] = LOAD_SIZE[p.load].map((v) => v * U);
   const goalY = FLOOR - LIFT - LH;
+  if (p.needRate) back += `<rect x="${LOAD_X - 2 * U}" y="${goalY - 3.2 * U}" width="${4 * U}" height="${3 * U}" rx="4" fill="#BFE6FA" stroke="${INK}" stroke-width="2"/><text x="${LOAD_X}" y="${goalY - 1.2 * U}" class="bn-emoji">⛵</text>`;
   back += `<line x1="${LOAD_X - LW / 2 - 0.6 * U}" y1="${goalY}" x2="${LOAD_X + LW / 2 + 0.6 * U}" y2="${goalY}" stroke="#12A564" stroke-width="2.5" stroke-dasharray="6 4"/>
     <path d="M${LOAD_X + LW / 2 + 0.7 * U} ${goalY} v-16 l-12 5 l12 5" fill="#12A564" stroke="${INK}" stroke-width="1.5"/>`;
-  if (p.needRate) back += `<rect x="${LOAD_X - 2 * U}" y="${goalY - 3.2 * U}" width="${4 * U}" height="${3 * U}" rx="4" fill="#BFE6FA" stroke="${INK}" stroke-width="2"/><text x="${LOAD_X}" y="${goalY - 1.2 * U}" class="bn-emoji">⛵</text>`;
   // pulley block on the ceiling
   back += `<rect x="${ROLL.x - 4}" y="${L.y0 - 2}" width="8" height="${ROLL.y - L.y0 + 2}" fill="${INK}"/><circle cx="${ROLL.x}" cy="${ROLL.y}" r="${ROLL.r}" fill="#C9CBD6" stroke="${INK}" stroke-width="2"/>`;
   // rope: drum top -> block -> load
