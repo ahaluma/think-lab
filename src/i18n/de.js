@@ -113,6 +113,14 @@ export default {
     strand: 'Werkzeug-Strand', bucht: 'Zahnrad-Bucht', huegel: 'Hebel-Hügel', steinbruch: 'Steinbruch', brunnen: 'Brunnen-Dorf', uhrturm: 'Uhrturm-Insel',
   },
   simple: {
+    e1: {
+      title: 'Welches Bild hebt den Block?',
+      goal: 'Ein schwerer Steinblock liegt vor dem Bootshaus. Du drückst rechts auf das Brett. Nur der Holzklotz liegt auf jedem Bild woanders. Bei welchem Bild geht der Block hoch?',
+      h1: 'Schau nur auf den Holzklotz. Wo ist dein Teil vom Brett am längsten?',
+      h2: 'Je näher der Klotz am Block liegt, desto leichter wird es für dich.',
+      ok: 'Geschafft! Der Klotz liegt nah am Block, und der Block hebt sich.',
+      why: { heavy: 'Zu schwer! Der Block bewegt sich nicht. Versuch ein anderes Bild.' },
+    },
     s1: {
       title: 'Der Steinblock vor dem Bootshaus',
       goal: 'Ein schwerer Steinblock versperrt die Tür vom Bootshaus. Mit den Händen bekommst du ihn nicht hoch. Du hast ein langes Brett und einen Holzklotz. Leg den Klotz unter das Brett und drück auf das andere Ende. Aber wohin mit dem Klotz?',
@@ -162,6 +170,7 @@ export default {
       why: { heavy: 'Zu schwer! Die Kurbel bewegt sich nicht.' },
     },
     labels: {
+      lever: { 2: 'nah am Block', 5: 'in der Mitte', 8: 'nah bei dir' },
       ramp: { 2: 'kurz', 3: 'mittel', 5: 'lang' },
       wheel: { 20: 'kurz', 30: 'mittel', 50: 'lang' },
       pulley: { 1: 'feste Rolle', 2: 'lose Rolle', 4: 'Flaschenzug' },
@@ -170,6 +179,7 @@ export default {
     },
     pickCrate: 'Wähle etwas aus der Kiste unten.',
     start: 'Ausprobieren',
+    pickCard: 'Schau dir die Bilder an und tippe auf eins.',
     pickLever: 'Tippe unter das Brett, wo der Klotz hin soll.',
     pickRamp: 'Nimm ein Brett aus der Kiste.',
     needChoice: 'Wähle zuerst, wo der Stein hinkommt oder welches Brett du nimmst.',

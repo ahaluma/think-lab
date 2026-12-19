@@ -3,7 +3,17 @@ import { STRAND } from '../src/data/strand.js';
 import { tryIt, leverForce, rampForce, rampRun, solutions, outcomeKey } from '../src/sim/simple.js';
 import { startSimple, choose, attempt, simpleHelp, simpleMarks, simpleStars, askSimpleHelp } from '../src/game/simplegame.js';
 
-const [lever, ramp] = STRAND;
+const byId = (id) => STRAND.find((p) => p.id === id);
+const [lever, ramp] = [byId('s1'), byId('s2')];
+
+describe('picture cards (easiest lever)', () => {
+  const e1 = byId('e1');
+  it('has three clearly different cards: only the one near the stone block works', () => {
+    expect(e1.cards).toBe(true);
+    expect(e1.choices).toHaveLength(3);
+    expect(solutions(e1)).toEqual([2]);
+  });
+});
 
 describe('lever', () => {
   it('force = load × load arm / your arm', () => {
@@ -72,7 +82,7 @@ describe('help ladder', () => {
 });
 
 describe('new machines', () => {
-  const [, , wheel, pulley, same, diff] = STRAND;
+  const [wheel, pulley, same, diff] = ['s3', 's4', 's5', 's6'].map(byId);
   it('wheel: 20 cm too heavy, 30 cm works, 50 cm hits the wall', () => {
     expect(tryIt(wheel, 20).why).toBe('heavy');
     expect(tryIt(wheel, 30).force).toBe(10);

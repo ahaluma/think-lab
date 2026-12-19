@@ -9,7 +9,7 @@ import { startBench, inventory as benchInv, put, takeOff, belt as addBenchBelt, 
 import { helpLevel, askHelp, helpMarks, nextStep, MAX_HELP } from '../game/help.js';
 import { explain } from '../game/explain.js';
 import { benchSVG, LIFT, PER_TURN, U } from './benchsvg.js';
-import { simpleSVG, boardIcon, leverGeom, leverPoints, rampGeom, RP, BARREL_R, KID_GAP, LV, GAUGE, gaugeScale, armPath } from './simplesvg.js';
+import { simpleSVG, boardIcon, leverCardIcon, leverGeom, leverPoints, rampGeom, RP, BARREL_R, KID_GAP, LV, GAUGE, gaugeScale, armPath } from './simplesvg.js';
 import { MACHINES, isMachine } from './machinesvg.js';
 import { startSimple, choose as spChoose, attempt as spAttempt, outcomeKey as spKey, simpleHelp, askSimpleHelp, simpleMarks, simpleStars } from '../game/simplegame.js';
 import { pathToDrum, GEAR_R, PULLEY_R } from '../sim/bench.js';
@@ -317,11 +317,11 @@ function simpleHTML() {
   const p = g.puzzle;
   const v = sp.view;
   const mk = simpleMarks(g);
-  const crate = p.kind === 'lever'
+  const crate = p.kind === 'lever' && !p.cards
     ? ''
-    : `<div class="crate">${p.choices.map((c) => {
+    : `<div class="crate ${p.cards ? 'piccards' : ''}">${p.choices.map((c) => {
       const label = t(`simple.labels.${p.kind}.${c}`);
-      const icon = p.kind === 'ramp' ? boardIcon(c) : MACHINES[p.kind].icon(p, c);
+      const icon = p.kind === 'lever' ? leverCardIcon(c, p.fields) : p.kind === 'ramp' ? boardIcon(c) : MACHINES[p.kind].icon(p, c);
       return `<button class="part ${g.choice === c ? 'sel' : ''} ${mk.crossed.includes(c) ? 'crossed' : ''} ${mk.ghost === c ? 'ghost' : ''}" data-act="spPick" data-c="${c}" aria-label="${esc(label)}">${icon}<span class="plabel ${label.length > 8 ? 'long' : ''}">${esc(label)}</span></button>`;
     }).join('')}</div>`;
   const chips = p.concept ? '' : `<div class="chips"><span class="chip arm">💪 ${t('bench.arm', { n: p.strength })}</span><span class="chip wt">${t(`simple.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span>
@@ -1043,7 +1043,7 @@ function openStop(i) {
   if (stop.kind === 'simple') {
     S.sp = { g: startSimple(stop.puzzle), view: { scene: {} }, predRight: false };
     S.screen = 'simple';
-    S.rix = t(stop.puzzle.kind === 'lever' ? 'simple.pickLever' : stop.puzzle.kind === 'ramp' ? 'simple.pickRamp' : 'simple.pickCrate');
+    S.rix = t(stop.puzzle.cards ? 'simple.pickCard' : stop.puzzle.kind === 'lever' ? 'simple.pickLever' : stop.puzzle.kind === 'ramp' ? 'simple.pickRamp' : 'simple.pickCrate');
     S.rixMood = '';
     return;
   }
