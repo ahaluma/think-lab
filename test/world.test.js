@@ -14,6 +14,10 @@ describe('world', () => {
         if (s.kind === 'gear') {
           expect(s.puzzle, s.id).toBeTruthy();
           expect(de.puzzles[s.id].title).toBeTruthy();
+        } else if (s.kind === 'simple') {
+          expect(s.puzzle, s.id).toBeTruthy();
+          expect(de.simple[s.id].title).toBeTruthy();
+          expect(de.simple[s.id].ok).toBeTruthy();
         } else if (s.kind === 'bench') {
           expect(s.puzzle, s.id).toBeTruthy();
           expect(de.bench[s.id].title).toBeTruthy();
@@ -27,7 +31,10 @@ describe('world', () => {
   it('opens the next island only when every machine on the one before runs', () => {
     const first = ISLANDS[0].stops.map((s) => s.id);
     expect(islandOpen(0, [])).toBe(true);
-    expect(islandOpen(1, first)).toBe(false); // switched off while island 1 is rebuilt
+    expect(islandOpen(1, [])).toBe(false);
+    expect(islandOpen(1, first.slice(0, 1))).toBe(false);
+    expect(islandOpen(1, first)).toBe(true);
+    expect(islandOpen(1, ['w1'])).toBe(true); // played before the easier island came in front
     expect(islandOpen(2, [...first, ...ISLANDS[1].stops.map((s) => s.id)])).toBe(false); // coming soon
   });
   it('opens the stops of an island one after the other', () => {
