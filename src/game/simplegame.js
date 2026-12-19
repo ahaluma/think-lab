@@ -29,7 +29,9 @@ export function simpleMarks(g) {
   const lv = simpleHelp(g);
   return { crossed: lv >= 2 ? g.tried.slice() : [], ghost: lv >= MAX_HELP && g.choice !== g.puzzle.solution ? g.puzzle.solution : null };
 }
-export function simpleStars(g, predRight) {
+// Stars: 1 for getting it to work, 1 for doing it without help, 1 for the first try.
+// (No prediction star: the child chose the setup, so it already believes it will work.)
+export function simpleStars(g) {
   const lv = simpleHelp(g);
-  return Math.min([3, 2, 2, 1][lv], 1 + (predRight ? 1 : 0) + (g.runs <= 1 ? 1 : 0));
+  return Math.min([3, 2, 2, 1][lv], 1 + (lv === 0 ? 1 : 0) + (g.runs <= 1 ? 1 : 0));
 }

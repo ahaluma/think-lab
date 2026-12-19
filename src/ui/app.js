@@ -606,12 +606,12 @@ function simpleAfter(out, pick, lvBefore) {
     const id = p.id;
     if (!solved(id)) S.save.solved.push(id);
     const lv = simpleHelp(g);
-    const n = simpleStars(g, sp.predRight);
+    const n = simpleStars(g);
     S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
     save(S.save);
     S.sheet = {
       type: 'result', ok: true, text: t(`simple.${id}.ok`, { force: Math.round(out.force) }), extra: predText, explain: simpleExplainHTML(p, g.choice), stars: n,
-      starWhy: lv > 0 ? [[true, t('stars.s1')], [sp.predRight && lv < MAX_HELP, t('stars.s2')], [false, t('bench.help.shownStar')]] : [[true, t('stars.s1')], [sp.predRight, t('stars.s2')], [g.runs <= 1, t('stars.s3')]],
+      starWhy: [[true, t('stars.s1')], [lv === 0, lv >= MAX_HELP ? t('bench.help.shownStar') : t('stars.s2help')], [g.runs <= 1, t('stars.s3')]],
     };
     render();
     sfx.win();
@@ -916,11 +916,11 @@ function benchAfter(res, out, turns, lift, pick, lvBefore = 0) {
     if (!solved(id)) S.save.solved.push(id);
     const lv = helpLevel(bn.g);
     const shown = lv > 0;
-    const n = Math.min([3, 2, 2, 1][lv], 1 + (bn.predRight ? 1 : 0) + (bn.g.runs <= 1 ? 1 : 0));
+    const n = Math.min([3, 2, 2, 1][lv], 1 + (lv === 0 ? 1 : 0) + (bn.g.runs <= 1 ? 1 : 0));
     S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
     save(S.save);
     const text = p.needRate ? t('bench.okFast', { r: fracText(res.drum) }) : t('bench.ok', { force: Math.round(out.force), weight: p.weight, turns });
-    S.sheet = { type: 'result', ok: true, text, extra: predText, explain: explainHTML(p), stars: n, starWhy: shown ? [[true, t('stars.s1')], [bn.predRight && lv < MAX_HELP, t('stars.s2')], [false, t('bench.help.shownStar')]] : [[true, t('stars.s1')], [bn.predRight, t('stars.s2')], [bn.g.runs <= 1, t('stars.s3')]] };
+    S.sheet = { type: 'result', ok: true, text, extra: predText, explain: explainHTML(p), stars: n, starWhy: [[true, t('stars.s1')], [!shown, lv >= MAX_HELP ? t('bench.help.shownStar') : t('stars.s2help')], [bn.g.runs <= 1, t('stars.s3')]] };
     render();
     sfx.win();
     for (let i = 0; i < n; i++) setTimeout(() => sfx.star(i), 500 + i * 250);
@@ -1147,7 +1147,9 @@ const actions = {
       S.rixMood = '';
       return;
     }
-    S.sheet = { type: 'spredict', options: g.puzzle.predict, pick: null };
+    // no "what will happen?" here: the child chose the setup and expects it to work
+    simpleRun(null);
+    return 'async';
   },
   spPred(el) {
     S.sheet.pick = el.dataset.k;
@@ -1213,7 +1215,9 @@ const actions = {
     S.rixMood = '';
   },
   bnStart() {
-    S.sheet = { type: 'bpredict', pick: null };
+    // the child built the machine, so it is not asked to predict: it simply cranks
+    benchRun(false);
+    return 'async';
   },
   bnPick(el) {
     S.sheet.pick = el.dataset.k;
