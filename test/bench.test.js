@@ -90,3 +90,25 @@ describe('bench game', () => {
     expect(predictionKey(crank(h).out)).toBe('fast');
   });
 });
+
+import { explain } from '../src/game/explain.js';
+describe('explain', () => {
+  it('explains the anchor: 8 teeth drive 24 teeth, force × 3', () => {
+    const e = explain(WERKBANK.find((p) => p.id === 'w1'));
+    expect(e.mode).toBe('force');
+    expect(e.steps).toEqual([{ kind: 'gear', from: 'gs', to: 'gl', a: 8, b: 24, k: 3, up: true }]);
+    expect(e.force).toBe(36);
+  });
+  it('explains two steps for the piano: 3 × 3 = 9', () => {
+    const e = explain(WERKBANK.find((p) => p.id === 'w4'));
+    expect(e.steps.map((s) => s.kind)).toEqual(['gear', 'belt']);
+    expect(e.k).toBe(9);
+    expect(e.force).toBeGreaterThanOrEqual(90);
+  });
+  it('explains speed for the mail: big drives small, 3× faster', () => {
+    const e = explain(WERKBANK.find((p) => p.id === 'w2'));
+    expect(e.mode).toBe('speed');
+    expect(e.steps[0].up).toBe(false);
+    expect(e.k).toBe(3);
+  });
+});
