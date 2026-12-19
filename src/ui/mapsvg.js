@@ -27,7 +27,7 @@ export function mapSVG(stops, theme = { sea: '#8FD3F4', sand: '#F6DFA4', land: '
         s.state === 'solved'
           ? `<g class="mgear" style="transform-origin:${x}px ${y}px"><path d="${gearPath(x, y, 15)}" fill="#12A564" stroke="${INK}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4" fill="#fff"/></g>`
           : s.state === 'open'
-            ? `<text x="${x}" y="${y + 7}" class="mnum">${s.kind === 'riddle' ? '❓' : i + 1}</text>`
+            ? `<text x="${x}" y="${y + 7}" class="mnum">${s.icon || i + 1}</text>`
             : `<text x="${x}" y="${y + 6}" class="mlock">🔒</text>`;
       return `<g class="mnode ${s.state}" data-act="openPuzzle" data-i="${i}" role="button" aria-label="${i + 1}: ${s.title}">
         ${s.state === 'open' ? `<circle cx="${x}" cy="${y}" r="30" class="mglow"/>` : ''}

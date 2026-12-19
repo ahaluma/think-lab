@@ -11,6 +11,7 @@ import {
 import { itemSVG, machineSVG } from './itemsvg.js';
 import { sfx } from './sound.js';
 
+const partBadge = (k) => ({ gs: '⚙️ S', gm: '⚙️ M', gl: '⚙️ L', ps: '🛞 S', pl: '🛞 L' })[k] || '⚙️';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function startRiddle(stop, rng) {
@@ -134,7 +135,9 @@ function applyHTML(rd) {
   const p = s.puzzle;
   const goal = rd.rule.id === 'gate'
     ? `<p class="rgoal">${t('riddle.applyGate')}</p>`
-    : `<p class="rgoal"><span class="keyitem">${itemSVG(p.target, 56)}</span>${t('riddle.applyKey', { where: t(rd.rule.id === 'chain' ? 'riddle.whereChain' : 'riddle.whereOne') })}</p>`;
+    : rd.stop.gives
+      ? `<p class="rgoal"><span class="keyitem">${itemSVG(p.target, 56)}<small>= ${partBadge(rd.stop.gives)}</small></span>${t('riddle.applyMake', { part: t(`bench.parts.${rd.stop.gives}`) })}</p>`
+      : `<p class="rgoal"><span class="keyitem">${itemSVG(p.target, 56)}</span>${t('riddle.applyKey', { where: t(rd.rule.id === 'chain' ? 'riddle.whereChain' : 'riddle.whereOne') })}</p>`;
   return `${goal}${stageHTML(rd, rd.last)}
     <div class="tray">${p.candidates
       .map((x, i) => `<button class="tile" data-act="rdApply" data-i="${i}" aria-label="${itemName(x)}">${itemSVG(x, 48)}</button>`)
