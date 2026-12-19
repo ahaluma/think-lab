@@ -97,6 +97,19 @@ export function benchSVG(p, bench, opts = {}) {
     if (opts.labels?.[i]) parts += `<g class="bn-label"><rect x="${c.x - 22}" y="${c.y + 8}" width="44" height="16" rx="8"/><text x="${c.x}" y="${c.y + 20}">${opts.labels[i]}</text></g>`;
     if (opts.sel === i) parts += `<circle cx="${c.x}" cy="${c.y}" r="${1.4 * U}" class="bn-sel"/>`;
   });
+  // help outlines: where a part of the solution goes
+  for (const gp of opts.ghost || []) {
+    const a = bench.axles[gp.i];
+    if ((GEAR_R[gp.part] && a.gear === gp.part) || (PULLEY_R[gp.part] && a.pulley === gp.part)) continue;
+    const c = px(a);
+    const r = (GEAR_R[gp.part] || PULLEY_R[gp.part] * 0.92) * U;
+    parts += `<circle cx="${c.x}" cy="${c.y}" r="${r}" class="bn-ghost"/>`;
+  }
+  for (const i of opts.wrong || []) {
+    const a = bench.axles[i];
+    const c = px(a);
+    parts += `<circle cx="${c.x}" cy="${c.y}" r="${(Math.max(GEAR_R[a.gear] || 1, PULLEY_R[a.pulley] || 1) + 0.5) * U}" class="bn-wrong"/>`;
+  }
   // load and rope down to it
   const lift = opts.lift || 0;
   const loadTop = FLOOR - 2.4 * U - lift;
