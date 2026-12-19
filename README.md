@@ -6,7 +6,22 @@ heraus, wie Zahnräder, Riemen und Übersetzungen funktionieren, plant eine Masc
 was passiert, kurbelt, und sucht den Fehler, wenn es nicht klappt. Ziel: kritisches Denken und
 Problemlösen in mehreren Schritten. Rechnen kommt vor, wo die Situation es braucht.
 
-## Stand: die Zahnrad-Bucht
+## Inseln
+
+Das Spiel besteht aus Inseln, eine nach der anderen und jede etwas schwerer. Die nächste Insel
+taucht auf, wenn auf der vorherigen alle Maschinen laufen (`src/data/world.js`).
+
+| Insel | Schwierigkeit | Stationen |
+| --- | --- | --- |
+| 1. Zahnrad-Bucht | leicht | 4 Zahnrad-Rätsel, 4 Geheimnis-Maschinen (Farbe oder Form, Frosch mit einer Regel) |
+| 2. Uhrturm-Insel | mittel | 6 Zahnrad-Rätsel (Übersetzung, Fehlersuche, Beweis, Detektiv, Finale), 3 Geheimnis-Maschinen (Farbe und Form, Frosch mit UND, zwei Maschinen hintereinander) |
+| 3. Hebel-Hügel, 4. Wasserwerk, 5. Sternwarte | | kommen noch |
+
+Die Geheimnis-Maschinen kommen aus dem Think Lab (`src/riddle/`): beobachten, testen, Bauplan
+schreiben, vorhersagen, Rätsel lösen. Jede Maschine wird beim Öffnen neu ausgewürfelt; die Tests
+prüfen für viele Zufallswerte, dass sich die Regel immer finden und das Rätsel immer lösen lässt.
+
+## Die Zahnrad-Rätsel
 
 Zehn Rätsel, nur auf Deutsch:
 
@@ -47,6 +62,7 @@ npm run build   # statischer Build in dist/, läuft nach dem ersten Besuch offli
 ## Aufbau
 
 ```
+src/riddle/    die Geheimnis-Maschinen aus dem Think Lab: Regeln, Hypothesen, Forscher-Schleife
 src/sim/       die Zahnrad-Simulation: exakte Brüche, Drehrichtung, Übersetzung, Klemmen
 src/game/      was das Kind auf dem Spielfeld darf (board.js) und das Notizbuch
 src/data/      die Rätsel der Zahnrad-Bucht als Daten, jedes mit einer Referenzlösung

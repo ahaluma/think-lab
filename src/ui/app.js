@@ -2,7 +2,9 @@
 // One state object, render() rewrites the page, one click handler dispatches data-act.
 import { t } from '../i18n/index.js';
 import { makeRng } from '../core/random.js';
-import { BUCHT } from '../data/bucht.js';
+import { ISLANDS, islandOpen, stopOpen, allSolved } from '../data/world.js';
+import { startRiddle, riddleBody, riddleActions, riddleStars, ruleText } from './riddleui.js';
+import { mapSVG as islandMapSVG } from './mapsvg.js';
 import { startPuzzle, inventory, place, remove, addBelt, removeBeltsAt, flipCrank, undo, run } from '../game/board.js';
 import { LAWS, newEntry, review } from '../game/notebook.js';
 import { key, PARTS, GEARS, pathTo } from '../sim/machine.js';
@@ -11,7 +13,6 @@ import { boardSVG, partIcon } from './boardsvg.js';
 import { load, save } from './storage.js';
 import { stageOutcome, starsFor } from '../game/stage.js';
 import { stageSVG, stageFrame, stageEnd } from './stagesvg.js';
-import { mapSVG } from './mapsvg.js';
 import { sfx, setMuted, isMuted } from './sound.js';
 
 const app = document.getElementById('app');
@@ -28,7 +29,9 @@ const LAB = {
 const S = {
   screen: 'home',
   save: load(),
-  idx: 0, // puzzle index
+  isl: 0, // island index
+  stopI: 0, // stop index on the island
+  rd: null, // the open secret machine
   g: null, // the running puzzle or the lab
   back: null, // where the lab and the notebook return to
   tool: null,
@@ -47,9 +50,11 @@ S.save.settings = S.save.settings || {};
 setMuted(!!S.save.settings.muted);
 
 // ---------------------------------------------------------------- small helpers
-const puzzle = () => BUCHT[S.idx];
+const island = () => ISLANDS[S.isl];
+const stopTitle = (st) => t(st.kind === 'gear' ? `puzzles.${st.id}.title` : `riddles.${st.id}.title`);
 const solved = (id) => S.save.solved.includes(id);
-const unlocked = (i) => i === 0 || solved(BUCHT[i - 1].id);
+const unlocked = (i) => stopOpen(island(), i, S.save.solved);
+const islandStars = (isl) => isl.stops.reduce((a, st) => a + (S.save.stars[st.id] || 0), 0);
 const deviceName = (k) => {
   const c = S.g.machine.cells[k];
   return c ? t(`parts.${c.kind}`) : '';
@@ -92,7 +97,7 @@ function rateText(r) {
 
 // ---------------------------------------------------------------- screens
 function render() {
-  const html = { home: homeHTML, map: mapHTML, puzzle: puzzleHTML, lab: puzzleHTML, notebook: notebookHTML, done: doneHTML }[S.screen]();
+  const html = { home: homeHTML, map: mapHTML, puzzle: puzzleHTML, lab: puzzleHTML, notebook: notebookHTML, riddle: riddleHTML, world: worldHTML }[S.screen]();
   app.innerHTML = html + (S.sheet ? sheetHTML() : '');
 }
 
@@ -120,7 +125,7 @@ function homeHTML() {
     <div class="logo">Yantra</div>
     <p class="tagline">${t('app.tagline')}</p>
     ${rixHTML(t('app.intro'))}
-    <button class="btn go big" data-act="openMap">${n ? t('app.continue') : t('app.start')}</button>
+    <button class="btn go big" data-act="openWorld">${n ? t('app.continue') : t('app.start')}</button>
     <div class="row2"><button class="btn" data-act="openNotebook">📓 ${t('app.notebook')}</button>
       <button class="btn" data-act="openLab">🧪 ${t('app.lab')}</button></div>
     <p class="fine">${t('app.privacy')}</p>
@@ -129,19 +134,23 @@ function homeHTML() {
 }
 
 function mapHTML() {
-  const n = S.save.solved.length;
-  const stops = BUCHT.map((p, i) => ({
+  const isl = island();
+  const stops = isl.stops.map((p, i) => ({
     state: solved(p.id) ? 'solved' : unlocked(i) ? 'open' : 'locked',
     stars: S.save.stars[p.id] || 1,
-    title: esc(t(`puzzles.${p.id}.title`)),
+    title: esc(stopTitle(p)),
+    kind: p.kind,
   }));
-  const nextI = BUCHT.findIndex((p, i) => !solved(p.id) && unlocked(i));
-  const next = nextI >= 0 ? `<button class="btn go nextup" data-act="openPuzzle" data-i="${nextI}">${nextI + 1}. ${esc(t(`puzzles.${BUCHT[nextI].id}.title`))} ▶</button>` : '';
+  const done = isl.stops.filter((p) => solved(p.id)).length;
+  const nextI = isl.stops.findIndex((p, i) => !solved(p.id) && unlocked(i));
+  const next = nextI >= 0
+    ? `<button class="btn go nextup" data-act="openPuzzle" data-i="${nextI}">${nextI + 1}. ${esc(stopTitle(isl.stops[nextI]))} ▶</button>`
+    : `<button class="btn go nextup" data-act="openWorld">🗺️ ${t('world.title')} ▶</button>`;
   return `<div class="screen map">
-    <header class="top"><button class="ib" data-act="home" aria-label="${t('ui.back')}">⌂</button>
-      <div class="mid"><b>${t('map.area')}</b><small>${t('map.solved', { n, m: BUCHT.length })} · ★ ${totalStars()}/${BUCHT.length * 3}</small></div>
+    <header class="top"><button class="ib" data-act="openWorld" aria-label="${t('world.title')}">🗺️</button>
+      <div class="mid"><b>${t(`islands.${isl.id}`)}</b><small>${t('map.solved', { n: done, m: isl.stops.length })} · ★ ${islandStars(isl)}/${isl.stops.length * 3}</small></div>
       <button class="ib" data-act="openNotebook" aria-label="${t('app.notebook')}">📓</button></header>
-    <div class="mapwrap">${mapSVG(stops)}</div>
+    <div class="mapwrap">${islandMapSVG(stops, isl.theme)}</div>
     ${S.rix ? rixHTML(S.rix) : ''}
     ${next}
   </div>`;
@@ -171,7 +180,7 @@ function puzzleHTML() {
       : '';
   return `<div class="screen puzzle">
     <header class="top"><button class="ib" data-act="${lab ? 'closeLab' : 'openMap'}" aria-label="${t('ui.back')}">←</button>
-      <div class="mid"><b>${esc(title)}</b>${lab ? '' : `<small>${S.idx + 1} / ${BUCHT.length}</small>`}</div>
+      <div class="mid"><b>${esc(title)}</b>${lab ? '' : `<small>${t(`islands.${island().id}`)} · ${S.stopI + 1} / ${island().stops.length}</small>`}</div>
       ${soundBtn()}</header>
     <div class="goal"><p>${esc(goal)}${tip ? `<small>${esc(tip)}</small>` : ''}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
     ${claim}
@@ -206,16 +215,42 @@ function notebookHTML() {
   return `<div class="screen notebook">
     <header class="top"><button class="ib" data-act="closeNotebook" aria-label="${t('ui.back')}">←</button>
       <div class="mid"><b>${t('app.notebook')}</b></div><span class="ib ghost"></span></header>
-    <ul class="pages">${rows}</ul></div>`;
+    <ul class="pages">${rows}</ul>
+    ${(S.save.rules || []).length ? `<h3>${t('riddle.ruled')}</h3><ul class="pages rules">${S.save.rules.map((r) => `<li class="ink"><b>${esc(r.title)}</b><p>${esc(r.text)}</p></li>`).join('')}</ul>` : ''}</div>`;
 }
 
-function doneHTML() {
-  return `<div class="screen home">
-    <div class="logo small">Yantra</div>
-    <h2>${t('done.title')}</h2>
-    ${rixHTML(t('done.text'))}
-    <button class="btn go big" data-act="openMap">${t('ui.next')}</button>
-    <button class="btn" data-act="openNotebook">📓 ${t('app.notebook')}</button></div>`;
+function worldHTML() {
+  const cards = ISLANDS.map((isl, i) => {
+    const open = islandOpen(i, S.save.solved);
+    const done = isl.stops.filter((p) => solved(p.id)).length;
+    const all = isl.stops.length && done === isl.stops.length;
+    const state = isl.soon ? 'soon' : open ? (all ? 'solved' : 'open') : 'locked';
+    const sub = isl.soon ? t('world.soon') : open ? `${t('world.open', { n: done, m: isl.stops.length })} · ★ ${islandStars(isl)}/${isl.stops.length * 3}` : `🔒 ${t('world.locked')}`;
+    const th = isl.theme || { sea: '#cfd5e2', sand: '#e6e1d6', land: '#c9cbd6' };
+    return `<li class="isl ${state}"><button data-act="openIsland" data-i="${i}" ${state === 'open' || state === 'solved' ? '' : 'aria-disabled="true"'}>
+      <svg viewBox="0 0 80 60" width="76" height="57" aria-hidden="true"><rect width="80" height="60" rx="10" fill="${th.sea}"/>
+        <ellipse cx="40" cy="34" rx="30" ry="20" fill="${th.sand}" stroke="#1B2140" stroke-width="2"/><ellipse cx="40" cy="32" rx="22" ry="13" fill="${th.land}"/>
+        ${state === 'solved' ? '<text x="40" y="38" text-anchor="middle" font-size="16">⚙️</text>' : ''}</svg>
+      <span class="it"><b>${i + 1}. ${t(`islands.${isl.id}`)}</b><small>${t('world.level')[i]} · ${sub}</small></span></button></li>`;
+  }).join('');
+  return `<div class="screen world">
+    <header class="top"><button class="ib" data-act="home" aria-label="${t('ui.back')}">⌂</button>
+      <div class="mid"><b>${t('world.title')}</b><small>★ ${totalStars()}</small></div>
+      <button class="ib" data-act="openNotebook" aria-label="${t('app.notebook')}">📓</button></header>
+    <p class="fine center">${t('world.sub')}</p>
+    ${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}
+    <ol class="isles">${cards}</ol></div>`;
+}
+
+function riddleHTML() {
+  const st = island().stops[S.stopI];
+  return `<div class="screen riddle">
+    <header class="top"><button class="ib" data-act="openMap" aria-label="${t('ui.back')}">←</button>
+      <div class="mid"><b>${esc(t(`riddles.${st.id}.title`))}</b><small>${t(`islands.${island().id}`)} · ${S.stopI + 1} / ${island().stops.length}</small></div>
+      ${soundBtn()}</header>
+    <div class="goal"><p>${esc(t(`riddles.${st.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
+    ${riddleBody(S.rd, rixHTML)}
+  </div>`;
 }
 
 // ---------------------------------------------------------------- sheets (bottom panels)
@@ -349,6 +384,22 @@ function afterRun(out, res, items, picks, stage = []) {
   stageFrame(app.querySelector('svg.stage'), stage, 1);
 }
 
+function finishRiddle() {
+  const rd = S.rd;
+  const id = rd.stop.id;
+  if (!solved(id)) S.save.solved.push(id);
+  const { n, why } = riddleStars(rd);
+  S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
+  S.save.rules = (S.save.rules || []).filter((r) => r.id !== id);
+  S.save.rules.push({ id, title: t(`riddles.${id}.title`), text: ruleText(rd) });
+  save(S.save);
+  S.sheet = { type: 'result', ok: true, text: `${t('riddle.solved')} „${ruleText(rd)}“`, stars: n, starWhy: why };
+  render();
+  sfx.win();
+  for (let i = 0; i < n; i++) setTimeout(() => sfx.star(i), 500 + i * 250);
+  confetti();
+}
+
 function solve(text, extra = '') {
   const p = S.g.puzzle;
   if (!solved(p.id)) S.save.solved.push(p.id);
@@ -418,9 +469,20 @@ function animate(res, stage, done) {
 }
 
 // ---------------------------------------------------------------- actions
-function openPuzzle(i) {
-  S.idx = i;
-  S.g = startPuzzle(BUCHT[i], rng);
+function openStop(i) {
+  S.stopI = i;
+  const stop = island().stops[i];
+  S.sheet = null;
+  if (stop.kind === 'riddle') {
+    S.rd = startRiddle(stop, rng);
+    S.screen = 'riddle';
+    S.rix = '';
+    return;
+  }
+  openPuzzle(stop.puzzle);
+}
+function openPuzzle(p) {
+  S.g = startPuzzle(p, rng);
   S.screen = 'puzzle';
   S.tool = null;
   S.beltFrom = null;
@@ -432,7 +494,7 @@ function openPuzzle(i) {
   S.lastPredRight = false;
   S.lastStage = null;
   S.rixMood = '';
-  S.rix = i === 0 ? t('rix.hello') : BUCHT[i].type === 'detective' ? t('detective.ask') : '';
+  S.rix = p.id === 'p1' ? t('rix.hello') : p.type === 'detective' ? t('detective.ask') : '';
 }
 
 const actions = {
@@ -448,7 +510,7 @@ const actions = {
   openPuzzle(el) {
     const i = +el.dataset.i;
     if (!unlocked(i)) return (S.rix = t('map.locked'));
-    openPuzzle(i);
+    openStop(i);
   },
   openLab() {
     S.back = { screen: S.screen, g: S.g, rix: S.rix, view: S.view };
@@ -476,7 +538,7 @@ const actions = {
   },
   reset() {
     if (!S.resetArm) return (S.resetArm = true);
-    S.save = { solved: [], notebook: [], stats: {} };
+    S.save = { solved: [], notebook: [], stats: {}, stars: {}, rules: [], settings: S.save.settings };
     save(S.save);
     S.resetArm = false;
   },
@@ -487,9 +549,25 @@ const actions = {
     if (!isMuted()) sfx.tap();
   },
   replay() {
-    openPuzzle(S.idx);
+    openStop(S.stopI);
+  },
+  openWorld() {
+    S.screen = 'world';
+    S.sheet = null;
+  },
+  openIsland(el) {
+    const i = +el.dataset.i;
+    if (!islandOpen(i, S.save.solved)) {
+      S.rix = ISLANDS[i].soon ? t('world.soon') : t('world.locked');
+      S.rixMood = '';
+      return;
+    }
+    S.isl = i;
+    S.rix = '';
+    S.screen = 'map';
   },
   speak() {
+    if (S.screen === 'riddle') return speak(t(`riddles.${S.rd.stop.id}.goal`));
     speak(S.screen === 'lab' ? t('rix.labHello') : t(`puzzles.${S.g.puzzle.id}.goal`));
   },
   tool(el) {
@@ -574,6 +652,7 @@ const actions = {
     S.sheet = null;
   },
   afterSolve() {
+    if (S.screen === 'riddle') return nextAfterSolve();
     const p = S.g.puzzle;
     if (p.law && !S.save.notebook.some((e) => e.law === p.law)) {
       S.sheet = { type: 'law', law: p.law, picks: LAWS[p.law].blanks.map(() => undefined) };
@@ -615,18 +694,28 @@ const actions = {
 
 function nextAfterSolve() {
   S.sheet = null;
-  if (S.save.solved.length === BUCHT.length && S.idx === BUCHT.length - 1) {
-    S.screen = 'done';
+  const isl = island();
+  if (allSolved(isl, S.save.solved) && S.stopI === isl.stops.length - 1) {
+    const nextIsl = ISLANDS[S.isl + 1];
+    S.screen = 'world';
+    S.rixMood = 'happy';
+    S.rix = nextIsl && !nextIsl.soon ? t('world.unlocked', { name: t(`islands.${nextIsl.id}`) }) : t('done.text');
+    setTimeout(confetti, 50);
     return;
   }
-  const next = S.idx + 1;
-  if (next < BUCHT.length) openPuzzle(next);
+  const next = S.stopI + 1;
+  if (next < isl.stops.length && unlocked(next)) openStop(next);
   else S.screen = 'map';
 }
 
 app.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]');
   if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true' && el.dataset.act !== 'openPuzzle') return;
+  if (riddleActions[el.dataset.act] && S.rd) {
+    const r = riddleActions[el.dataset.act](S.rd, el, rng);
+    if (r === 'solved') return finishRiddle();
+    return render();
+  }
   const fn = actions[el.dataset.act];
   if (!fn) return;
   if (el.dataset.act !== 'reset') S.resetArm = false;
