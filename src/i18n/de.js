@@ -18,6 +18,7 @@ export default {
     crane: 'Kran', clock: 'Uhr', crank: 'Kurbel', rock: 'Fels',
   },
   ui: {
+    task: 'Dein Auftrag',
     back: 'Zurück', undo: 'Rückgängig', start: 'Kurbeln', speak: 'Vorlesen', next: 'Weiter', close: 'Schließen',
     retry: 'Zurück zum Bauen', proof: 'Beweis zeigen', choose: 'Das ist drin!', hint: 'Rix fragen',
     crate: 'Kiste', empty: 'Die Kiste ist leer.', beltPick: 'Tippe auf zwei Achsen in einer Reihe oder Spalte.',
@@ -191,6 +192,8 @@ export default {
     rate: 'Trommel: {r}× pro Kurbeldrehung',
     force: 'Am Seil: {n} kg',
     turns: '{n}× gekurbelt',
+    size: { gs: 'klein', gm: 'mittel', gl: 'groß', ps: 'klein', pl: 'groß', belt: 'Riemen' },
+    loadIcon: { anchor: '⚓', mail: '📮', boat: '🛶', piano: '🎹' },
     help: {
       w1: {
         h1: 'Deine Kraft reicht nicht. Welches Rad sitzt an der Kurbel, welches an der Trommel? Was ändert sich, wenn du sie tauschst?',

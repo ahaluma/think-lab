@@ -52,10 +52,20 @@ export function benchSVG(p, bench, opts = {}) {
   const drumR = 1.1 * U;
   let back = '';
   // wall and floor
-  back += `<rect width="${W}" height="${H}" fill="#EFE6D6"/>`;
-  for (let y = 0; y < 25; y += 2) for (let x = (y / 2) % 2 ? -1 : 0; x < 20; x += 3)
-    back += `<rect x="${x * U + 1}" y="${y * U + 1}" width="${3 * U - 2}" height="${2 * U - 2}" rx="2" fill="#E6D9C2"/>`;
-  back += `<rect y="${FLOOR}" width="${W}" height="${H - FLOOR}" fill="#B9906A"/>`;
+  // a wooden harbour workshop: planks, a round window to the sea, a lamp
+  back += `<rect width="${W}" height="${H}" fill="#F3D9AE"/>`;
+  for (let x = 0; x < 20; x += 2.5) {
+    back += `<rect x="${x * U}" y="0" width="${2.5 * U - 2}" height="${FLOOR}" fill="${(x / 2.5) % 2 ? '#F0D2A0' : '#F6DDB5'}"/>`;
+    back += `<circle cx="${x * U + 6}" cy="${1.2 * U}" r="1.6" fill="#C79A63"/><circle cx="${x * U + 6}" cy="${FLOOR - 1.2 * U}" r="1.6" fill="#C79A63"/>`;
+  }
+  const win = { x: 11 * U, y: 4.2 * U, r: 2.2 * U };
+  back += `<circle cx="${win.x}" cy="${win.y}" r="${win.r + 5}" fill="#C79A63" stroke="${INK}" stroke-width="2.5"/>
+    <clipPath id="bnwin"><circle cx="${win.x}" cy="${win.y}" r="${win.r}"/></clipPath>
+    <g clip-path="url(#bnwin)"><rect x="${win.x - win.r}" y="${win.y - win.r}" width="${2 * win.r}" height="${2 * win.r}" fill="#BFE9FF"/>
+      <rect x="${win.x - win.r}" y="${win.y + 4}" width="${2 * win.r}" height="${win.r}" fill="#4FB3E8"/>
+      <path d="M${win.x - 14} ${win.y + 4} l8 -12 v12z" fill="#fff" stroke="${INK}" stroke-width="1.5"/><circle cx="${win.x + 14}" cy="${win.y - 12}" r="5" fill="#FFC83A"/></g>
+    <circle cx="${win.x}" cy="${win.y}" r="${win.r}" fill="none" stroke="${INK}" stroke-width="2.5"/>`;
+  back += `<rect y="${FLOOR}" width="${W}" height="${H - FLOOR}" fill="#A9733F"/><line x1="0" y1="${FLOOR}" x2="${W}" y2="${FLOOR}" stroke="${INK}" stroke-width="2.5"/>`;
   // target height
   const goalY = FLOOR - LIFT - 2.4 * U;
   back += `<line x1="${LOAD_X - 2.2 * U}" y1="${goalY}" x2="${W - 4}" y2="${goalY}" stroke="#12A564" stroke-width="2.5" stroke-dasharray="6 4"/>
