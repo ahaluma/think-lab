@@ -254,3 +254,28 @@ svg.map { display: block; width: 100%; height: auto; max-height: 72dvh; }
 .notes .num { font-weight: 800; color: var(--muted); }
 .notes .verdict { padding: 1px 4px; font-size: 11px; }
 .notebook h3 { margin: 10px 0 0; }
+
+/* ---------- workbench ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; font-weight: 800; padding: 3px 8px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; }
+.chip.ok { background: #ddf6e8; color: var(--ok); }
+.chip.bad { background: #fde8e4; color: var(--bad); }
+.benchwrap { position: relative; border: 2.5px solid var(--ink); border-radius: 16px; overflow: hidden; }
+.benchwrap .turns { position: absolute; left: 8px; top: 8px; background: var(--ink); color: #fff; font-weight: 800; border-radius: 10px; padding: 2px 8px; font-size: 14px; }
+svg.bench { display: block; width: 100%; height: auto; max-height: 52dvh; }
+svg.bench .bn-belt { stroke: #6b4f2a; stroke-width: 4; fill: none; stroke-linecap: round; }
+svg.bench .bn-emoji { font-size: 22px; text-anchor: middle; }
+svg.bench .bn-kg { font-size: 12px; font-weight: 900; text-anchor: middle; fill: var(--ink); }
+svg.bench .bn-tag { font-size: 15px; }
+svg.bench .bn-path { fill: none; stroke: var(--bad); stroke-width: 3; stroke-dasharray: 6 4; }
+svg.bench .bn-sel { fill: none; stroke: var(--go); stroke-width: 4; }
+svg.bench .bn-label rect { fill: #fff; stroke: var(--ink); stroke-width: 1.5; }
+svg.bench .bn-label text { font-size: 11px; font-weight: 800; text-anchor: middle; }
+svg.bench g.bump circle { stroke: var(--bad) !important; }
+svg.bench.wobble .spin { animation: wob .12s linear 5; transform-box: fill-box; transform-origin: center; }
+@keyframes wob { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+.pops.col { flex-direction: column; }
+.pops.col .pop { text-align: left; padding: 8px 12px; }
+.part .madetag { position: absolute; left: -6px; bottom: -8px; background: var(--ok); color: #fff; font-size: 10px; font-weight: 800; border-radius: 8px; padding: 0 5px; }
+.keyitem { flex-direction: column; align-items: center; }
+.keyitem small { font-weight: 900; font-size: 12px; }
