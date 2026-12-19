@@ -41,9 +41,11 @@ function sky(ground) {
     <rect x="-400" y="${ground}" width="${SW + 800}" height="${SH - ground + 600}" fill="#F6DFA4"/><path d="M-400 ${ground} H${SW + 400}" stroke="${INK}" stroke-width="2.5"/>`;
 }
 
-function rockShape(r) {
-  // centred on 0,0 so it can roll
-  return `<path d="M${-r} ${r * 0.2} Q${-r * 0.95} ${-r * 0.8} ${-r * 0.1} ${-r} Q${r * 0.9} ${-r * 0.9} ${r} ${r * 0.1} Q${r * 0.8} ${r} 0 ${r} Q${-r * 0.8} ${r} ${-r} ${r * 0.2}Z" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/><path d="M${-r * 0.4} ${-r * 0.3} q${r * 0.3} -${r * 0.2} ${r * 0.6} 0" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/><circle cx="${r * 0.35}" cy="${r * 0.4}" r="${r * 0.12}" fill="#7C8597"/>`;
+// a stone block (60 kg of stone is about 45 × 30 × 20 cm), centred on 0,0 so it can tilt with the plank
+const BLOCK = { w: 0.45 * 120, h: 0.3 * 120 };
+function rockShape() {
+  const { w, h } = BLOCK;
+  return `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="4" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/><path d="M${-w / 2 + 6} ${-h / 2 + 7} h${w * 0.4}" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/><path d="M${w * 0.1} ${-h / 2} l-6 ${h * 0.45} M${-w * 0.25} ${h / 2} l5 ${-h * 0.35}" stroke="${INK}" stroke-width="1.5" opacity=".45"/><text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="${INK}">60 kg</text>`;
 }
 
 /** Force gauge: how hard the child must push, against what the child can. */
@@ -67,7 +69,6 @@ function gaugeSVG(strength, need) {
 
 // ------------------------------------------------------------------ lever
 export const LV = { s: 120, ground: 222, x0: 44, field: 56, stone: 36, thick: 10 };
-const ROCK_R = 0.24 * LV.s; // rock about 48 cm across
 
 export function leverGeom(p, slot) {
   const { ground, x0, field, stone, thick } = LV;
@@ -78,12 +79,12 @@ export function leverGeom(p, slot) {
   const drop = ground - thick / 2 - py;
   const a0 = -(Math.asin(Math.min(1, drop / (slot * field))) * 180) / Math.PI; // rock end down on the sand
   const a1 = (Math.asin(Math.min(1, drop / ((p.fields - slot) * field))) * 180) / Math.PI; // your end down
-  return { px, py, a0, a1, len };
+  return { px, py, a0, a1, len, level: 0 };
 }
 /** Where the rock's centre and the plank's right end (your hands) are at plank angle `ang`. */
 export function leverPoints(p, geo, ang) {
   const { x0, thick } = LV;
-  const rock = rot(x0 + ROCK_R * 0.95, geo.py - thick / 2 - ROCK_R * 0.92, geo.px, geo.py, ang);
+  const rock = rot(x0 + BLOCK.w / 2 + 2, geo.py - thick / 2 - BLOCK.h / 2, geo.px, geo.py, ang);
   const hand = rot(x0 + geo.len, geo.py - thick / 2, geo.px, geo.py, ang);
   return { rock, hand };
 }
@@ -99,15 +100,15 @@ function leverSVG(p, g, o) {
   const plank = `<g class="sp-plank" transform="rotate(${ang.toFixed(2)} ${geo.px} ${geo.py})">
       <rect x="${x0}" y="${geo.py - thick / 2}" width="${geo.len}" height="${thick}" rx="3" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>${marks.join('')}</g>`;
   const rk = o.rock || pts.rock;
-  const rockG = o.rockGone ? '' : `<g class="sp-rock" transform="translate(${rk.x.toFixed(1)} ${rk.y.toFixed(1)}) rotate(${(o.rockSpin || 0).toFixed(1)})">${rockShape(ROCK_R)}</g>`;
-  const stoneAt = (x, cls = '') => `<path class="${cls}" d="M${x} ${ground - stone} L${x + stone * 0.6} ${ground} H${x - stone * 0.6}Z" fill="#7C8597" stroke="${INK}" stroke-width="2.5"/>`;
+  const rockG = `<g class="sp-rock" transform="translate(${rk.x.toFixed(1)} ${rk.y.toFixed(1)}) rotate(${ang.toFixed(2)})">${rockShape()}</g>`;
+  const stoneAt = (x, cls = '') => `<path class="${cls}" d="M${x} ${ground - stone} L${x + stone * 0.6} ${ground} H${x - stone * 0.6}Z" fill="#A0683A" stroke="${INK}" stroke-width="2.5"/>`;
   const fulcrum = g.choice != null ? stoneAt(x0 + g.choice * field) : '';
   const ghost = o.ghost != null ? `<path class="sp-ghost" d="M${x0 + o.ghost * field} ${ground - stone} L${x0 + o.ghost * field + stone * 0.6} ${ground} H${x0 + o.ghost * field - stone * 0.6}Z"/>` : '';
   const slots = p.choices
     .map((c) => {
       const x = x0 + c * field;
       const crossed = o.crossed?.includes(c);
-      return `<g class="sp-slot ${g.choice === c ? 'on' : ''} ${crossed ? 'crossed' : ''}" data-act="spPick" data-c="${c}" role="button" aria-label="Stein an Stelle ${c}">
+      return `<g class="sp-slot ${g.choice === c ? 'on' : ''} ${crossed ? 'crossed' : ''}" data-act="spPick" data-c="${c}" role="button" aria-label="Klotz an Stelle ${c}">
         <circle cx="${x}" cy="${ground + 32}" r="20"/><text x="${x}" y="${ground + 38}" text-anchor="middle">${crossed ? '✗' : c}</text></g>`;
     })
     .join('');

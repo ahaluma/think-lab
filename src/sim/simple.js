@@ -23,20 +23,64 @@ export function rampForce(p, L) {
   return (p.weight * p.height) / L;
 }
 
-/** What happens when the child tries `choice`: { ok, why, force, ... }. why: none | heavy | nofit */
+/**
+ * Wheel and axle (a well winch): the rope winds on an axle of radius `axle` cm, you turn a crank
+ * of length L cm. Push = weight × axle / L. A wall stands `room` cm away, so a longer crank hits it.
+ */
+export const wheelForce = (p, L) => (p.weight * p.axle) / L;
+
+/** Pulleys: n rope strands carry the load. Pull = weight / n, rope needed = height × n. */
+export const pulleyForce = (p, n) => p.weight / n;
+export const pulleyRope = (p, n) => p.height * n;
+
+/** Gears in a row: neighbours turn the other way, so the last one turns your way when the count is odd. */
+export const lastTurnsSame = (n) => n % 2 === 1;
+
+/** One gear driving another: [driver teeth, driven teeth]. Force grows by driven / driver. */
+export const gearPairForce = (p, [a, b]) => (p.weight * a) / b;
+
+const ok = (force, extra = {}) => ({ ok: true, why: null, force, ...extra });
+const bad = (why, force, extra = {}) => ({ ok: false, why, force, ...extra });
+
+/** What happens when the child tries `choice`: { ok, why, force, ... }. why: none | heavy | nofit | short | wrongway */
 export function tryIt(p, choice) {
   if (choice == null) return { ok: false, why: 'none', force: 0 };
-  if (p.kind === 'lever') {
-    const force = leverForce(p, choice);
-    const ratio = (p.fields - choice) / choice;
-    if (force > p.strength + 1e-9) return { ok: false, why: 'heavy', force, ratio };
-    return { ok: true, why: null, force, ratio };
+  const strong = (f) => f <= p.strength + 1e-9;
+  switch (p.kind) {
+    case 'lever': {
+      const force = leverForce(p, choice);
+      const ratio = (p.fields - choice) / choice;
+      return strong(force) ? ok(force, { ratio }) : bad('heavy', force, { ratio });
+    }
+    case 'ramp': {
+      const run = rampRun(choice, p.height);
+      const force = rampForce(p, choice);
+      if (run > p.space + 1e-9) return bad('nofit', force, { run });
+      return strong(force) ? ok(force, { run }) : bad('heavy', force, { run });
+    }
+    case 'wheel': {
+      const force = wheelForce(p, choice);
+      if (choice > p.room + 1e-9) return bad('nofit', force, { run: choice / 100 });
+      return strong(force) ? ok(force) : bad('heavy', force);
+    }
+    case 'pulley': {
+      const force = pulleyForce(p, choice);
+      const rope = pulleyRope(p, choice);
+      if (!strong(force)) return bad('heavy', force, { rope });
+      if (rope > p.rope + 1e-9) return bad('short', force, { rope });
+      return ok(force, { rope });
+    }
+    case 'gearsame': {
+      const force = p.weight; // equal gears: the force stays the same
+      return lastTurnsSame(choice) ? ok(force) : bad('wrongway', force);
+    }
+    case 'geardiff': {
+      const pair = p.pairs[choice];
+      const force = gearPairForce(p, pair);
+      return strong(force) ? ok(force, { pair }) : bad('heavy', force, { pair });
+    }
   }
-  const run = rampRun(choice, p.height);
-  const force = rampForce(p, choice);
-  if (run > p.space + 1e-9) return { ok: false, why: 'nofit', force, run };
-  if (force > p.strength + 1e-9) return { ok: false, why: 'heavy', force, run };
-  return { ok: true, why: null, force, run };
+  throw new Error(`unknown machine ${p.kind}`);
 }
 
 /** The prediction that matches an outcome. */
