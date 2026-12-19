@@ -20,13 +20,13 @@ describe('lever', () => {
 
 describe('ramp', () => {
   it('force = load × height / length', () => {
-    expect(rampForce(ramp, 2)).toBe(25);
-    expect(rampForce(ramp, 3)).toBeCloseTo(16.67, 1);
+    expect(rampForce(ramp, 2)).toBe(30);
+    expect(rampForce(ramp, 3)).toBe(20);
   });
-  it('the 2 m board is too steep, the 4 m board does not fit, the 3 m board works', () => {
+  it('the 2 m board is too steep, the 5 m board does not fit, the 3 m board works', () => {
     expect(tryIt(ramp, 2).why).toBe('heavy');
-    expect(rampRun(4, 1)).toBeGreaterThan(ramp.space);
-    expect(tryIt(ramp, 4).why).toBe('nofit');
+    expect(rampRun(5, 1)).toBeGreaterThan(ramp.space);
+    expect(tryIt(ramp, 5).why).toBe('nofit');
     expect(solutions(ramp)).toEqual([3]);
   });
   it('nothing chosen does nothing', () => {

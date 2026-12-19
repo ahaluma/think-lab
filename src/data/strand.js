@@ -17,13 +17,14 @@ export const STRAND = [
     id: 's2',
     kind: 'ramp',
     load: 'barrel',
-    weight: 50,
+    weight: 60,
     strength: 20,
     height: 1, // the jetty is 1 m above the sand
-    space: 3.5, // 3.5 m of sand between the rocks and the jetty
-    choices: [2, 3, 4],
+    space: 4, // 4 m of sand between the rocks and the jetty
+    choices: [2, 3, 5], // board lengths in m: 2 m is too steep, 5 m does not fit
     solution: 3,
     predict: ['heavy', 'moves', 'nofit'],
+    concept: true,
   },
   {
     id: 's3',
@@ -36,6 +37,7 @@ export const STRAND = [
     choices: [20, 30, 50], // crank length in cm
     solution: 30,
     predict: ['heavy', 'moves', 'nofit'],
+    concept: true,
   },
   {
     id: 's4',
@@ -48,6 +50,7 @@ export const STRAND = [
     choices: [1, 2, 4], // rope strands: fixed pulley, loose pulley, pulley block
     solution: 2,
     predict: ['heavy', 'moves', 'short'],
+    concept: true,
   },
   {
     id: 's5',
@@ -58,6 +61,7 @@ export const STRAND = [
     choices: [2, 3, 4], // equal gears in a row, the crank sits on the first, the mill on the last
     solution: 3,
     predict: ['moves', 'wrongway'],
+    concept: true,
   },
   {
     id: 's6',
@@ -69,5 +73,6 @@ export const STRAND = [
     choices: ['down', 'same', 'up'],
     solution: 'up',
     predict: ['heavy', 'moves'],
+    concept: true,
   },
 ];
