@@ -1,0 +1,11 @@
+{
+  "name": "Think Lab: Die Insel des Erfinders",
+  "short_name": "Think Lab",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E4EAEE",
+  "theme_color": "#E4EAEE",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
