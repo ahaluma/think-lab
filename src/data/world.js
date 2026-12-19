@@ -2,8 +2,10 @@
 // machine on the one before it runs. Stops are gear puzzles (src/data/bucht.js) or secret
 // machines from the Think Lab (src/riddle): test, find the rule, predict, apply.
 import { WERKBANK } from './werkbank.js';
+import { STRAND } from './strand.js';
 
 const BENCH = Object.fromEntries(WERKBANK.map((p) => [p.id, p]));
+const simple = (p) => ({ id: p.id, kind: 'simple', puzzle: p });
 const bench = (id) => ({ id, kind: 'bench', puzzle: BENCH[id] });
 // A secret machine has a job: it makes a part a workbench needs (gives) or opens the way on (opens).
 const riddle = (id, rule, level, job = {}) => ({ id, kind: 'riddle', rule, level, ...job });
@@ -11,6 +13,12 @@ const riddle = (id, rule, level, job = {}) => ({ id, kind: 'riddle', rule, level
 const STEP = [bench('w1'), riddle('m1', 'property', 1, { gives: 'gl', to: 'w2' }), bench('w2'), riddle('m2', 'gate', 1, { opens: 'boathouse' }), bench('w3'), riddle('m3', 'property', 1, { gives: 'pl', to: 'w4' }), bench('w4'), riddle('m4', 'gate', 1, { opens: 'bridge' })];
 
 export const ISLANDS = [
+  {
+    // The easiest island: the two simplest machines, the lever and the ramp. One choice per puzzle.
+    id: 'strand',
+    theme: { sea: '#8FD3F4', sand: '#F6DFA4', land: '#F2C98B' },
+    stops: STRAND.map(simple),
+  },
   {
     id: 'bucht',
     theme: { sea: '#8FD3F4', sand: '#F6DFA4', land: '#9BD17A' },
@@ -27,5 +35,8 @@ export const ISLANDS = [
 
 export const allSolved = (isl, solved) => isl.stops.length > 0 && isl.stops.every((s) => solved.includes(s.id));
 export const NEXT_STEPS = STEP;
-export const islandOpen = (i, solved) => i === 0 || (!ISLANDS[i].soon && allSolved(ISLANDS[i - 1], solved));
+// Open when the island before it is done, or when the child has already played here (saves from before
+// an easier island was put in front).
+export const islandOpen = (i, solved) =>
+  i === 0 || (!ISLANDS[i].soon && (allSolved(ISLANDS[i - 1], solved) || ISLANDS[i].stops.some((s) => solved.includes(s.id))));
 export const stopOpen = (isl, j, solved) => j === 0 || solved.includes(isl.stops[j - 1].id);
