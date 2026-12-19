@@ -403,3 +403,9 @@ svg.simple .strain { animation: strain .12s infinite; }
 @keyframes strain { 50% { transform: translateX(1.5px); } }
 svg.simple .sp-pusher.strain { animation: none; }
 svg.simple .sp-board.shake { animation: shake .2s 4; }
+svg.simple .sp-ghostring { fill: none; stroke: var(--go); stroke-width: 4; stroke-dasharray: 8 6; animation: blink 1s infinite alternate; }
+svg.simple .sp-ghostbox { fill: none; stroke: var(--go); stroke-width: 4; stroke-dasharray: 8 6; animation: blink 1s infinite alternate; }
+svg.simple .mp-ropetxt.bad { fill: var(--bad); }
+svg.simple .mw-kid.strain { animation: strain .12s infinite; }
+.part.ghost { outline: 4px dashed var(--go); outline-offset: 2px; animation: blink 1s infinite alternate; }
+.part .plabel.long { font-size: 10px; line-height: 1.05; white-space: normal; text-align: center; }

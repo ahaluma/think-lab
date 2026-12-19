@@ -10,6 +10,7 @@ import { helpLevel, askHelp, helpMarks, nextStep, MAX_HELP } from '../game/help.
 import { explain } from '../game/explain.js';
 import { benchSVG, LIFT, PER_TURN, U } from './benchsvg.js';
 import { simpleSVG, boardIcon, leverGeom, leverPoints, rampGeom, RP, BARREL_R, KID_GAP, LV, GAUGE, gaugeScale, armPath } from './simplesvg.js';
+import { MACHINES, isMachine } from './machinesvg.js';
 import { startSimple, choose as spChoose, attempt as spAttempt, outcomeKey as spKey, simpleHelp, askSimpleHelp, simpleMarks, simpleStars } from '../game/simplegame.js';
 import { pathToDrum, GEAR_R, PULLEY_R } from '../sim/bench.js';
 import { startPuzzle, inventory, place, remove, addBelt, removeBeltsAt, flipCrank, undo, run } from '../game/board.js';
@@ -303,15 +304,26 @@ function benchHTML() {
 }
 
 // ---------------------------------------------------------------- lever and ramp
+const Kind = (k) => k[0].toUpperCase() + k.slice(1);
+// a text for this kind of machine if there is one, else the shared one
+const tk = (base, key, kind, vars) => {
+  const own = `${base}.${key}${Kind(kind)}`;
+  return t(own, vars) !== own ? t(own, vars) : t(`${base}.${key}`, vars);
+};
 const fmtN = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
 function simpleHTML() {
   const sp = S.sp;
   const g = sp.g;
   const p = g.puzzle;
   const v = sp.view;
-  const crate = p.kind === 'ramp'
-    ? `<div class="crate">${p.choices.map((c) => `<button class="part ${g.choice === c ? 'sel' : ''} ${simpleMarks(g).crossed.includes(c) ? 'crossed' : ''}" data-act="spPick" data-c="${c}" aria-label="${t('simple.boardName', { n: c })}">${boardIcon(c)}<span class="plabel">${t('simple.board', { n: c })}</span></button>`).join('')}</div>`
-    : '';
+  const mk = simpleMarks(g);
+  const crate = p.kind === 'lever'
+    ? ''
+    : `<div class="crate">${p.choices.map((c) => {
+      const label = p.kind === 'ramp' ? t('simple.board', { n: c }) : t(`simple.labels.${p.kind}.${c}`);
+      const icon = p.kind === 'ramp' ? boardIcon(c) : MACHINES[p.kind].icon(p, c);
+      return `<button class="part ${g.choice === c ? 'sel' : ''} ${mk.crossed.includes(c) ? 'crossed' : ''} ${mk.ghost === c ? 'ghost' : ''}" data-act="spPick" data-c="${c}" aria-label="${esc(label)}">${icon}<span class="plabel ${label.length > 8 ? 'long' : ''}">${esc(label)}</span></button>`;
+    }).join('')}</div>`;
   const chips = `<div class="chips"><span class="chip arm">💪 ${t('bench.arm', { n: p.strength })}</span><span class="chip wt">${t(`simple.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span>
 </div>`;
   const lv = simpleHelp(g);
@@ -322,7 +334,7 @@ function simpleHTML() {
     <div class="goal"><span class="goaltag">📜 ${t('ui.task')}</span><p>${esc(t(`simple.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
     ${chips}
     <div class="rixline">${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}</div>
-    <div class="benchwrap">${simpleSVG(p, g, { ...simpleMarks(g), ...v.scene })}</div>
+    <div class="benchwrap">${isMachine(p.kind) ? MACHINES[p.kind].scene(p, g, { ...mk, ...v.scene }) : simpleSVG(p, g, { ...mk, ...v.scene })}</div>
     <div class="dock">${crate}
       <div class="controls"><span class="ib ghost"></span>
         <button class="ib hintbtn" data-act="spHint" aria-label="${t('ui.hint')}">?${lv ? `<span class="cnt">${lv}</span>` : ''}</button>
@@ -337,7 +349,35 @@ function simpleHelpText(g) {
   return t(`simple.${g.puzzle.id}.h${lv}`);
 }
 
+function machineExplainHTML(p) {
+  const e = (k, v) => t(`simple.explain.${k}`, v);
+  let lines;
+  let rule;
+  let ex;
+  let icon;
+  if (p.kind === 'wheel') {
+    const k = p.solution / p.axle;
+    lines = [e('wheelK', { l: p.solution, a: p.axle, k }), e('wheelF', { w: p.weight, k, f: p.weight / k }), e('wheelWay')];
+    [rule, ex, icon] = [e('wheelRule'), e('wheelEx'), '🚪'];
+  } else if (p.kind === 'pulley') {
+    const n = p.solution;
+    lines = [e('pulleyK', { n, w: p.weight, f: p.weight / n }), e('pulleyWay', { n, r: p.height * n }), e('pulleyOthers')];
+    [rule, ex, icon] = [e('pulleyRule'), e('pulleyEx'), '🏗️'];
+  } else if (p.kind === 'gearsame') {
+    lines = [e('sameK'), e('sameN'), e('sameF')];
+    [rule, ex, icon] = [e('sameRule'), e('sameEx'), '⏰'];
+  } else {
+    const [a, b] = p.pairs[p.solution];
+    const k = b / a;
+    lines = [e('diffK', { a, b, k }), e('diffF', { s: p.strength, k, w: p.strength * k }), e('diffWay', { k })];
+    [rule, ex, icon] = [e('diffRule'), e('diffEx'), '🚲'];
+  }
+  return `<details class="explain" open><summary>${t('simple.explain.title')}</summary>${lines.map((x) => `<p>${esc(x)}</p>`).join('')}
+    <p class="rule">${esc(rule)}</p><p class="ex">${icon} ${esc(ex)}</p></details>`;
+}
+
 function simpleExplainHTML(p) {
+  if (isMachine(p.kind)) return machineExplainHTML(p);
   const L = (x) => `<p>${esc(x)}</p>`;
   let pic = '';
   let lines = [];
@@ -352,8 +392,8 @@ function simpleExplainHTML(p) {
     const end = x0 + p.fields * f;
     pic = `<svg class="expic" viewBox="0 0 ${end + 14} 96" aria-hidden="true">
       <rect x="${x0}" y="40" width="${end - x0}" height="8" rx="3" fill="#C98B4E" stroke="#1B2140" stroke-width="2"/>
-      <path d="M${px} 48 l12 22 h-24z" fill="#7C8597" stroke="#1B2140" stroke-width="2"/>
-      <circle cx="${x0 + 12}" cy="28" r="12" fill="#9AA3B5" stroke="#1B2140" stroke-width="2"/>
+      <path d="M${px} 48 l12 22 h-24z" fill="#A0683A" stroke="#1B2140" stroke-width="2"/>
+      <rect x="${x0}" y="22" width="26" height="18" rx="2" fill="#9AA3B5" stroke="#1B2140" stroke-width="2"/>
       <path d="M${end - 4} 18 v16 m-6 -6 l6 6 l6 -6" stroke="#E5481F" stroke-width="3" fill="none" stroke-linecap="round"/>
       <path d="M${x0} 80 H${px}" stroke="#7FD3C4" stroke-width="5" stroke-linecap="round"/><path d="M${px} 80 H${end}" stroke="#F7A9C4" stroke-width="5" stroke-linecap="round"/>
       <text x="${(x0 + px) / 2}" y="94" text-anchor="middle" font-size="10" font-weight="700">${a} Feld</text>
@@ -439,6 +479,28 @@ function simpleRun(pick) {
     anim = requestAnimationFrame(step);
   };
 
+  if (isMachine(p.kind)) {
+    const m = MACHINES[p.kind];
+    const marks = simpleMarks(g);
+    let st = {};
+    let needNow = 0;
+    const redraw = (x) => {
+      st = x;
+      const el = app.querySelector('svg.simple');
+      if (el) el.outerHTML = m.scene(p, g, { ...marks, ...st, need: needNow, strain: a.strain });
+    };
+    const a = m.animate(svg, p, g.choice, out, redraw);
+    if (a.strain) app.querySelector('.mw-kid')?.classList.add('strain');
+    if (out.ok) sfx.lift();
+    else if (out.why === 'heavy') sfx.boing();
+    else sfx.oops();
+    return run(a.T, (q) => {
+      needNow = out.why === 'wrongway' ? null : out.force * clamp01(q / 0.2);
+      a.frame(q);
+      const el = app.querySelector('svg.simple');
+      if (el && needNow != null) setGauge(el, p.strength, out.force, clamp01(q / 0.2));
+    });
+  }
   if (p.kind === 'lever') {
     const geo = leverGeom(p, g.choice);
     const plank = svg.querySelector('.sp-plank');
@@ -446,11 +508,10 @@ function simpleRun(pick) {
     const arm = svg.querySelector('.sp-arm');
     const kid = svg.querySelector('.sp-kid');
     const sh = { x: +arm.dataset.sx, y: +arm.dataset.sy };
-    const place = (ang, rockPos, spin = 0) => {
+    const place = (ang) => {
       plank.setAttribute('transform', `rotate(${ang.toFixed(2)} ${geo.px} ${geo.py})`);
       const pts = leverPoints(p, geo, ang);
-      const rp = rockPos || pts.rock;
-      rock.setAttribute('transform', `translate(${rp.x.toFixed(1)} ${rp.y.toFixed(1)}) rotate(${spin.toFixed(1)})`);
+      rock.setAttribute('transform', `translate(${pts.rock.x.toFixed(1)} ${pts.rock.y.toFixed(1)}) rotate(${ang.toFixed(2)})`);
       arm.setAttribute('d', armPath(sh, pts.hand));
     };
     if (!out.ok) {
@@ -463,18 +524,11 @@ function simpleRun(pick) {
         place(geo.a0 + shake);
       });
     }
+    // the hand pushes down, the block goes up; it stops when the plank is level
     sfx.lift();
-    const top = leverPoints(p, geo, geo.a1).rock;
-    const floor = LV.ground - LV.thick / 2 - 0.24 * LV.s + 2;
-    return run(2600, (q) => {
+    return run(2200, (q) => {
       setGauge(svg, p.strength, out.force, clamp01(q / 0.2));
-      if (q < 0.2) return place(geo.a0);
-      if (q < 0.6) return place(geo.a0 + (geo.a1 - geo.a0) * ease((q - 0.2) / 0.4));
-      // the rock tips off the end and rolls away over the sand
-      const r = (q - 0.6) / 0.4;
-      const dist = 190 * (1 - (1 - r) * (1 - r));
-      const y = r < 0.3 ? top.y + (floor - top.y) * (r / 0.3) ** 2 : floor;
-      place(geo.a1, { x: top.x - dist, y }, (-dist / (0.24 * LV.s)) * (180 / Math.PI));
+      place(q < 0.2 ? geo.a0 : geo.a0 + (geo.level - geo.a0) * ease((q - 0.2) / 0.7 > 1 ? 1 : (q - 0.2) / 0.7));
     });
   }
 
@@ -527,10 +581,12 @@ function simpleAfter(out, pick, lvBefore) {
   const sp = S.sp;
   const g = sp.g;
   const p = g.puzzle;
-  sp.view = { force: out.force, ok: out.ok, scene: { need: out.why === 'nofit' ? null : out.force } };
+  const noGauge = (out.why === 'nofit' && p.kind === 'ramp') || p.kind === 'gearsame';
+  sp.view = { force: out.force, ok: out.ok, scene: { need: noGauge ? null : out.force, ...(out.why === 'wrongway' ? { ...MACHINES.gearsame.end(p, g.choice), wrong: true } : {}), ...(out.why === 'short' ? { ...MACHINES.pulley.end(p, g.choice), lift: (p.rope / g.choice / p.height) * MACHINES.pulley.end(p, g.choice).lift, used: p.rope, short: true } : {}) } };
   const predText = pick ? (sp.predRight ? t('rix.predictRight') : t('rix.predictWrong')) : '';
   if (out.ok) {
-    if (p.kind === 'lever') sp.view.scene = { need: out.force, angle: leverGeom(p, g.choice).a1, rockGone: true };
+    if (isMachine(p.kind)) sp.view.scene = { need: p.kind === 'gearsame' ? null : out.force, ...MACHINES[p.kind].end(p, g.choice) };
+    else if (p.kind === 'lever') sp.view.scene = { need: out.force, angle: leverGeom(p, g.choice).level };
     else {
       const tr = rampTrack(rampGeom(p, g.choice));
       const end = tr.len + BARREL_R + 30;
@@ -557,8 +613,8 @@ function simpleAfter(out, pick, lvBefore) {
     S.rix = simpleHelpText(g);
     S.rixMood = '';
   }
-  const vars = { force: Math.round(out.force), strength: p.strength, run: fmtN(out.run || 0), space: fmtN(p.space || 0) };
-  S.sheet = { type: 'result', ok: false, mood: 'sad', text: t(`simple.why.${out.why}`, vars), extra: `${predText} ${newHelp ? t('bench.help.more') : rand(t('cheer'))}`.trim() };
+  const vars = { force: Math.round(out.force), strength: p.strength, run: fmtN(out.run || 0), space: fmtN(p.space || 0), len: g.choice, room: p.room, rope: fmtN(out.rope || 0), have: p.rope };
+  S.sheet = { type: 'result', ok: false, mood: 'sad', text: tk('simple.why', out.why, p.kind, vars), extra: `${predText} ${newHelp ? t('bench.help.more') : rand(t('cheer'))}`.trim() };
   render();
 }
 
@@ -594,7 +650,7 @@ function sheetHTML() {
       <div class="sheetbtns"><button class="btn ${s.ok ? 'go' : ''}" data-act="${s.ok ? 'afterSolve' : 'closeSheet'}">${s.ok ? t('ui.next') : t('ui.retry')}</button></div>`;
   } else if (s.type === 'spredict') {
     body = `<h3>${t('simple.predict')}</h3><div class="pops col">${s.options
-      .map((k) => `<button class="pop ${s.pick === k ? 'sel' : ''}" data-act="spPred" data-k="${k}">${t(`simple.p.${k === 'moves' ? (S.sp.g.puzzle.kind === 'lever' ? 'movesLever' : 'movesRamp') : k}`)}</button>`)
+      .map((k) => `<button class="pop ${s.pick === k ? 'sel' : ''}" data-act="spPred" data-k="${k}">${tk('simple.p', k, S.sp.g.puzzle.kind)}</button>`)
       .join('')}</div>
       ${s.pick ? '' : `<p class="fine center">${t('ui.predictFirst')}</p>`}
       <div class="sheetbtns"><button class="btn go" data-act="spRun" ${s.pick ? '' : 'disabled'}>${t('simple.start')} ▶</button></div>`;
@@ -976,7 +1032,7 @@ function openStop(i) {
   if (stop.kind === 'simple') {
     S.sp = { g: startSimple(stop.puzzle), view: { scene: {} }, predRight: false };
     S.screen = 'simple';
-    S.rix = t(stop.puzzle.kind === 'lever' ? 'simple.pickLever' : 'simple.pickRamp');
+    S.rix = t(stop.puzzle.kind === 'lever' ? 'simple.pickLever' : stop.puzzle.kind === 'ramp' ? 'simple.pickRamp' : 'simple.pickCrate');
     S.rixMood = '';
     return;
   }
@@ -1062,7 +1118,7 @@ const actions = {
   spPick(el) {
     const sp = S.sp;
     sp.view = { scene: {} };
-    spChoose(sp.g, +el.dataset.c);
+    spChoose(sp.g, Number.isNaN(+el.dataset.c) ? el.dataset.c : +el.dataset.c);
     sfx.place();
     S.rixMood = '';
     S.rix = simpleHelp(sp.g) >= MAX_HELP ? simpleHelpText(sp.g) : '';

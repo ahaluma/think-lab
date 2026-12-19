@@ -69,3 +69,27 @@ describe('help ladder', () => {
     expect(simpleHelp(g)).toBe(1);
   });
 });
+
+describe('new machines', () => {
+  const [, , wheel, pulley, same, diff] = STRAND;
+  it('wheel: 20 cm too heavy, 30 cm works, 50 cm hits the wall', () => {
+    expect(tryIt(wheel, 20).why).toBe('heavy');
+    expect(tryIt(wheel, 30).force).toBe(10);
+    expect(tryIt(wheel, 50).why).toBe('nofit');
+  });
+  it('pulley: 1 strand too heavy, 2 works, 4 needs too much rope', () => {
+    expect(tryIt(pulley, 1).why).toBe('heavy');
+    expect(tryIt(pulley, 2).force).toBe(20);
+    expect(tryIt(pulley, 4).why).toBe('short');
+  });
+  it('equal gears: only an odd count turns the mill your way', () => {
+    expect(tryIt(same, 2).why).toBe('wrongway');
+    expect(tryIt(same, 3).ok).toBe(true);
+    expect(tryIt(same, 4).why).toBe('wrongway');
+  });
+  it('different gears: only small drives big lifts the sack', () => {
+    expect(tryIt(diff, 'up').force).toBe(12);
+    expect(tryIt(diff, 'same').why).toBe('heavy');
+    expect(tryIt(diff, 'down').force).toBe(108);
+  });
+});
