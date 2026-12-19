@@ -320,7 +320,7 @@ function simpleHTML() {
   const crate = p.kind === 'lever'
     ? ''
     : `<div class="crate">${p.choices.map((c) => {
-      const label = p.kind === 'ramp' ? t('simple.board', { n: c }) : t(`simple.labels.${p.kind}.${c}`);
+      const label = t(`simple.labels.${p.kind}.${c}`);
       const icon = p.kind === 'ramp' ? boardIcon(c) : MACHINES[p.kind].icon(p, c);
       return `<button class="part ${g.choice === c ? 'sel' : ''} ${mk.crossed.includes(c) ? 'crossed' : ''} ${mk.ghost === c ? 'ghost' : ''}" data-act="spPick" data-c="${c}" aria-label="${esc(label)}">${icon}<span class="plabel ${label.length > 8 ? 'long' : ''}">${esc(label)}</span></button>`;
     }).join('')}</div>`;
@@ -382,45 +382,42 @@ function simpleExplainHTML(p, choice) {
   let pic = '';
   let lines = [];
   if (p.kind === 'lever') {
-    // the spot the child chose, in metres: 25 cm per step
+    // the spot the child chose, counted in plank pieces (the plank has 10 equal pieces)
     const slot = choice ?? p.solution;
-    const m = (x) => fmtN(x);
-    const a = slot * 0.25;
-    const b = (p.fields - slot) * 0.25;
+    const a = slot;
+    const b = p.fields - slot;
     const k = b / a;
     const f = p.weight / k;
-    const worse = 4; // a spot that does not work, for the example: 1 m from the block
-    const wa = worse * 0.25;
-    const wb = (p.fields - worse) * 0.25;
+    const m = (x) => (Number.isInteger(x) ? String(x) : `etwa ${Math.round(x)}`);
     lines = [
-      t('simple.explain.leverArmsM', { a: m(a), b: m(b) }),
-      t('simple.explain.leverKM', { a: m(a), b: m(b), k: m(k) }),
+      t('simple.explain.leverPieces', { n: p.fields, aw: `${a} ${a === 1 ? 'Stück' : 'Stücke'}`, b }),
+      t('simple.explain.leverKP', { a, b, k: m(k) }),
       t('simple.explain.leverCalc', { w: p.weight, k: m(k), f: m(f), s: p.strength }),
-      t('simple.explain.leverExample', { w: p.weight, a: m(wa), b: m(wb), k: m(wb / wa), f: m(p.weight / (wb / wa)), s: p.strength }),
+      t('simple.explain.leverExampleP', { w: p.weight, s: p.strength }),
       t('simple.explain.leverWay', { k: m(k) }),
     ];
     const W = 260;
     const x0 = 14;
-    const scale = (W - 2 * x0) / (p.fields * 0.25);
+    const scale = (W - 2 * x0) / p.fields;
     const px = x0 + a * scale;
-    const end = x0 + p.fields * 0.25 * scale;
+    const end = x0 + p.fields * scale;
     pic = `<svg class="expic" viewBox="0 0 ${W} 96" aria-hidden="true">
       <rect x="${x0}" y="40" width="${end - x0}" height="8" rx="3" fill="#C98B4E" stroke="#1B2140" stroke-width="2"/>
       <path d="M${px} 48 l12 22 h-24z" fill="#A0683A" stroke="#1B2140" stroke-width="2"/>
       <rect x="${x0}" y="22" width="26" height="18" rx="2" fill="#9AA3B5" stroke="#1B2140" stroke-width="2"/>
       <path d="M${end - 4} 18 v16 m-6 -6 l6 6 l6 -6" stroke="#E5481F" stroke-width="3" fill="none" stroke-linecap="round"/>
       <path d="M${x0} 80 H${px}" stroke="#7FD3C4" stroke-width="5" stroke-linecap="round"/><path d="M${px} 80 H${end}" stroke="#F7A9C4" stroke-width="5" stroke-linecap="round"/>
-      <text x="${(x0 + px) / 2}" y="94" text-anchor="middle" font-size="10" font-weight="700">${m(a)} m</text>
-      <text x="${(px + end) / 2}" y="94" text-anchor="middle" font-size="10" font-weight="700">${m(b)} m</text>
+      <text x="${(x0 + px) / 2}" y="94" text-anchor="middle" font-size="10" font-weight="700">${a}</text>
+      <text x="${(px + end) / 2}" y="94" text-anchor="middle" font-size="10" font-weight="700">${b} Stücke</text>
       <text x="${x0 + 13}" y="14" text-anchor="middle" font-size="10" font-weight="700">${p.weight} kg</text>
-      <text x="${end - 4}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#E5481F">${m(f)} kg</text></svg>`;
+      <text x="${end - 4}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#E5481F">${Number.isInteger(f) ? f : `≈${Math.round(f)}`} kg</text>${Array.from({ length: p.fields - 1 }, (_, i) => `<path d="M${x0 + (i + 1) * scale} 40 v8" stroke="#1B2140" stroke-width="1" opacity=".5"/>`).join('')}</svg>`;
     return `<details class="explain" open><summary>${t('simple.explain.title')}</summary>${pic}${lines.map(L).join('')}
       <p class="rule">${t('simple.explain.leverRule')}</p><p class="ex">🎢 ${t('simple.explain.leverEx')}</p></details>`;
   }
   const l = p.solution;
   const h = p.height;
   const k = l / h;
-  lines = [t('simple.explain.rampK', { h, l, k }), t('simple.explain.rampF', { w: p.weight, k, f: Math.round(p.weight / k) }), t('simple.explain.rampWay', { k, l, h }), t('simple.explain.rampOthers', { w: p.weight })];
+  lines = [t('simple.explain.rampK', { h, l, k }), t('simple.explain.rampF', { w: p.weight, k, f: Math.round(p.weight / k), s: p.strength }), t('simple.explain.rampWay', { k, l, h }), t('simple.explain.rampOthers', { w: p.weight, short: p.choices[0], f: p.weight / p.choices[0], long: p.choices[2], space: p.space })];
   pic = `<svg class="expic" viewBox="0 0 220 96" aria-hidden="true">
     <path d="M14 80 H206" stroke="#1B2140" stroke-width="2"/><rect x="170" y="44" width="36" height="36" fill="#B07A46" stroke="#1B2140" stroke-width="2"/>
     <path d="M70 80 L170 44" stroke="#1B2140" stroke-width="7" stroke-linecap="round"/><path d="M70 80 L170 44" stroke="#D9A66B" stroke-width="3.5" stroke-linecap="round"/>
