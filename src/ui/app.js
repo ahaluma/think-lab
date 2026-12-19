@@ -321,8 +321,8 @@ function sheetHTML() {
         .map((o) => `<button class="pop ${s.picks[i] === o.id ? 'sel' : ''}" data-act="predictPick" data-i="${i}" data-o="${o.id}">${esc(o.label)}</button>`)
         .join('')}</div></div>`)
       .join('')}
-      <div class="sheetbtns"><button class="btn" data-act="runNow">${t('ui.predictSkip')}</button>
-      <button class="btn go" data-act="runNow" data-predicted="1" ${s.picks.every((x) => x !== undefined) ? '' : 'disabled'}>${t('ui.start')} ⟳</button></div>`;
+      ${s.picks.every((x) => x !== undefined) ? '' : `<p class="fine center">${t('ui.predictFirst')}</p>`}
+      <div class="sheetbtns"><button class="btn go" data-act="runNow" data-predicted="1" ${s.picks.every((x) => x !== undefined) ? '' : 'disabled'}>${t('ui.start')} ⟳</button></div>`;
   } else if (s.type === 'result') {
     const starList = s.stars
       ? `<div class="starbox">${starRow(s.stars, 'big popin')}<ul>${s.starWhy.map(([ok, txt]) => `<li class="${ok ? 'on' : ''}">${ok ? '★' : '☆'} ${esc(txt)}</li>`).join('')}</ul>
@@ -334,8 +334,8 @@ function sheetHTML() {
     body = `<h3>${t('bench.predict')}</h3><div class="pops col">${['heavy', 'slow', 'same', 'fast']
       .map((k) => `<button class="pop ${s.pick === k ? 'sel' : ''}" data-act="bnPick" data-k="${k}">${t(`bench.p${k[0].toUpperCase()}${k.slice(1)}`)}</button>`)
       .join('')}</div>
-      <div class="sheetbtns"><button class="btn" data-act="bnRun">${t('ui.predictSkip')}</button>
-      <button class="btn go" data-act="bnRun" data-predicted="1" ${s.pick ? '' : 'disabled'}>${t('bench.start')} ⟳</button></div>`;
+      ${s.pick ? '' : `<p class="fine center">${t('ui.predictFirst')}</p>`}
+      <div class="sheetbtns"><button class="btn go" data-act="bnRun" data-predicted="1" ${s.pick ? '' : 'disabled'}>${t('bench.start')} ⟳</button></div>`;
   } else if (s.type === 'law') {
     const [a, b] = t(`law.${s.law}`);
     body = `<h3>${t('law.title')}</h3><p>${t('law.prompt')}</p>
@@ -844,8 +844,9 @@ const actions = {
   bnPick(el) {
     S.sheet.pick = el.dataset.k;
   },
-  bnRun(el) {
-    benchRun(!!el.dataset.predicted);
+  bnRun() {
+    if (!S.sheet?.pick) return; // a prediction comes first
+    benchRun(true);
     return 'async';
   },
   openWorld() {
@@ -942,8 +943,9 @@ const actions = {
   predictPick(el) {
     S.sheet.picks[+el.dataset.i] = el.dataset.o;
   },
-  runNow(el) {
-    startRun(!!el.dataset.predicted);
+  runNow() {
+    if (!S.sheet?.picks?.every((x) => x !== undefined)) return; // a prediction comes first
+    startRun(true);
     return 'async';
   },
   closeSheet() {
