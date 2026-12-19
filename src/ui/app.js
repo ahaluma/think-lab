@@ -9,6 +9,8 @@ import { startBench, inventory as benchInv, put, takeOff, belt as addBenchBelt, 
 import { helpLevel, askHelp, helpMarks, nextStep, MAX_HELP } from '../game/help.js';
 import { explain } from '../game/explain.js';
 import { benchSVG, LIFT, PER_TURN, U } from './benchsvg.js';
+import { simpleSVG, boardIcon, leverGeom, rampGeom, RP } from './simplesvg.js';
+import { startSimple, choose as spChoose, attempt as spAttempt, outcomeKey as spKey, simpleHelp, askSimpleHelp, simpleMarks, simpleStars } from '../game/simplegame.js';
 import { pathToDrum, GEAR_R, PULLEY_R } from '../sim/bench.js';
 import { startPuzzle, inventory, place, remove, addBelt, removeBeltsAt, flipCrank, undo, run } from '../game/board.js';
 import { LAWS, newEntry, review } from '../game/notebook.js';
@@ -56,7 +58,7 @@ setMuted(!!S.save.settings.muted);
 
 // ---------------------------------------------------------------- small helpers
 const island = () => ISLANDS[S.isl];
-const stopTitle = (st) => t(st.kind === 'gear' ? `puzzles.${st.id}.title` : st.kind === 'bench' ? `bench.${st.id}.title` : `riddles.${st.id}.title`);
+const stopTitle = (st) => t(st.kind === 'gear' ? `puzzles.${st.id}.title` : st.kind === 'bench' ? `bench.${st.id}.title` : st.kind === 'simple' ? `simple.${st.id}.title` : `riddles.${st.id}.title`);
 const solved = (id) => S.save.solved.includes(id);
 const unlocked = (i) => stopOpen(island(), i, S.save.solved);
 const islandStars = (isl) => isl.stops.reduce((a, st) => a + (S.save.stars[st.id] || 0), 0);
@@ -102,7 +104,7 @@ function rateText(r) {
 
 // ---------------------------------------------------------------- screens
 function render() {
-  const html = { home: homeHTML, map: mapHTML, puzzle: puzzleHTML, lab: puzzleHTML, notebook: notebookHTML, riddle: riddleHTML, world: worldHTML, bench: benchHTML }[S.screen]();
+  const html = { home: homeHTML, map: mapHTML, puzzle: puzzleHTML, lab: puzzleHTML, notebook: notebookHTML, riddle: riddleHTML, world: worldHTML, bench: benchHTML, simple: simpleHTML }[S.screen]();
   app.innerHTML = html + (S.sheet ? sheetHTML() : '');
 }
 
@@ -300,6 +302,211 @@ function benchHTML() {
   </div>`;
 }
 
+// ---------------------------------------------------------------- lever and ramp
+const fmtN = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+function simpleHTML() {
+  const sp = S.sp;
+  const g = sp.g;
+  const p = g.puzzle;
+  const v = sp.view;
+  const crate = p.kind === 'ramp'
+    ? `<div class="crate">${p.choices.map((c) => `<button class="part ${g.choice === c ? 'sel' : ''} ${simpleMarks(g).crossed.includes(c) ? 'crossed' : ''}" data-act="spPick" data-c="${c}" aria-label="${t('simple.boardName', { n: c })}">${boardIcon(c)}<span class="plabel">${t('simple.board', { n: c })}</span></button>`).join('')}</div>`
+    : '';
+  const chips = `<div class="chips"><span class="chip arm">💪 ${t('bench.arm', { n: p.strength })}</span><span class="chip wt">${t(`simple.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span>
+    ${v.force ? `<span class="chip ${v.ok ? 'ok' : 'bad'}">✋ ${t('bench.force', { n: Math.round(v.force) })}</span>` : ''}</div>`;
+  const lv = simpleHelp(g);
+  return `<div class="screen bench simplescreen">
+    <header class="top"><button class="ib" data-act="openMap" aria-label="${t('ui.back')}">←</button>
+      <div class="mid"><b>${esc(t(`simple.${p.id}.title`))}</b><small>${t(`islands.${island().id}`)} · ${S.stopI + 1} / ${island().stops.length}</small></div>
+      ${soundBtn()}</header>
+    <div class="goal"><span class="goaltag">📜 ${t('ui.task')}</span><p>${esc(t(`simple.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
+    ${chips}
+    <div class="rixline">${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}</div>
+    <div class="benchwrap">${simpleSVG(p, g, { ...simpleMarks(g), ...v.scene })}</div>
+    <div class="dock">${crate}
+      <div class="controls"><span class="ib ghost"></span>
+        <button class="ib hintbtn" data-act="spHint" aria-label="${t('ui.hint')}">?${lv ? `<span class="cnt">${lv}</span>` : ''}</button>
+        <button class="btn go" data-act="spStart">${t('simple.start')} ▶</button></div></div>
+  </div>`;
+}
+
+function simpleHelpText(g) {
+  const lv = simpleHelp(g);
+  if (lv <= 0) return t('bench.help.h0');
+  if (lv >= MAX_HELP) return g.choice === g.puzzle.solution ? t('simple.stepDone') : t('simple.step');
+  return t(`simple.${g.puzzle.id}.h${lv}`);
+}
+
+function simpleExplainHTML(p) {
+  const L = (x) => `<p>${esc(x)}</p>`;
+  let pic = '';
+  let lines = [];
+  if (p.kind === 'lever') {
+    const a = p.solution;
+    const b = p.fields - a;
+    const k = b / a;
+    lines = [t('simple.explain.leverArms', { a, b }), t('simple.explain.leverK', { a, b, k }), t('simple.explain.leverF', { s: p.strength, k, w: p.strength * k }), t('simple.explain.leverWay', { k })];
+    const f = 44;
+    const x0 = 14;
+    const px = x0 + a * f;
+    const end = x0 + p.fields * f;
+    pic = `<svg class="expic" viewBox="0 0 ${end + 14} 96" aria-hidden="true">
+      <rect x="${x0}" y="40" width="${end - x0}" height="8" rx="3" fill="#C98B4E" stroke="#1B2140" stroke-width="2"/>
+      <path d="M${px} 48 l12 22 h-24z" fill="#7C8597" stroke="#1B2140" stroke-width="2"/>
+      <circle cx="${x0 + 12}" cy="28" r="12" fill="#9AA3B5" stroke="#1B2140" stroke-width="2"/>
+      <path d="M${end - 4} 18 v16 m-6 -6 l6 6 l6 -6" stroke="#E5481F" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M${x0} 80 H${px}" stroke="#7FD3C4" stroke-width="5" stroke-linecap="round"/><path d="M${px} 80 H${end}" stroke="#F7A9C4" stroke-width="5" stroke-linecap="round"/>
+      <text x="${(x0 + px) / 2}" y="94" text-anchor="middle" font-size="10" font-weight="700">${a} Feld</text>
+      <text x="${(px + end) / 2}" y="94" text-anchor="middle" font-size="10" font-weight="700">${b} Felder</text>
+      <text x="${x0 + 12}" y="10" text-anchor="middle" font-size="10" font-weight="700">${p.weight} kg</text>
+      <text x="${end - 4}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#E5481F">${p.strength} kg</text></svg>`;
+    return `<details class="explain" open><summary>${t('simple.explain.title')}</summary>${pic}${lines.map(L).join('')}
+      <p class="rule">${t('simple.explain.leverRule')}</p><p class="ex">🎢 ${t('simple.explain.leverEx')}</p></details>`;
+  }
+  const l = p.solution;
+  const h = p.height;
+  const k = l / h;
+  lines = [t('simple.explain.rampK', { h, l, k }), t('simple.explain.rampF', { w: p.weight, k, f: Math.round(p.weight / k) }), t('simple.explain.rampWay', { k, l, h }), t('simple.explain.rampOthers', { w: p.weight })];
+  pic = `<svg class="expic" viewBox="0 0 220 96" aria-hidden="true">
+    <path d="M14 80 H206" stroke="#1B2140" stroke-width="2"/><rect x="170" y="44" width="36" height="36" fill="#B07A46" stroke="#1B2140" stroke-width="2"/>
+    <path d="M70 80 L170 44" stroke="#1B2140" stroke-width="7" stroke-linecap="round"/><path d="M70 80 L170 44" stroke="#D9A66B" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M136 80 L170 44" stroke="#E5481F" stroke-width="2.5" stroke-dasharray="4 4"/>
+    <text x="112" y="52" font-size="10" font-weight="700" transform="rotate(-20 112 52)">${l} m</text>
+    <text x="150" y="94" font-size="10" font-weight="700" fill="#E5481F">2 m: zu steil</text>
+    <text x="210" y="66" font-size="10" font-weight="700" text-anchor="end">${h} m</text></svg>`;
+  return `<details class="explain" open><summary>${t('simple.explain.title')}</summary>${pic}${lines.map(L).join('')}
+    <p class="rule">${t('simple.explain.rampRule')}</p><p class="ex">♿ ${t('simple.explain.rampEx')}</p></details>`;
+}
+
+function simpleRun(pick) {
+  const sp = S.sp;
+  const g = sp.g;
+  const p = g.puzzle;
+  const lvBefore = simpleHelp(g);
+  S.sheet = null;
+  const out = spAttempt(g);
+  sp.predRight = !!pick && pick === spKey(out);
+  sp.view = { scene: {} };
+  S.rix = '';
+  render();
+  const svg = app.querySelector('svg.simple');
+  const after = () => simpleAfter(out, pick, lvBefore);
+  if (!svg) return after();
+  const T0 = performance.now();
+  cancelAnimationFrame(anim);
+  if (p.kind === 'lever') {
+    const geo = leverGeom(p, g.choice);
+    const plank = svg.querySelector('.sp-plank');
+    const rock = svg.querySelector('.sp-plank .sp-load');
+    const T = out.ok ? 1500 : 900;
+    if (out.ok) sfx.lift();
+    else sfx.boing();
+    const step = (now) => {
+      const q = Math.min(1, (now - T0) / T);
+      let a;
+      if (out.ok) a = geo.a0 + (geo.a1 - geo.a0) * (q < 0.6 ? q / 0.6 : 1);
+      else a = geo.a0 - Math.sin(q * Math.PI * 3) * 2.5 * (1 - q);
+      plank.setAttribute('transform', `rotate(${a.toFixed(2)} ${geo.px} ${geo.py})`);
+      if (out.ok && q > 0.6) {
+        const r = (q - 0.6) / 0.4;
+        rock.setAttribute('transform', `translate(${(-110 * r).toFixed(1)} ${(30 * r * r).toFixed(1)})`);
+        rock.style.opacity = String(1 - r);
+      }
+      if (q < 1) anim = requestAnimationFrame(step);
+      else after();
+    };
+    anim = requestAnimationFrame(step);
+    return;
+  }
+  // ramp
+  const geo = rampGeom(p, g.choice);
+  const load = svg.querySelector('.sp-load');
+  if (!geo || !geo.fits) {
+    svg.classList.add('wobble');
+    sfx.oops();
+    setTimeout(after, 800);
+    return;
+  }
+  const br = 0.3 * RP.s;
+  const dx = geo.x1 - geo.x0;
+  const dy = geo.y1 - geo.y0;
+  const len = Math.hypot(dx, dy);
+  const nx = dy / len;
+  const ny = -dx / len;
+  const at = (u) => ({ x: geo.x0 + dx * u + nx * (br + 4), y: geo.y0 + dy * u + ny * (br + 4) });
+  const startX = 150;
+  const startY = RP.ground - br;
+  const u0 = Math.max(0, Math.min(0.3, (startX - geo.x0) / dx));
+  const top = 1;
+  const T = out.ok ? 2600 : 1800;
+  if (out.ok) sfx.lift();
+  const place = (x, y) => load.setAttribute('transform', `translate(${(x - startX).toFixed(1)} ${(y - startY).toFixed(1)})`);
+  const step = (now) => {
+    const q = Math.min(1, (now - T0) / T);
+    if (q < 0.15) {
+      const a = at(u0);
+      const r = q / 0.15;
+      place(startX + (a.x - startX) * r, startY + (a.y - startY) * r);
+    } else if (out.ok) {
+      const r = Math.min(1, (q - 0.15) / 0.65);
+      const e = r < 0.5 ? 2 * r * r : 1 - Math.pow(-2 * r + 2, 2) / 2;
+      const a = at(u0 + (top - u0) * e);
+      if (q > 0.8) {
+        const r2 = (q - 0.8) / 0.2;
+        place(a.x + 34 * r2, a.y + 4 * r2);
+      } else place(a.x, a.y);
+    } else {
+      const r = (q - 0.15) / 0.85;
+      const up = Math.sin(r * Math.PI) * 0.4;
+      const a = at(u0 + up);
+      place(a.x, a.y);
+      if (Math.abs(r - 0.5) < 0.02) sfx.boing();
+    }
+    if (q < 1) anim = requestAnimationFrame(step);
+    else after();
+  };
+  anim = requestAnimationFrame(step);
+}
+
+function simpleAfter(out, pick, lvBefore) {
+  const sp = S.sp;
+  const g = sp.g;
+  const p = g.puzzle;
+  sp.view = { force: out.force, ok: out.ok, scene: {} };
+  const predText = pick ? (sp.predRight ? t('rix.predictRight') : t('rix.predictWrong')) : '';
+  if (out.ok) {
+    if (p.kind === 'lever') sp.view.scene = { angle: leverGeom(p, g.choice).a1 };
+    else {
+      const geo = rampGeom(p, g.choice);
+      sp.view.scene = { barrel: { x: geo.x1 + 34, y: geo.y1 - 0.3 * RP.s - 4 } };
+    }
+    const id = p.id;
+    if (!solved(id)) S.save.solved.push(id);
+    const lv = simpleHelp(g);
+    const n = simpleStars(g, sp.predRight);
+    S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
+    save(S.save);
+    S.sheet = {
+      type: 'result', ok: true, text: t(`simple.${id}.ok`, { force: Math.round(out.force) }), extra: predText, explain: simpleExplainHTML(p), stars: n,
+      starWhy: lv > 0 ? [[true, t('stars.s1')], [sp.predRight && lv < MAX_HELP, t('stars.s2')], [false, t('bench.help.shownStar')]] : [[true, t('stars.s1')], [sp.predRight, t('stars.s2')], [g.runs <= 1, t('stars.s3')]],
+    };
+    render();
+    if (p.kind === 'lever') app.querySelector('.sp-plank .sp-load')?.setAttribute('style', 'opacity:0');
+    sfx.win();
+    for (let i = 0; i < n; i++) setTimeout(() => sfx.star(i), 500 + i * 250);
+    confetti();
+    return;
+  }
+  const newHelp = simpleHelp(g) > lvBefore;
+  if (simpleHelp(g)) {
+    S.rix = simpleHelpText(g);
+    S.rixMood = '';
+  }
+  const vars = { force: Math.round(out.force), strength: p.strength, run: fmtN(out.run || 0), space: fmtN(p.space || 0) };
+  S.sheet = { type: 'result', ok: false, mood: 'sad', text: t(`simple.why.${out.why}`, vars), extra: `${predText} ${newHelp ? t('bench.help.more') : rand(t('cheer'))}`.trim() };
+  render();
+}
+
 function riddleHTML() {
   const st = island().stops[S.stopI];
   return `<div class="screen riddle">
@@ -330,6 +537,12 @@ function sheetHTML() {
       : '';
     body = `${rixHTML(s.text, s.ok ? 'happy' : s.mood || 'sad')}${starList}${s.extra ? `<p class="extra">${esc(s.extra)}</p>` : ''}${s.explain || ''}
       <div class="sheetbtns"><button class="btn ${s.ok ? 'go' : ''}" data-act="${s.ok ? 'afterSolve' : 'closeSheet'}">${s.ok ? t('ui.next') : t('ui.retry')}</button></div>`;
+  } else if (s.type === 'spredict') {
+    body = `<h3>${t('simple.predict')}</h3><div class="pops col">${s.options
+      .map((k) => `<button class="pop ${s.pick === k ? 'sel' : ''}" data-act="spPred" data-k="${k}">${t(`simple.p.${k === 'moves' ? (S.sp.g.puzzle.kind === 'lever' ? 'movesLever' : 'movesRamp') : k}`)}</button>`)
+      .join('')}</div>
+      ${s.pick ? '' : `<p class="fine center">${t('ui.predictFirst')}</p>`}
+      <div class="sheetbtns"><button class="btn go" data-act="spRun" ${s.pick ? '' : 'disabled'}>${t('simple.start')} ▶</button></div>`;
   } else if (s.type === 'bpredict') {
     body = `<h3>${t('bench.predict')}</h3><div class="pops col">${['heavy', 'slow', 'same', 'fast']
       .map((k) => `<button class="pop ${s.pick === k ? 'sel' : ''}" data-act="bnPick" data-k="${k}">${t(`bench.p${k[0].toUpperCase()}${k.slice(1)}`)}</button>`)
@@ -705,6 +918,13 @@ function openStop(i) {
     S.rix = '';
     return;
   }
+  if (stop.kind === 'simple') {
+    S.sp = { g: startSimple(stop.puzzle), view: { scene: {} }, predRight: false };
+    S.screen = 'simple';
+    S.rix = t(stop.puzzle.kind === 'lever' ? 'simple.pickLever' : 'simple.pickRamp');
+    S.rixMood = '';
+    return;
+  }
   if (stop.kind === 'bench') {
     S.bn = { g: startBench(stop.puzzle), tool: null, beltFrom: null, view: {}, hintUsed: false, predRight: false };
     S.screen = 'bench';
@@ -783,6 +1003,38 @@ const actions = {
   },
   replay() {
     openStop(S.stopI);
+  },
+  spPick(el) {
+    const sp = S.sp;
+    sp.view = { scene: {} };
+    spChoose(sp.g, +el.dataset.c);
+    sfx.place();
+    S.rixMood = '';
+    S.rix = simpleHelp(sp.g) >= MAX_HELP ? simpleHelpText(sp.g) : '';
+  },
+  spHint() {
+    askSimpleHelp(S.sp.g);
+    sfx.tap();
+    S.rix = simpleHelpText(S.sp.g);
+    S.rixMood = '';
+  },
+  spStart() {
+    const g = S.sp.g;
+    if (g.choice == null) {
+      S.rix = t('simple.needChoice');
+      S.rixMood = '';
+      return;
+    }
+    S.sheet = { type: 'spredict', options: g.puzzle.predict, pick: null };
+  },
+  spPred(el) {
+    S.sheet.pick = el.dataset.k;
+  },
+  spRun() {
+    const pick = S.sheet?.pick;
+    if (!pick) return;
+    simpleRun(pick);
+    return 'async';
   },
   bnTool(el) {
     const k = el.dataset.part;
@@ -867,6 +1119,7 @@ const actions = {
   speak() {
     if (S.screen === 'riddle') return speak(t(`riddles.${S.rd.stop.id}.goal`));
     if (S.screen === 'bench') return speak(t(`bench.${S.bn.g.puzzle.id}.goal`));
+    if (S.screen === 'simple') return speak(t(`simple.${S.sp.g.puzzle.id}.goal`));
     speak(S.screen === 'lab' ? t('rix.labHello') : t(`puzzles.${S.g.puzzle.id}.goal`));
   },
   tool(el) {
@@ -952,7 +1205,7 @@ const actions = {
     S.sheet = null;
   },
   afterSolve() {
-    if (S.screen === 'riddle' || S.screen === 'bench') return nextAfterSolve();
+    if (S.screen === 'riddle' || S.screen === 'bench' || S.screen === 'simple') return nextAfterSolve();
     const p = S.g.puzzle;
     if (p.law && !S.save.notebook.some((e) => e.law === p.law)) {
       S.sheet = { type: 'law', law: p.law, picks: LAWS[p.law].blanks.map(() => undefined) };
