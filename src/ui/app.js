@@ -228,7 +228,7 @@ function puzzleHTML() {
   </div>`;
 }
 
-const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo'];
+const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen'];
 function masteryHTML() {
   const rows = MASTER_LINES.map((m) => {
     const n = masteryLevel(S.save, m);
@@ -354,7 +354,7 @@ function simpleHTML() {
   const crate = p.kind === 'lever' && !p.cards && !p.calc
     ? ''
     : `<div class="crate ${p.cards ? 'piccards' : ''} ${p.calc ? 'numpad' : ''}">${p.choices.map((c) => {
-      const label = p.calc ? t(`simple.${c === 1 && ['lever', 'pulley'].includes(p.kind) ? 'unitOne' : 'unit'}.${p.kind}`, { n: c }) : t(`simple.labels.${p.kind}.${c}`);
+      const label = p.calc || (p.line === 'flaschenzug' && !p.cards) ? t(`simple.${c === 1 && ['lever', 'pulley'].includes(p.kind) ? 'unitOne' : 'unit'}.${p.kind}`, { n: c }) : t(`simple.labels.${p.kind}.${c}`);
       const icon = p.calc ? `<b class="bignum">${c}</b>` : p.kind === 'choose' ? optionIcon(p.options[c]) : p.kind === 'lever' ? leverCardIcon(c, p.fields) : p.kind === 'ramp' && p.cards ? rampCardIcon(c, p) : p.kind === 'ramp' ? boardIcon(c) : MACHINES[p.kind].icon(p, c);
       return `<button class="part ${g.choice === c ? 'sel' : ''} ${mk.crossed.includes(c) ? 'crossed' : ''} ${mk.ghost === c ? 'ghost' : ''}" data-act="spPick" data-c="${c}" aria-label="${esc(label)}">${icon}<span class="plabel ${label.length > 8 ? 'long' : ''}">${esc(label)}</span></button>`;
     }).join('')}</div>`;
@@ -411,6 +411,19 @@ function machineExplainHTML(p) {
     const k = p.solution / p.axle;
     lines = [e('wheelK', { l: p.solution, a: p.axle, k }), e('wheelF', { w: p.weight, k, f: p.weight / k }), e('wheelWay')];
     [rule, ex, icon] = [e('wheelRule'), e('wheelEx'), '🚪'];
+  } else if (p.kind === 'belt') {
+    const [a, b] = p.pairs[p.solution];
+    const k = b / a;
+    lines = [e('beltK', { a, b, k }), e('beltF', { k, s: p.strength, f: p.strength * k, w: p.weight }), e('beltWay', { k }), e('beltX')];
+    [rule, ex, icon] = [e('beltRule'), e('beltEx'), '🚲'];
+  } else if (p.kind === 'pulley' && p.line === 'flaschenzug') {
+    const n = p.solution;
+    const lo = Math.max(...p.choices.filter((c) => c < n), 0);
+    const hi = Math.min(...p.choices.filter((c) => c > n), Infinity);
+    lines = [e('pulleyK4', { n, w: p.weight, f: fmtN(p.weight / n) }), e('pulleyWay', { n, h: p.height, r: p.height * n, have: p.rope })];
+    if (lo) lines.push(e('pulleyOthersLo', { lo, flo: fmtN(p.weight / lo) }));
+    if (hi < Infinity) lines.push(e('pulleyOthersHi', { hi, rhi: p.height * hi, have: p.rope }));
+    [rule, ex, icon] = [e('pulleyRule'), e('pulleyEx'), '🏗️'];
   } else if (p.kind === 'pulley') {
     const n = p.solution;
     lines = [e(n === 4 ? 'pulleyK4' : 'pulleyK', { n, w: p.weight, f: p.weight / n }), e('pulleyWay', { n, h: p.height, r: p.height * n, have: p.rope }), n === 4 ? e('pulleyOthers4', { w: p.weight, f2: p.weight / 2 }) : e('pulleyOthers', { w: p.weight, f4: p.weight / 4, r4: p.height * 4, have: p.rope })];
@@ -679,8 +692,8 @@ function simpleAfter(out, pick, lvBefore) {
   const g0 = sp.g;
   const { p, g } = shown(g0);
   const P0 = g0.puzzle; // the task itself (ids, texts); p is the machine on screen
-  const noGauge = (out.why === 'nofit' && p.kind === 'ramp') || p.kind === 'gearsame';
-  sp.view = { force: out.force, ok: out.ok, scene: { need: noGauge ? null : out.force, ...(out.why === 'wrongway' ? { ...MACHINES.gearsame.end(p, g.choice), wrong: true } : {}), ...(out.why === 'short' ? { ...MACHINES.pulley.end(p, g.choice), lift: (p.rope / g.choice / p.height) * MACHINES.pulley.end(p, g.choice).lift, used: p.rope, short: true } : {}) } };
+  const noGauge = (out.why === 'nofit' && p.kind === 'ramp') || p.kind === 'gearsame' || out.why === 'wrongway';
+  sp.view = { force: out.force, ok: out.ok, scene: { need: noGauge ? null : out.force, ...(out.why === 'wrongway' ? (p.kind === 'belt' ? { rots: [0, 0], lift: 0, wrong: true } : { ...MACHINES.gearsame.end(p, g.choice), wrong: true }) : {}), ...(out.why === 'short' ? { ...MACHINES.pulley.end(p, g.choice), lift: (p.rope / g.choice / p.height) * MACHINES.pulley.end(p, g.choice).lift, used: p.rope, short: true } : {}) } };
   const predText = pick ? (sp.predRight ? t('rix.predictRight') : t('rix.predictWrong')) : '';
   if (out.ok) {
     if (isMachine(p.kind)) sp.view.scene = { need: p.kind === 'gearsame' ? null : out.force, ...MACHINES[p.kind].end(p, g.choice) };

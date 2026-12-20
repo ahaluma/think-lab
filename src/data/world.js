@@ -2,7 +2,7 @@
 // machine on the one before it runs. Stops are gear puzzles (src/data/bucht.js) or secret
 // machines from the Think Lab (src/riddle): test, find the rule, predict, apply.
 import { WERKBANK } from './werkbank.js';
-import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_PICK, GEAR_CALC } from './strand.js';
+import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_PICK, GEAR_CALC, QUARRY_ORDER } from './strand.js';
 
 const BENCH = Object.fromEntries(WERKBANK.map((p) => [p.id, p]));
 const simple = (p) => ({ id: p.id, kind: 'simple', puzzle: p, steps: [p] });
@@ -36,8 +36,13 @@ export const ISLANDS = [
   },
   // Agreed order (decision doc, 19.12.2026): each island brings two simple machines and ends with a
   // station that joins both.
-  { id: 'huegel', soon: true, stops: [] }, // lever, pulley block
-  { id: 'steinbruch', soon: true, stops: [] }, // inclined plane, wedge
+  {
+    // Pulley block and belt: the next step on the rope line and on the gear line.
+    id: 'steinbruch',
+    theme: { sea: '#8FD3F4', sand: '#E6E1D6', land: '#B9BFCC' },
+    stops: QUARRY_ORDER.map(simple),
+  },
+  { id: 'huegel', soon: true, stops: [] }, // combinations: two levers, ramp with a pulley
 ];
 
 export const allSolved = (isl, solved) => isl.stops.length > 0 && isl.stops.every((s) => solved.includes(s.id));

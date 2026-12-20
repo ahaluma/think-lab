@@ -309,6 +309,48 @@ export const STRAND = [
   },
 ];
 
+// ---------------------------------------------------------------- the quarry: pulley block and belt
+// Pulley block (line: rope and pulley, the next step after the loose pulley) and belt drive (line:
+// wheel and gears, the next step after two gears). Stone blocks are heavy, so more rope strands.
+const BELT_PAIRS = { same: [10, 10, false], up: [10, 30, false], down: [30, 10, false], cross: [10, 30, true] };
+STRAND.push(
+  {
+    id: 'e7', stage: 1, line: 'flaschenzug', kind: 'pulley', place: 'quarry', load: 'stone', cards: true, concept: true,
+    weight: 80, strength: 25, height: 3, rope: 14, choices: [1, 2, 4], solution: 4,
+  },
+  {
+    id: 'e8', stage: 1, line: 'riemen', kind: 'belt', load: 'stone', cards: true, concept: true,
+    weight: 60, strength: 25, pairs: BELT_PAIRS, choices: ['up', 'down', 'cross'], solution: 'up',
+  },
+  {
+    id: 's7', stage: 2, line: 'flaschenzug', kind: 'pulley', place: 'quarry', load: 'stone', concept: true,
+    weight: 96, strength: 16, height: 2, rope: 14, choices: [2, 4, 6, 8], solution: 6, // 96 : 6 = 16 kg; 8 strands need 16 m of rope
+  },
+  {
+    id: 's8', stage: 2, line: 'riemen', kind: 'belt', load: 'stone', concept: true,
+    weight: 60, strength: 25, pairs: BELT_PAIRS, choices: ['same', 'down', 'up', 'cross'], solution: 'up',
+  },
+  {
+    id: 'c7', stage: 3, line: 'flaschenzug', kind: 'pulley', place: 'quarry', load: 'stone', calc: true,
+    weight: 96, strength: 24, height: 3, rope: 14, choices: [2, 4, 6], solution: 4, // 6 strands need 18 m
+  },
+  {
+    id: 'c8', stage: 3, line: 'riemen', kind: 'belt', load: 'stone', calc: true,
+    weight: 90, strength: 30,
+    pairs: { 20: [10, 20, false], 30: [10, 30, false], 40: [10, 40, false], 50: [10, 50, false] },
+    choices: [20, 30, 40, 50], solution: 30,
+  },
+  {
+    // Final task: a 100 kg block out of the pit. The belt doubles your strength, the pulley block quarters the load.
+    id: 'f4', stage: 'final', kind: 'choose', cards: true, concept: true, choices: ['riemen', 'flaschenzug'], solution: 'flaschenzug', show: 'flaschenzug',
+    options: {
+      riemen: { id: 'f4', kind: 'belt', load: 'stone', weight: 100, strength: 25, pairs: { up: [10, 20, false] }, choices: ['up'], pick: 'up', concept: true },
+      flaschenzug: { id: 'f4', kind: 'pulley', place: 'quarry', load: 'stone', weight: 100, strength: 25, height: 3, rope: 14, choices: [4], pick: 4, concept: true },
+    },
+    strength: 25,
+  },
+);
+
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -318,3 +360,4 @@ export const STRAND_ORDER = pick(['e1', 'e2', 's1', 's2', 'c1', 'c2', 'f1']); //
 export const BRUNNEN_ORDER = pick(['e3', 'e4', 's3', 's4', 'c3', 'c4', 'f2']); // wheel and pulley
 export const GEAR_PICK = pick(['s6', 'e6']); // gears: strength (small drives big), speed (big drives small)
 export const GEAR_CALC = pick(['c5', 'c6', 'f3']);
+export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); // pulley block and belt

@@ -83,6 +83,15 @@ export function tryIt(p, choice) {
       const force = p.weight; // equal gears: the force stays the same
       return lastTurnsSame(choice) ? ok(force) : bad('wrongway', force);
     }
+    case 'belt': {
+      // a belt carries the turning over a distance; open it keeps the direction, crossed it turns the drum the other way
+      const [ra, rb, crossed] = p.pairs[choice];
+      const force = (p.weight * ra) / rb;
+      if (crossed) return bad('wrongway', force);
+      if (!strong(force)) return bad('heavy', force);
+      if (p.calc && rb > p.pairs[p.solution][1]) return bad('slow', force);
+      return ok(force);
+    }
     case 'geardiff': {
       const pair = p.pairs[choice];
       const force = gearPairForce(p, pair);

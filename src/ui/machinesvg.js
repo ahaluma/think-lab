@@ -129,9 +129,11 @@ export const wheelEnd = () => ({ bucketY: WL.wellTop - 34, crank: -90 });
 const PL = { s: 55, gy: 252, beamY: 52, cx: 176 };
 function pulleyGeom(n) {
   // x positions of the rope strands between the top and the load
-  const w = n === 1 ? 0 : n === 2 ? 14 : 30;
-  const xs = n === 1 ? [PL.cx] : n === 2 ? [PL.cx - 7, PL.cx + 7] : [PL.cx - 15, PL.cx - 5, PL.cx + 5, PL.cx + 15];
-  return { w, xs };
+  if (n === 1) return { w: 0, xs: [PL.cx] };
+  if (n === 2) return { w: 14, xs: [PL.cx - 7, PL.cx + 7] };
+  const gap = 10;
+  const xs = Array.from({ length: n }, (_, i) => PL.cx + (i - (n - 1) / 2) * gap);
+  return { w: (n - 1) * gap, xs };
 }
 function wheelDisc(x, y, r) {
   return `<circle cx="${x}" cy="${y}" r="${r}" fill="#D9A66B" stroke="${INK}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="2.5" fill="${INK}"/>`;
@@ -151,24 +153,34 @@ function pulleyScene(p, g, o) {
     const top = beamY + 12;
     const low = sackTop - 12;
     const strands = xs.map((x) => `<path d="M${x} ${top} V${low}" stroke="#6E4422" stroke-width="2.5"/>`).join('');
-    const topBlock = n === 1 ? wheelDisc(cx, top, 9) : n === 2 ? wheelDisc(cx - 7 + 7, top, 9) : `<rect x="${cx - 20}" y="${top - 8}" width="40" height="16" rx="6" fill="#D9A66B" stroke="${INK}" stroke-width="2.5"/>`;
-    const lowBlock = n === 1 ? '' : n === 2 ? wheelDisc(cx, low, 9) : `<rect x="${cx - 20}" y="${low - 8}" width="40" height="16" rx="6" fill="#D9A66B" stroke="${INK}" stroke-width="2.5"/>`;
+    const bw = Math.max(40, (n - 1) * 10 + 14);
+    const topBlock = n === 1 ? wheelDisc(cx, top, 9) : n === 2 ? wheelDisc(cx, top, 9) : `<rect x="${cx - bw / 2}" y="${top - 8}" width="${bw}" height="16" rx="6" fill="#D9A66B" stroke="${INK}" stroke-width="2.5"/>`;
+    const lowBlock = n === 1 ? '' : n === 2 ? wheelDisc(cx, low, 9) : `<rect x="${cx - bw / 2}" y="${low - 8}" width="${bw}" height="16" rx="6" fill="#D9A66B" stroke="${INK}" stroke-width="2.5"/>`;
     const pull = `<path class="mp-pull" d="M${xs[0]} ${top} L${hand.x.toFixed(1)} ${hand.y.toFixed(1)}" stroke="#6E4422" stroke-width="2.5"/>`;
     rig = `<path d="M${cx} ${beamY} V${top - 8}" stroke="${INK}" stroke-width="2"/>${strands}${pull}${topBlock}${lowBlock}<path d="M${cx} ${low + (n === 1 ? 0 : 8)} V${sackTop}" stroke="#6E4422" stroke-width="2.5"/>`;
   }
   const ropeLeft = Math.max(0, p.rope - (o.used ?? 0));
   const coil = `<g class="mp-coil"><ellipse cx="40" cy="${gy - 6}" rx="${8 + ropeLeft * 2}" ry="${3 + ropeLeft * 0.7}" fill="none" stroke="#6E4422" stroke-width="3"/></g>`;
   const ropeTxt = p.concept ? (o.short ? `<text class="sp-dim mp-ropetxt bad" x="14" y="${gy + 22}">Das Seil ist zu Ende!</text>` : '') : `<text class="sp-dim mp-ropetxt ${o.short ? 'bad' : ''}" x="14" y="${gy + 22}">Seil: ${String(Math.round((o.used ?? 0) * 10) / 10).replace('.', ',')} m von ${p.rope} m gezogen</text>`;
-  return `<svg class="simple pulley" viewBox="0 0 ${W} ${H}" role="img" aria-label="Baumhaus"><defs>${arrowDefs()}</defs>${ground(gy, '#CDEBFA', '#9BD17A')}
+  const quarry = p.place === 'quarry';
+  const back = quarry
+    ? `${ground(gy, '#D7E3EE', '#C9C3B6')}<path d="M236 ${floorY} H${W + 400} V${gy} H236z" fill="#A3A9B6" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M260 ${floorY + 20} l18 10 M300 ${floorY + 40} l-14 12 M340 ${floorY + 18} l10 16" stroke="${INK}" stroke-width="1.5" opacity=".4"/>
+    <rect x="300" y="${beamY - 6}" width="14" height="${floorY - beamY + 6}" fill="#8A5A2B" stroke="${INK}" stroke-width="2.5"/>`
+    : `${ground(gy, '#CDEBFA', '#9BD17A')}
     <rect x="300" y="-200" width="26" height="${gy + 200}" fill="#8A5A2B" stroke="${INK}" stroke-width="2.5"/>
     <circle cx="330" cy="-10" r="90" fill="#6FBF5A" stroke="${INK}" stroke-width="2.5"/>
     <rect x="236" y="${floorY}" width="200" height="12" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>
-    <path d="M250 ${floorY} v-44 h120" stroke="#8A5A2B" stroke-width="5" fill="none"/>
+    <path d="M250 ${floorY} v-44 h120" stroke="#8A5A2B" stroke-width="5" fill="none"/>`;
+  const loadShape = p.load === 'stone'
+    ? `<rect x="${cx - 22}" y="${gy - sackH}" width="44" height="${sackH}" rx="3" fill="#9AA3B5" stroke="${INK}" stroke-width="2.5"/><path d="M${cx - 14} ${gy - sackH + 8} h16" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>`
+    : `<path d="M${cx - 16} ${gy} q-4 -${sackH * 0.7} 6 -${sackH} h20 q10 ${sackH * 0.3} 6 ${sackH}z" fill="#E8D3A3" stroke="${INK}" stroke-width="2.5"/>`;
+  return `<svg class="simple pulley" viewBox="0 0 ${W} ${H}" role="img" aria-label="${quarry ? 'Steinbruch' : 'Baumhaus'}"><defs>${arrowDefs()}</defs>${back}
     <rect x="${cx - 40}" y="${beamY - 6}" width="${330 - cx + 40}" height="12" rx="3" fill="#8A5A2B" stroke="${INK}" stroke-width="2.5"/>
-    <path d="M226 ${gy} V${floorY + 12}" stroke="${INK}" stroke-width="1.5" marker-start="url(#mh-1B2140)" marker-end="url(#mh-1B2140)"/>${p.concept ? '' : `<text x="218" y="${(gy + floorY) / 2}" text-anchor="end" class="sp-dim">3 m</text>`}
+    <path d="M226 ${gy} V${floorY + 12}" stroke="${INK}" stroke-width="1.5" marker-start="url(#mh-1B2140)" marker-end="url(#mh-1B2140)"/>${p.concept ? '' : `<text x="218" y="${(gy + floorY) / 2}" text-anchor="end" class="sp-dim">${p.height} m</text>`}
     ${o.ghost != null ? `<rect class="sp-ghostbox" x="${cx - 26}" y="${beamY + 2}" width="52" height="${gy - beamY - 6}" rx="10"/>` : ''}
     ${rig}
-    <g class="mp-sack" transform="translate(0 ${-lift})"><path d="M${cx - 16} ${gy} q-4 -${sackH * 0.7} 6 -${sackH} h20 q10 ${sackH * 0.3} 6 ${sackH}z" fill="#E8D3A3" stroke="${INK}" stroke-width="2.5"/>${p.concept ? '' : `<text x="${cx}" y="${gy - 8}" text-anchor="middle" font-size="10" font-weight="800">${p.weight} kg</text>`}</g>
+    <g class="mp-sack" transform="translate(0 ${-lift})">${loadShape}${p.concept ? '' : `<text x="${cx}" y="${gy - 8}" text-anchor="middle" font-size="10" font-weight="800">${p.weight} kg</text>`}</g>
     ${coil}<g class="mw-kid ${o.strain ? 'strain' : ''}">${k.body}<path class="mp-arm" d="${armPath(k.shoulder, hand)}" stroke="${INK}" stroke-width="${k.sw}" stroke-linecap="round" fill="none"/></g>
     ${ropeTxt}${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
 }
@@ -259,6 +271,62 @@ function geardiffAnim(svg, p, choice, out, redraw) {
   } };
 }
 
+// ------------------------------------------------------------------ belt: the stone crane in the quarry
+// Two pulleys far apart: the crank pulley on the left, the drum pulley on the right. The belt carries the turning.
+const BT = { y: 112, x0: 78, x1: 262, k: 1.6 }; // px per cm of pulley radius
+function beltPath(xa, ra, xb, rb, y, crossed) {
+  if (crossed) return `M${xa} ${y - ra} L${xb} ${y + rb} M${xa} ${y + ra} L${xb} ${y - rb}`;
+  return `M${xa} ${y - ra} L${xb} ${y - rb} M${xa} ${y + ra} L${xb} ${y + rb}`;
+}
+function pulleyWheel(r, color, rot) {
+  const spokes = [0, 60, 120].map((d) => `<path d="M${(-r * Math.cos(rad(d + rot))).toFixed(1)} ${(-r * Math.sin(rad(d + rot))).toFixed(1)} L${(r * Math.cos(rad(d + rot))).toFixed(1)} ${(r * Math.sin(rad(d + rot))).toFixed(1)}" stroke="${INK}" stroke-width="1.5" opacity=".5"/>`).join('');
+  return `<circle r="${r}" fill="${color}" stroke="${INK}" stroke-width="2.5"/><circle r="${Math.max(3, r - 6)}" fill="none" stroke="${INK}" stroke-width="1.2" opacity=".5"/>${spokes}<circle r="3" fill="${INK}"/>`;
+}
+function beltScene(p, g, o) {
+  const pair = g.choice != null ? p.pairs[g.choice] : null;
+  const { y, x0, x1, k } = BT;
+  const rots = o.rots || [0, 0];
+  const lift = o.lift || 0;
+  const gy = 250;
+  let rig = `<text x="${W / 2}" y="${y}" text-anchor="middle" class="sp-dim">${p.calc ? 'Rechne und tippe die Zahl an.' : p.cards || p.pick ? 'Tippe auf ein Bild.' : 'Wähle zwei Scheiben aus der Kiste.'}</text>`;
+  if (pair) {
+    const [a, b, crossed] = pair;
+    const ra = a * k;
+    const rb = b * k;
+    const ropeX = x1 + 12;
+    const blockTop = gy - 34 - lift;
+    rig = `<path d="${beltPath(x0, ra, x1, rb, y, crossed)}" stroke="#3A2A1E" stroke-width="4" fill="none"/>
+      <path d="M${ropeX} ${y} V${blockTop}" stroke="#6E4422" stroke-width="2.5"/>
+      <g transform="translate(${x0} ${y})">${pulleyWheel(ra, '#7FD3C4', rots[0])}<g transform="rotate(${rots[0].toFixed(1)})"><path d="M0 0 L0 ${-ra - 26}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="${-ra - 26}" r="6" fill="#C98B4E" stroke="${INK}" stroke-width="2"/></g></g>
+      <g transform="translate(${x1} ${y})">${pulleyWheel(rb, '#F7A9C4', rots[1])}<circle r="12" fill="#C98B4E" stroke="${INK}" stroke-width="2"/></g>
+      ${p.calc ? `<text x="${x0}" y="${y + ra + 18}" text-anchor="middle" class="sp-dim">${a} cm</text><text x="${x1}" y="${y + rb + 18}" text-anchor="middle" class="sp-dim">${b} cm</text>` : ''}
+      ${crossed ? `<text x="${(x0 + x1) / 2}" y="${y - 6}" text-anchor="middle" class="sp-dim">gekreuzt</text>` : ''}
+      <g transform="translate(${ropeX} ${blockTop})"><rect x="-22" y="0" width="44" height="34" rx="3" fill="#9AA3B5" stroke="${INK}" stroke-width="2.5"/>${p.concept ? '' : `<text y="22" text-anchor="middle" font-size="10" font-weight="800">${p.weight} kg</text>`}</g>
+      ${o.wrong ? `<text x="${ropeX + 40}" y="${blockTop + 10}" font-size="26" font-weight="900" fill="#FF5A36">✗</text>` : ''}`;
+  }
+  return `<svg class="simple belt" viewBox="0 0 ${W} ${H}" role="img" aria-label="Riemen im Steinbruch"><defs>${arrowDefs()}</defs>
+    ${ground(gy, '#D7E3EE', '#C9C3B6')}<rect x="${x0 - 8}" y="${y}" width="16" height="${gy - y}" fill="#8A5A2B" stroke="${INK}" stroke-width="2"/><rect x="${x1 - 8}" y="${y}" width="16" height="${gy - y - 40}" fill="#8A5A2B" stroke="${INK}" stroke-width="2"/>
+    ${rig}<text x="${x0 - 50}" y="${gy + 22}" class="sp-dim">Du drehst die Kurbel rechts herum ↻</text>${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
+}
+function beltAnim(svg, p, choice, out, redraw) {
+  const [a, b, crossed] = p.pairs[choice];
+  if (out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ rots: [Math.sin(q * 60) * 3, 0], lift: 0 }) };
+  const dir = crossed ? -1 : 1;
+  return { T: 3000, frame: (q) => {
+    const e = ease(c01((q - 0.1) / 0.85));
+    const ta = 360 * 3 * e;
+    // crossed: the drum turns the other way and lets the rope out; the block cannot go below the ground
+    const lift = crossed ? 0 : 80 * e;
+    redraw({ rots: [ta, (dir * ta * a) / b], lift, wrong: crossed && q > 0.8 });
+  } };
+}
+const beltIcon = (p, c) => {
+  const [a, b, crossed] = p.pairs[c];
+  const ra = Math.max(4, a * 0.55);
+  const rb = Math.max(4, b * 0.55);
+  return `<svg viewBox="0 0 64 40" width="60" height="40" aria-hidden="true"><path d="${beltPath(12, ra, 48, rb, 20, crossed)}" stroke="#3A2A1E" stroke-width="2.5" fill="none"/><circle cx="12" cy="20" r="${ra}" fill="#7FD3C4" stroke="${INK}" stroke-width="2"/><circle cx="48" cy="20" r="${rb}" fill="#F7A9C4" stroke="${INK}" stroke-width="2"/></svg>`;
+};
+
 // ------------------------------------------------------------------ registry
 const gearIcon = (t, r) => `<path d="${gearPath(r, t)}" fill="#FFE08A" stroke="${INK}" stroke-width="2"/>`;
 export const MACHINES = {
@@ -272,7 +340,7 @@ export const MACHINES = {
     scene: pulleyScene,
     animate: pulleyAnim,
     end: (p, c) => pulleyEnd(p, c),
-    icon: (p, c) => `<svg viewBox="0 0 56 40" width="56" height="40" aria-hidden="true">${c === 1 ? `<circle cx="28" cy="12" r="8" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><path d="M20 12 V36 M36 12 V30" stroke="#6E4422" stroke-width="2"/>` : c === 2 ? `<circle cx="28" cy="8" r="6" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><circle cx="28" cy="30" r="6" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><path d="M22 8 V30 M34 8 V30" stroke="#6E4422" stroke-width="2"/>` : `<rect x="14" y="2" width="28" height="10" rx="4" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><rect x="14" y="26" width="28" height="10" rx="4" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><path d="M18 12 V26 M24 12 V26 M32 12 V26 M38 12 V26" stroke="#6E4422" stroke-width="2"/>`}</svg>`,
+    icon: (p, c) => `<svg viewBox="0 0 56 40" width="56" height="40" aria-hidden="true">${c === 1 ? `<circle cx="28" cy="12" r="8" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><path d="M20 12 V36 M36 12 V30" stroke="#6E4422" stroke-width="2"/>` : c === 2 ? `<circle cx="28" cy="8" r="6" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><circle cx="28" cy="30" r="6" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><path d="M22 8 V30 M34 8 V30" stroke="#6E4422" stroke-width="2"/>` : `<rect x="${28 - (c * 6 + 4) / 2}" y="2" width="${c * 6 + 4}" height="10" rx="4" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><rect x="${28 - (c * 6 + 4) / 2}" y="26" width="${c * 6 + 4}" height="10" rx="4" fill="#D9A66B" stroke="${INK}" stroke-width="2"/><path d="${Array.from({ length: c }, (_, i) => `M${28 - ((c - 1) * 6) / 2 + i * 6} 12 V26`).join(' ')}" stroke="#6E4422" stroke-width="2"/>`}</svg>`,
   },
   gearsame: {
     scene: gearsameScene,
@@ -290,4 +358,5 @@ export const MACHINES = {
     },
   },
 };
+MACHINES.belt = { scene: beltScene, animate: beltAnim, end: () => ({ lift: 80, rots: [0, 0] }), icon: beltIcon };
 export const isMachine = (kind) => kind in MACHINES;
