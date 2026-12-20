@@ -19,6 +19,7 @@ import { key, PARTS, GEARS, pathTo } from '../sim/machine.js';
 import { fracText, sign, eq, frac } from '../sim/fraction.js';
 import { boardSVG, partIcon } from './boardsvg.js';
 import { load, save } from './storage.js';
+import { recordMastery, masteryLevel, mastered, machineOf, practiceRound, practiceMachines, MASTER_DAYS } from '../game/practice.js';
 import { stageOutcome, starsFor } from '../game/stage.js';
 import { stageSVG, stageFrame, stageEnd } from './stagesvg.js';
 import { sfx, setMuted, isMuted } from './sound.js';
@@ -227,6 +228,15 @@ function puzzleHTML() {
   </div>`;
 }
 
+const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo'];
+function masteryHTML() {
+  const rows = MASTER_LINES.map((m) => {
+    const n = masteryLevel(S.save, m);
+    const dots = Array.from({ length: MASTER_DAYS }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+    return `<li class="${n >= MASTER_DAYS ? 'done' : ''}"><b>${n >= MASTER_DAYS ? '🏅 ' : ''}${t(`simple.machine.${m}`)}</b><span class="dots" aria-label="${n} / ${MASTER_DAYS}">${dots}</span></li>`;
+  }).join('');
+  return `<h3>${t('practice.master')}</h3><p class="fine">${t('practice.masterSub')}</p><ul class="mastery">${rows}</ul>`;
+}
 function notebookHTML() {
   const e = S.save.notebook;
   const rows = e.length
@@ -242,6 +252,7 @@ function notebookHTML() {
   return `<div class="screen notebook">
     <header class="top"><button class="ib" data-act="closeNotebook" aria-label="${t('ui.back')}">←</button>
       <div class="mid"><b>${t('app.notebook')}</b></div><span class="ib ghost"></span></header>
+    ${masteryHTML()}
     <ul class="pages">${rows}</ul>
     ${(S.save.rules || []).length ? `<h3>${t('riddle.ruled')}</h3><ul class="pages rules">${S.save.rules.map((r) => `<li class="ink"><b>${esc(r.title)}</b><p>${esc(r.text)}</p></li>`).join('')}</ul>` : ''}</div>`;
 }
@@ -266,7 +277,8 @@ function worldHTML() {
       <button class="ib" data-act="openNotebook" aria-label="${t('app.notebook')}">📓</button></header>
     <p class="fine center">${t('world.sub')}</p>
     ${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}
-    <ol class="isles">${cards}</ol></div>`;
+    <ol class="isles">${cards}</ol>
+    <button class="btn werkstatt ${practiceMachines(S.save.solved).length ? '' : 'off'}" data-act="openPractice"><span>${t('practice.button')}</span><small>${t('practice.sub')}</small></button></div>`;
 }
 
 const BENCH_PARTS = ['gs', 'gm', 'gl', 'ps', 'pl', 'belt'];
@@ -311,6 +323,20 @@ const tk = (base, key, kind, vars) => {
   const own = `${base}.${key}${Kind(kind)}`;
   return t(own, vars) !== own ? t(own, vars) : t(`${base}.${key}`, vars);
 };
+// texts of a station: its own, or built from the numbers of a practice variant
+function variantVars(p) {
+  if (p.kind === 'lever') {
+    const a = p.solution;
+    const b = p.fields - a;
+    return { w: p.weight, s: p.strength, f: p.fields, a, b, r: b / a, lead: t('practice.lever.leads')[p.story] };
+  }
+  return { w: p.weight, s: p.strength, h: p.height, L: p.solution, space: p.space, wh: p.weight * p.height, lead: t('practice.ramp.leads')[p.story] };
+}
+function ptx(p, key, vars = {}) {
+  if (!p.variant) return t(`simple.${p.id}.${key}`, vars);
+  if (key === 'title') return t(`practice.${p.kind}.titles`)[p.story];
+  return t(`practice.${p.kind}.${key}`, { ...variantVars(p), ...vars });
+}
 const fmtN = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
 function simpleHTML() {
   const sp = S.sp;
@@ -330,15 +356,15 @@ function simpleHTML() {
   const lv = simpleHelp(g);
   return `<div class="screen bench simplescreen">
     <header class="top"><button class="ib" data-act="openMap" aria-label="${t('ui.back')}">←</button>
-      <div class="mid"><b>${esc(t(`simple.${p.id}.title`))}</b><small>${t(`islands.${island().id}`)} · ${S.stopI + 1} / ${island().stops.length}</small></div>
+      <div class="mid"><b>${esc(ptx(p, 'title'))}</b><small>${sp.practice ? t('practice.progress', { i: S.pr.i + 1, m: S.pr.round.length }) : `${t(`islands.${island().id}`)} · ${S.stopI + 1} / ${island().stops.length}`}</small></div>
       ${soundBtn()}</header>
     ${p.stage ? `<div class="stagetag">${p.stage === 'final' ? t('simple.stage.final') : `${t(`simple.machine.${p.line || p.kind}`)} · ${t('simple.stageName', { n: p.stage })}: ${t(`simple.stage.s${p.stage}`)}`}</div>` : ''}
-    <div class="goal"><span class="goaltag">📜 ${t('ui.task')}</span><p>${esc(t(`simple.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
+    <div class="goal"><span class="goaltag">📜 ${t('ui.task')}</span><p>${esc(ptx(p, 'goal'))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
     ${chips}
     <div class="rixline">${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}</div>
     <div class="benchwrap">${sceneHTML(g, { ...(p.kind === 'choose' ? {} : mk), ...v.scene })}</div>
     <div class="dock">${crate}
-      <div class="controls"><span class="ib ghost"></span>
+      <div class="controls">${canSkip(sp) ? `<button class="btn ghostbtn skip" data-act="spSkip">${t('practice.skip')}</button>` : '<span class="ib ghost"></span>'}
         <button class="ib hintbtn" data-act="spHint" aria-label="${t('ui.hint')}">?${lv ? `<span class="cnt">${lv}</span>` : ''}</button>
         <button class="btn go" data-act="spStart">${t('simple.start')} ▶</button></div></div>
   </div>`;
@@ -359,7 +385,7 @@ function simpleHelpText(g) {
   const lv = simpleHelp(g);
   if (lv <= 0) return t('bench.help.h0');
   if (lv >= MAX_HELP) return g.choice === g.puzzle.solution ? t('simple.stepDone') : t('simple.step');
-  return t(`simple.${g.puzzle.id}.h${lv}`);
+  return ptx(g.puzzle, `h${lv}`);
 }
 
 function chooseExplainHTML(p) {
@@ -417,7 +443,7 @@ function simpleExplainHTML(p, choice) {
       t('simple.explain.leverPieces', { n: p.fields, aw: `${a} ${a === 1 ? 'Stück' : 'Stücke'}`, b }),
       t('simple.explain.leverKP', { a, b, k: m(k) }),
       t('simple.explain.leverCalc', { w: p.weight, k: m(k), f: m(f), s: p.strength }),
-      t('simple.explain.leverExampleP', { w: p.weight, s: p.strength }),
+      t('simple.explain.leverExampleP', { w: p.weight, s: p.strength, h: p.fields / 2 }),
       t('simple.explain.leverWay', { k: m(k) }),
     ];
     const W = 260;
@@ -613,6 +639,34 @@ function simpleRun(pick) {
   });
 }
 
+// a solve without help counts towards mastery (once a day); say so on the result sheet
+function masteryNote(p, noHelp) {
+  const m = machineOf(p);
+  if (!m) return '';
+  const before = masteryLevel(S.save, m);
+  const newly = recordMastery(S.save, p, noHelp);
+  const name = t(`simple.machine.${m}`);
+  if (newly) return t('practice.masterNew', { name });
+  const n = masteryLevel(S.save, m);
+  return n > before ? t('practice.masterDot', { name, n }) : '';
+}
+// a picture step may be skipped once its machine is mastered
+const canSkip = (sp) => !sp.practice && sp.g.puzzle.stage === 1 && mastered(S.save, machineOf(sp.g.puzzle));
+
+function openPracticeTask() {
+  const p = S.pr.round[S.pr.i];
+  S.sp = { g: startSimple(p), view: { scene: {} }, predRight: false, step: 0, steps: 1, practice: true };
+  S.screen = 'simple';
+  S.sheet = null;
+  S.rix = S.pr.i === 0 ? t('practice.start') : t('simple.pickNumber');
+  S.rixMood = '';
+}
+function leavePractice() {
+  S.pr = null;
+  S.screen = 'world';
+  S.sheet = null;
+}
+
 function simpleAfter(out, pick, lvBefore) {
   const sp = S.sp;
   const g0 = sp.g;
@@ -630,13 +684,17 @@ function simpleAfter(out, pick, lvBefore) {
       sp.view.scene = { need: out.force, barrel: { ...tr.barrelAt(end), spin: 0 }, kid: tr.kidAt(end) };
     }
     const id = P0.id;
-    if (!solved(id)) S.save.solved.push(id);
     const lv = simpleHelp(g0);
     const n = simpleStars(g0);
-    S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
+    if (sp.practice) S.pr.noHelp += lv === 0 ? 1 : 0;
+    else {
+      if (!solved(id)) S.save.solved.push(id);
+      S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
+    }
+    const master = masteryNote(P0, lv === 0);
     save(S.save);
     S.sheet = {
-      type: 'result', ok: true, text: t(`simple.${id}.ok`, { force: Math.round(out.force) }), extra: sp.step < sp.steps - 1 ? t(`simple.stepNext.${stepKind(island().stops[S.stopI].steps[sp.step + 1])}`) : predText, explain: sp.step < sp.steps - 1 ? '' : P0.kind === 'choose' ? chooseExplainHTML(P0) : simpleExplainHTML(p, g.choice), stars: n,
+      type: 'result', ok: true, text: ptx(P0, 'ok', { force: Math.round(out.force) }), extra: [sp.step < sp.steps - 1 ? t(`simple.stepNext.${stepKind(island().stops[S.stopI].steps[sp.step + 1])}`) : predText, master].filter(Boolean).join(' '), explain: sp.step < sp.steps - 1 ? '' : P0.kind === 'choose' ? chooseExplainHTML(P0) : simpleExplainHTML(p, g.choice), stars: n,
       starWhy: [[true, t('stars.s1')], [lv === 0, lv >= MAX_HELP ? t('bench.help.shownStar') : t('stars.s2help')], [g0.runs <= 1, t('stars.s3')]],
     };
     render();
@@ -651,7 +709,7 @@ function simpleAfter(out, pick, lvBefore) {
     S.rixMood = '';
   }
   const vars = { force: Math.round(out.force), strength: p.strength, run: fmtN(out.run || 0), space: fmtN(p.space || 0), len: g.choice, room: p.room, rope: fmtN(out.rope || 0), have: p.rope };
-  S.sheet = { type: 'result', ok: false, mood: 'sad', text: P0.concept || P0.calc ? t(`simple.${P0.id}.why.${out.why}`) : tk('simple.why', out.why, p.kind, vars), extra: `${predText} ${newHelp ? t('bench.help.more') : rand(t('cheer'))}`.trim() };
+  S.sheet = { type: 'result', ok: false, mood: 'sad', text: P0.concept || P0.calc ? ptx(P0, `why.${out.why}`, vars) : tk('simple.why', out.why, p.kind, vars), extra: `${predText} ${newHelp ? t('bench.help.more') : rand(t('cheer'))}`.trim() };
   render();
 }
 
@@ -944,9 +1002,10 @@ function benchAfter(res, out, turns, lift, pick, lvBefore = 0) {
     const shown = lv > 0;
     const n = Math.min([3, 2, 2, 1][lv], 1 + (lv === 0 ? 1 : 0) + (bn.g.runs <= 1 ? 1 : 0));
     S.save.stars[id] = Math.max(S.save.stars[id] || 0, n);
+    const master = masteryNote(p, lv === 0);
     save(S.save);
     const text = p.needRate ? t('bench.okFast', { r: fracText(res.drum) }) : t('bench.ok', { force: Math.round(out.force), weight: p.weight, turns });
-    S.sheet = { type: 'result', ok: true, text, extra: predText, explain: explainHTML(p), stars: n, starWhy: [[true, t('stars.s1')], [!shown, lv >= MAX_HELP ? t('bench.help.shownStar') : t('stars.s2help')], [bn.g.runs <= 1, t('stars.s3')]] };
+    S.sheet = { type: 'result', ok: true, text, extra: [predText, master].filter(Boolean).join(' '), explain: explainHTML(p), stars: n, starWhy: [[true, t('stars.s1')], [!shown, lv >= MAX_HELP ? t('bench.help.shownStar') : t('stars.s2help')], [bn.g.runs <= 1, t('stars.s3')]] };
     render();
     sfx.win();
     for (let i = 0; i < n; i++) setTimeout(() => sfx.star(i), 500 + i * 250);
@@ -1123,6 +1182,11 @@ const actions = {
     S.rix = '';
   },
   openMap() {
+    if (S.screen === 'simple' && S.sp?.practice) {
+      leavePractice();
+      S.rix = '';
+      return;
+    }
     S.screen = 'map';
     S.sheet = null;
     S.rix = '';
@@ -1169,6 +1233,7 @@ const actions = {
     if (!isMuted()) sfx.tap();
   },
   replay() {
+    if (S.screen === 'simple' && S.sp.practice) return openPracticeTask();
     if (S.screen === 'simple') return openStep(island().stops[S.stopI], S.sp.step);
     openStop(S.stopI);
   },
@@ -1185,6 +1250,23 @@ const actions = {
     sfx.tap();
     S.rix = simpleHelpText(S.sp.g);
     S.rixMood = '';
+  },
+  openPractice() {
+    if (!practiceMachines(S.save.solved).length) {
+      S.rix = t('practice.locked');
+      S.rixMood = '';
+      return;
+    }
+    S.pr = { round: practiceRound(S.save, rng.next), i: 0, noHelp: 0 };
+    openPracticeTask();
+  },
+  spSkip() {
+    const p = S.sp.g.puzzle;
+    if (!canSkip(S.sp)) return;
+    if (!solved(p.id)) S.save.solved.push(p.id);
+    S.save.stars[p.id] = Math.max(S.save.stars[p.id] || 0, 1);
+    save(S.save);
+    nextAfterSolve();
   },
   spStart() {
     const g = S.sp.g;
@@ -1291,7 +1373,7 @@ const actions = {
   speak() {
     if (S.screen === 'riddle') return speak(t(`riddles.${S.rd.stop.id}.goal`));
     if (S.screen === 'bench') return speak(t(`bench.${S.bn.g.puzzle.id}.goal`));
-    if (S.screen === 'simple') return speak(t(`simple.${S.sp.g.puzzle.id}.goal`));
+    if (S.screen === 'simple') return speak(ptx(S.sp.g.puzzle, 'goal'));
     speak(S.screen === 'lab' ? t('rix.labHello') : t(`puzzles.${S.g.puzzle.id}.goal`));
   },
   tool(el) {
@@ -1377,6 +1459,16 @@ const actions = {
     S.sheet = null;
   },
   afterSolve() {
+    if (S.screen === 'simple' && S.sp.practice) {
+      S.pr.i++;
+      if (S.pr.i < S.pr.round.length) return openPracticeTask();
+      const { noHelp, round } = S.pr;
+      leavePractice();
+      S.rix = t('practice.done', { n: noHelp, m: round.length });
+      S.rixMood = 'happy';
+      setTimeout(confetti, 50);
+      return;
+    }
     if (S.screen === 'simple' && S.sp.step < S.sp.steps - 1) return openStep(island().stops[S.stopI], S.sp.step + 1);
     if (S.screen === 'riddle' || S.screen === 'bench' || S.screen === 'simple') return nextAfterSolve();
     const p = S.g.puzzle;
