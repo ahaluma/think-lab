@@ -43,9 +43,9 @@ function sky(ground) {
 
 // a stone block (60 kg of stone is about 45 × 30 × 20 cm), centred on 0,0 so it can tilt with the plank
 const BLOCK = { w: 0.45 * 120, h: 0.3 * 120 };
-function rockShape(label = true) {
+function rockShape(label = 60) {
   const { w, h } = BLOCK;
-  return `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="4" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/><path d="M${-w / 2 + 6} ${-h / 2 + 7} h${w * 0.4}" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/><path d="M${w * 0.1} ${-h / 2} l-6 ${h * 0.45} M${-w * 0.25} ${h / 2} l5 ${-h * 0.35}" stroke="${INK}" stroke-width="1.5" opacity=".45"/>${label ? `<text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="${INK}">60 kg</text>` : ''}`;
+  return `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="4" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/><path d="M${-w / 2 + 6} ${-h / 2 + 7} h${w * 0.4}" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/><path d="M${w * 0.1} ${-h / 2} l-6 ${h * 0.45} M${-w * 0.25} ${h / 2} l5 ${-h * 0.35}" stroke="${INK}" stroke-width="1.5" opacity=".45"/>${label ? `<text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="${INK}">${label} kg</text>` : ''}`;
 }
 
 /** Force gauge: how hard the child must push, against what the child can. */
@@ -111,7 +111,7 @@ function leverSVG(p, g, o) {
   const plank = `<g class="sp-plank" transform="rotate(${ang.toFixed(2)} ${geo.px} ${geo.py})">
       <rect x="${x0}" y="${geo.py - thick / 2}" width="${geo.len}" height="${thick}" rx="3" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>${marks.join('')}</g>`;
   const rk = o.rock || pts.rock;
-  const load = p.load === 'barrel' ? `<g transform="translate(0 ${BLOCK.h / 2 - 22})">${barrelShape(22)}</g>` : rockShape(!p.concept);
+  const load = p.load === 'barrel' ? `<g transform="translate(0 ${BLOCK.h / 2 - 22})">${barrelShape(22)}</g>` : rockShape(!p.concept && p.weight);
   const rockG = `<g class="sp-rock" transform="translate(${rk.x.toFixed(1)} ${rk.y.toFixed(1)}) rotate(${ang.toFixed(2)})">${load}</g>`;
   const stoneAt = (x, cls = '') => `<path class="${cls}" d="M${x} ${ground - stone} L${x + stone * 0.6} ${ground} H${x - stone * 0.6}Z" fill="#A0683A" stroke="${INK}" stroke-width="2.5"/>`;
   const fulcrum = g.choice != null ? stoneAt(x0 + g.choice * field) : '';
@@ -164,7 +164,7 @@ function rampSVG(p, g, o) {
     <path d="M${jettyX} ${top + 18} H${SW + 400} M${jettyX} ${top + 40} H${SW + 400} M${jettyX} ${top + 62} H${SW + 400}" stroke="${INK}" stroke-width="1.5" opacity=".4"/>
     <path d="M${jettyX + 46} ${top} v-30 h24 l6 10 l-6 10 h-24" fill="#FF5A36" stroke="${INK}" stroke-width="2"/>`;
   const boulder = `<path d="M-400 ${ground} V${ground - 70} H0 Q20 ${ground - 96} ${boulderX - 6} ${ground - 72} Q${boulderX + 6} ${ground - 40} ${boulderX} ${ground}Z" fill="#9AA3B5" stroke="${INK}" stroke-width="3"/>`;
-  const dims = p.concept ? '' : `<path d="M${jettyX + 22} ${top + 2} v${ground - top - 4}" stroke="${INK}" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${jettyX + 28}" y="${(top + ground) / 2 + 4}" class="sp-dim">1 m</text>
+  const dims = p.concept ? '' : `<path d="M${jettyX + 22} ${top + 2} v${ground - top - 4}" stroke="${INK}" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${jettyX + 28}" y="${(top + ground) / 2 + 4}" class="sp-dim">${p.height} m</text>
     <path d="M${boulderX} ${ground + 18} H${jettyX}" stroke="${INK}" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${(boulderX + jettyX) / 2}" y="${ground + 34}" text-anchor="middle" class="sp-dim">${String(p.space).replace('.', ',')} m Sand</text>`;
   const board = geo
     ? `<g class="sp-board ${geo.fits ? '' : 'nofit'}"><path d="M${geo.x0} ${geo.y0} L${geo.x1} ${geo.y1}" stroke="${INK}" stroke-width="12" stroke-linecap="round"/><path d="M${geo.x0} ${geo.y0} L${geo.x1} ${geo.y1}" stroke="#D9A66B" stroke-width="7" stroke-linecap="round"/></g>`

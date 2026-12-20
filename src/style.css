@@ -433,3 +433,16 @@ svg.simple .sp-x { font-size: 16px; font-weight: 900; fill: var(--bad); }
 .crate.numpad .plabel { font-size: 10px; }
 svg.simple .sp-num { font-size: 13px; font-weight: 800; fill: var(--ink); }
 .stagetag { align-self: center; font-size: 13px; font-weight: 800; padding: 4px 12px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--sun); }
+
+/* Werkstatt and mastery */
+.btn.werkstatt { width: 100%; margin-top: 12px; min-height: 62px; flex-direction: column; gap: 0; background: var(--sun); }
+.btn.werkstatt span { font-size: 18px; }
+.btn.werkstatt small { font-weight: 600; font-size: 13px; }
+.btn.werkstatt.off { opacity: 0.5; background: var(--card); }
+.btn.skip { min-height: 46px; padding: 0 10px; font-size: 13px; }
+.mastery { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mastery li { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: var(--card); border: 2px solid var(--ink); border-radius: 12px; padding: 6px 8px; font-size: 14px; }
+.mastery li.done { background: #fff1c2; }
+.mastery .dots { display: flex; gap: 3px; }
+.mastery .dots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; }
+.mastery .dots i.on { background: var(--sun); }

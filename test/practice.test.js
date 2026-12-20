@@ -1,0 +1,56 @@
+import { describe, it, expect } from 'vitest';
+import { recordMastery, masteryLevel, mastered, leverVariant, rampVariant, practiceRound, practiceMachines } from '../src/game/practice.js';
+import { tryIt } from '../src/sim/simple.js';
+import { makeRng } from '../src/core/random.js';
+const mulberry32 = (s) => makeRng(s).next;
+
+describe('mastery', () => {
+  it('counts one solve without help per day, up to 3 days', () => {
+    const s = {};
+    const p = { kind: 'lever' };
+    expect(recordMastery(s, p, true, '2026-12-20')).toBe(false);
+    recordMastery(s, p, true, '2026-12-20');
+    expect(masteryLevel(s, 'lever')).toBe(1);
+    recordMastery(s, p, false, '2026-12-21');
+    expect(masteryLevel(s, 'lever')).toBe(1);
+    recordMastery(s, p, true, '2026-12-21');
+    expect(mastered(s, 'lever')).toBe(false);
+    expect(recordMastery(s, p, true, '2026-12-23')).toBe(true);
+    expect(mastered(s, 'lever')).toBe(true);
+  });
+  it('uses the gear line and skips final tasks', () => {
+    const s = {};
+    recordMastery(s, { kind: 'geardiff', line: 'kraft' }, true, 'd1');
+    recordMastery(s, { kind: 'choose' }, true, 'd1');
+    expect(s.mastery).toEqual({ kraft: ['d1'] });
+  });
+});
+
+describe('variants', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const rnd = mulberry32(seed);
+    for (const p of [leverVariant(rnd), rampVariant(rnd)]) {
+      it(`${p.kind} seed ${seed} has exactly one answer with whole numbers`, () => {
+        expect(Number.isInteger(p.weight)).toBe(true);
+        expect(p.weight).toBeLessThanOrEqual(100);
+        const good = p.choices.filter((c) => tryIt(p, c).ok);
+        expect(good).toEqual([p.solution]);
+        expect(tryIt(p, p.solution).force).toBeCloseTo(p.strength);
+      });
+    }
+  }
+});
+
+describe('practice round', () => {
+  it('only uses machines whose number step is solved', () => {
+    expect(practiceMachines(['c1'])).toEqual(['lever']);
+    const r = practiceRound({ solved: ['c1'] }, mulberry32(3));
+    expect(r.map((p) => p.kind)).toEqual(['lever', 'lever', 'lever']);
+    expect(practiceRound({ solved: [] }, mulberry32(3))).toEqual([]);
+  });
+  it('mixes machines and gives each task its own id', () => {
+    const r = practiceRound({ solved: ['c1', 'c2'] }, mulberry32(7));
+    expect(new Set(r.map((p) => p.id)).size).toBe(3);
+    expect(r[0].kind === r[1].kind && r[1].kind === r[2].kind).toBe(false);
+  });
+});
