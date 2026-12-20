@@ -521,6 +521,8 @@ export default {
       beltX: 'Ein Riemen trägt die Drehung über eine weite Strecke. Offen gespannt dreht die Trommel in dieselbe Richtung wie die Kurbel, gekreuzt dreht sie andersherum.',
       beltRule: 'Merke: Beim Riemen gilt wie bei Zahnrädern: klein treibt groß gibt mehr Kraft, aber es geht langsamer.',
       beltEx: 'Im Alltag: Die Fahrradkette arbeitet wie ein Riemen, und im Auto treibt ein Keilriemen die Lichtmaschine an.',
+      pulleyStacked: 'Hier hingen die Rollen untereinander statt nebeneinander. Das ändert nichts: Es zählen nur die Seilstücke, an denen die Last hängt.',
+      pulleySide: 'Die Rollen können nebeneinander oder untereinander hängen. Das ändert nichts: Es zählen nur die Seilstücke, an denen die Last hängt.',
       pulleyRule: 'Merke: Mehr Seilstücke: weniger Kraft, aber mehr Seil ziehen.',
       pulleyEx: 'Im Alltag: Baukräne, Segelboote und Fahnenmasten nutzen Rollen.',
       sameK: 'Zahnräder, die sich berühren, drehen in entgegengesetzte Richtungen: rechts, links, rechts.',

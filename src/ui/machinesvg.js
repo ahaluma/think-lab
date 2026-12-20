@@ -138,11 +138,48 @@ function pulleyGeom(n) {
 function wheelDisc(x, y, r) {
   return `<circle cx="${x}" cy="${y}" r="${r}" fill="#D9A66B" stroke="${INK}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="2.5" fill="${INK}"/>`;
 }
+// The same Faktorenflaschenzug, drawn the textbook way: the pulleys of each block hang one
+// under the other in a frame, smaller ones lower down, so every rope strand has its own line.
+// Physics is unchanged: the load still hangs on n strands.
+function stackedSizes(m) {
+  const rs = Array.from({ length: m }, (_, j) => 8 - j * 2 + (m > 3 ? 1 : 0)); // biggest first
+  const off = [0]; // centre of pulley j below the centre of pulley 0, wheels just apart
+  for (let j = 1; j < m; j++) off.push(off[j - 1] + rs[j - 1] + rs[j] + 2);
+  return { rs, off, h: off[m - 1] + rs[0] + rs[m - 1] + 6 }; // h: one block, frame included
+}
+function stackedRig(n, top, low, hand, sackTop) {
+  const { cx, beamY } = PL;
+  const m = n / 2; // pulleys per block
+  const { rs, off } = stackedSizes(m);
+  const topY = (j) => top + off[j]; // upper block: big one at the top, smaller ones below
+  const lowY = (j) => low - off[j]; // lower block: big one at the bottom, smaller ones above
+  const wheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#D9A66B" stroke="${INK}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="2" fill="${INK}"/>`;
+  let rope = '';
+  for (let j = 0; j < m; j++) {
+    const r = rs[j];
+    // left strand of pulley pair j: upper pulley j down to lower pulley j; right strand likewise
+    // the rope runs over the top of the upper pulley and under the lower one
+    rope += `<path d="M${cx - r} ${lowY(j)} V${topY(j)} A${r} ${r} 0 0 1 ${cx + r} ${topY(j)} V${lowY(j)} A${r} ${r} 0 0 1 ${cx - r} ${lowY(j)}" fill="none" stroke="#6E4422" stroke-width="2.5"/>`;
+  }
+  const frame = (y0, y1) => `<rect x="${cx - rs[0] - 4}" y="${y0}" width="${2 * rs[0] + 8}" height="${y1 - y0}" rx="6" fill="none" stroke="${INK}" stroke-width="2.5"/>`;
+  const frameT = frame(topY(0) - rs[0] - 3, topY(m - 1) + rs[m - 1] + 3);
+  const frameL = frame(lowY(m - 1) - rs[m - 1] - 3, lowY(0) + rs[0] + 3);
+  const wheels = rs.map((r, j) => wheel(cx, topY(j), r) + wheel(cx, lowY(j), r)).join('');
+  const lowBottom = lowY(0) + rs[0] + 3;
+  const pull = `<path class="mp-pull" d="M${cx - rs[0]} ${topY(0)} L${hand.x.toFixed(1)} ${hand.y.toFixed(1)}" stroke="#6E4422" stroke-width="2.5"/>`;
+  return `<path d="M${cx} ${beamY} V${topY(0) - rs[0] - 3}" stroke="${INK}" stroke-width="2"/>${frameT}${frameL}${wheels}${rope}${pull}<path d="M${cx} ${lowBottom} V${sackTop}" stroke="#6E4422" stroke-width="2.5"/>`;
+}
 function pulleyScene(p, g, o) {
   const { s, gy, beamY, cx } = PL;
   const floorY = gy - p.height * s;
   const n = g.choice;
-  const lift = o.lift ?? 0; // px the sack has gone up
+  let lift = o.lift ?? 0; // px the sack has gone up
+  if (p.layout === 'stacked' && n >= 4) {
+    // the two blocks of a real pulley block meet and stop: the load can't go higher than that
+    const blk = stackedSizes(n / 2).h;
+    const minSackTop = beamY + 12 - 8 + 2 * blk + 2 + 12;
+    lift = Math.min(lift, gy - 0.6 * s - minSackTop);
+  }
   const sackH = 0.6 * s;
   const sackTop = gy - sackH - lift;
   const k = kid(78, gy, s);
@@ -158,6 +195,7 @@ function pulleyScene(p, g, o) {
     const lowBlock = n === 1 ? '' : n === 2 ? wheelDisc(cx, low, 9) : `<rect x="${cx - bw / 2}" y="${low - 8}" width="${bw}" height="16" rx="6" fill="#D9A66B" stroke="${INK}" stroke-width="2.5"/>`;
     const pull = `<path class="mp-pull" d="M${xs[0]} ${top} L${hand.x.toFixed(1)} ${hand.y.toFixed(1)}" stroke="#6E4422" stroke-width="2.5"/>`;
     rig = `<path d="M${cx} ${beamY} V${top - 8}" stroke="${INK}" stroke-width="2"/>${strands}${pull}${topBlock}${lowBlock}<path d="M${cx} ${low + (n === 1 ? 0 : 8)} V${sackTop}" stroke="#6E4422" stroke-width="2.5"/>`;
+    if (p.layout === 'stacked' && n >= 4) rig = stackedRig(n, top, low, hand, sackTop);
   }
   const ropeLeft = Math.max(0, p.rope - (o.used ?? 0));
   const coil = `<g class="mp-coil"><ellipse cx="40" cy="${gy - 6}" rx="${8 + ropeLeft * 2}" ry="${3 + ropeLeft * 0.7}" fill="none" stroke="#6E4422" stroke-width="3"/></g>`;

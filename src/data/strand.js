@@ -323,8 +323,8 @@ STRAND.push(
     weight: 60, strength: 25, pairs: BELT_PAIRS, choices: ['up', 'down', 'cross'], solution: 'up',
   },
   {
-    id: 's7', stage: 2, line: 'flaschenzug', kind: 'pulley', place: 'quarry', load: 'stone', concept: true,
-    weight: 96, strength: 16, height: 2, rope: 14, choices: [2, 4, 6, 8], solution: 6, // 96 : 6 = 16 kg; 8 strands need 16 m of rope
+    id: 's7', stage: 2, line: 'flaschenzug', kind: 'pulley', place: 'quarry', load: 'stone', concept: true, layout: 'stacked',
+    weight: 96, strength: 16, height: 3, rope: 20, choices: [2, 4, 6, 8], solution: 6, // 96 : 6 = 16 kg, 18 m of rope; 8 strands need 24 m
   },
   {
     id: 's8', stage: 2, line: 'riemen', kind: 'belt', load: 'stone', concept: true,

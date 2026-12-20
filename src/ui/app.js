@@ -423,6 +423,7 @@ function machineExplainHTML(p) {
     lines = [e('pulleyK4', { n, w: p.weight, f: fmtN(p.weight / n) }), e('pulleyWay', { n, h: p.height, r: p.height * n, have: p.rope })];
     if (lo) lines.push(e('pulleyOthersLo', { lo, flo: fmtN(p.weight / lo) }));
     if (hi < Infinity) lines.push(e('pulleyOthersHi', { hi, rhi: p.height * hi, have: p.rope }));
+    lines.push(e(p.layout === 'stacked' ? 'pulleyStacked' : 'pulleySide'));
     [rule, ex, icon] = [e('pulleyRule'), e('pulleyEx'), '🏗️'];
   } else if (p.kind === 'pulley') {
     const n = p.solution;
