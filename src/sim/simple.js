@@ -29,6 +29,12 @@ export function rampForce(p, L) {
  */
 export const wheelForce = (p, L) => (p.weight * p.axle) / L;
 
+/**
+ * One-sided lever, the wheelbarrow: the wheel is the pivot, the load lies d pieces from it and the
+ * hands hold the handles `length` pieces from it. Lift = weight × d : length.
+ */
+export const barrowForce = (p, d) => (p.weight * d) / p.length;
+
 /** Pulleys: n rope strands carry the load. Pull = weight / n, rope needed = height × n. */
 export const pulleyForce = (p, n) => p.weight / n;
 export const pulleyRope = (p, n) => p.height * n;
@@ -78,6 +84,10 @@ export function tryIt(p, choice) {
       if (!strong(force)) return bad('heavy', force, { rope });
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
+    }
+    case 'barrow': {
+      const force = barrowForce(p, choice);
+      return strong(force) ? ok(force) : bad('heavy', force);
     }
     case 'gearsame': {
       const force = p.weight; // equal gears: the force stays the same

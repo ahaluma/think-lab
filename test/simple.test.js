@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { STRAND } from '../src/data/strand.js';
-import { tryIt, leverForce, rampForce, rampRun, solutions, outcomeKey } from '../src/sim/simple.js';
+import { tryIt, leverForce, rampForce, rampRun, barrowForce, solutions, outcomeKey } from '../src/sim/simple.js';
 import { startSimple, choose, attempt, simpleHelp, simpleMarks, simpleStars, askSimpleHelp } from '../src/game/simplegame.js';
 
 const byId = (id) => STRAND.find((p) => p.id === id);
@@ -196,5 +196,21 @@ describe('quarry: pulley block and belt', async () => {
     expect(run(P.c8, 40).why).toBe('slow');
     expect(run(P.c8, 20).why).toBe('heavy');
     expect(run(P.f4, 'riemen').why).toBe('heavy');
+  });
+});
+
+describe('wheelbarrow (one-sided lever)', () => {
+  const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
+  it('lifts at the handles weight × distance from the wheel : length', () => {
+    expect(barrowForce({ weight: 60, length: 6 }, 1)).toBe(10);
+    expect(barrowForce({ weight: 60, length: 6 }, 3)).toBe(30);
+  });
+  it('has exactly one working picture and one right number', () => {
+    expect(solutions(P.e9)).toEqual([1]);
+    expect(solutions(P.c9)).toEqual([2]);
+  });
+  it('works near the wheel and is too heavy from the middle on when building', () => {
+    expect(solutions(P.s9)).toEqual([1, 2]);
+    expect(tryIt(P.s9, 3).why).toBe('heavy');
   });
 });

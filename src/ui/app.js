@@ -12,6 +12,7 @@ import { benchSVG, LIFT, PER_TURN, U } from './benchsvg.js';
 import { simpleSVG, boardIcon, leverCardIcon, rampCardIcon, leverGeom, leverPoints, rampGeom, RP, BARREL_R, KID_GAP, LV, GAUGE, gaugeScale, armPath } from './simplesvg.js';
 import { MACHINES, isMachine } from './machinesvg.js';
 import { startSimple, choose as spChoose, attempt as spAttempt, outcomeKey as spKey, simpleHelp, askSimpleHelp, simpleMarks, simpleStars } from '../game/simplegame.js';
+import { tryIt } from '../sim/simple.js';
 import { pathToDrum, GEAR_R, PULLEY_R } from '../sim/bench.js';
 import { startPuzzle, inventory, place, remove, addBelt, removeBeltsAt, flipCrank, undo, run } from '../game/board.js';
 import { LAWS, newEntry, review } from '../game/notebook.js';
@@ -228,7 +229,7 @@ function puzzleHTML() {
   </div>`;
 }
 
-const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen'];
+const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow'];
 function masteryHTML() {
   const rows = MASTER_LINES.map((m) => {
     const n = masteryLevel(S.save, m);
@@ -407,14 +408,23 @@ function chooseExplainHTML(p) {
     <p class="rule">${esc(e('rule'))}</p><p class="ex">${e('icon')} ${esc(e('ex'))}</p>${goldenHTML('all')}<p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
 }
 
-function machineExplainHTML(p) {
+function machineExplainHTML(p, choice) {
   const e = (k, v) => t(`simple.explain.${k}`, v);
   let lines;
   let rule;
   let ex;
   let icon;
   const gold = p.kind === 'gearsame' || (p.kind === 'pulley' && p.solution === 1) ? 'dir' : p.speed ? 'speed' : 'force';
-  if (p.kind === 'wheel') {
+  if (p.kind === 'barrow') {
+    const d = choice != null && tryIt(p, choice).ok ? choice : p.solution;
+    const k = p.length / d;
+    const pieces = (n) => t(`simple.${n === 1 ? 'unitOne' : 'unit'}.barrow`, { n });
+    const d2 = p.choices.find((c) => !tryIt(p, c).ok);
+    lines = [e('barrowK'), e('barrowF', { d: pieces(d), dn: d, L: p.length, k: fmtN(k), w: p.weight, f: fmtN(p.weight / k) })];
+    if (d2 != null) lines.push(e('barrowOther', { d2, f2: fmtN((p.weight * d2) / p.length), s: p.strength }));
+    lines.push(e('barrowWay', { k: fmtN(k) }));
+    [rule, ex, icon] = [e('barrowRule'), e('barrowEx'), '🌰'];
+  } else if (p.kind === 'wheel') {
     const k = p.solution / p.axle;
     lines = [e('wheelK', { l: p.solution, a: p.axle, k }), e('wheelF', { w: p.weight, k, f: p.weight / k }), e('wheelWay')];
     [rule, ex, icon] = [e('wheelRule'), e('wheelEx'), '🚪'];
@@ -455,7 +465,7 @@ function machineExplainHTML(p) {
 }
 
 function simpleExplainHTML(p, choice) {
-  if (isMachine(p.kind)) return machineExplainHTML(p);
+  if (isMachine(p.kind)) return machineExplainHTML(p, choice);
   const L = (x) => `<p>${esc(x)}</p>`;
   let pic = '';
   let lines = [];
