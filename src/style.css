@@ -448,3 +448,4 @@ svg.simple .sp-num { font-size: 13px; font-weight: 800; fill: var(--ink); }
 .mastery .dots i.on { background: var(--sun); }
 .note { font-size: 12.5px; line-height: 1.35; opacity: 0.8; border-top: 1.5px dashed currentColor; padding-top: 6px; margin-top: 8px; }
 .explain .golden { background: #FFF4D6; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px; font-size: 15px; }
+svg.simple .sp-gauge-spare { fill: #B6EBCB; }
