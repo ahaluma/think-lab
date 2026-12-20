@@ -45,12 +45,21 @@ const bad = (why, force, extra = {}) => ({ ok: false, why, force, ...extra });
 /** What happens when the child tries `choice`: { ok, why, force, ... }. why: none | heavy | nofit | short | wrongway */
 export function tryIt(p, choice) {
   if (choice == null) return { ok: false, why: 'none', force: 0 };
+  if (p.kind === 'choose') {
+    // which machine helps? Each option is a machine set up well; it can still miss the goal
+    const q = p.options[choice];
+    const out = tryIt(q, q.pick);
+    return q.fail && out.ok ? { ...out, ok: false, why: q.fail } : out;
+  }
   const strong = (f) => f <= p.strength + 1e-9;
   switch (p.kind) {
     case 'lever': {
       const force = leverForce(p, choice);
       const ratio = (p.fields - choice) / choice;
-      return strong(force) ? ok(force, { ratio }) : bad('heavy', force, { ratio });
+      if (!strong(force)) return bad('heavy', force, { ratio });
+      // with numbers: the block should rise as high as it can, so the closest spot is not enough
+      if (p.calc && choice < p.solution) return bad('low', force, { ratio });
+      return ok(force, { ratio });
     }
     case 'ramp': {
       const run = rampRun(choice, p.height);

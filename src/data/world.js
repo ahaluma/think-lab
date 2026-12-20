@@ -2,10 +2,10 @@
 // machine on the one before it runs. Stops are gear puzzles (src/data/bucht.js) or secret
 // machines from the Think Lab (src/riddle): test, find the rule, predict, apply.
 import { WERKBANK } from './werkbank.js';
-import { STRAND } from './strand.js';
+import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_ORDER } from './strand.js';
 
 const BENCH = Object.fromEntries(WERKBANK.map((p) => [p.id, p]));
-const simple = (p) => ({ id: p.id, kind: 'simple', puzzle: p });
+const simple = (p) => ({ id: p.id, kind: 'simple', puzzle: p, steps: [p] });
 const bench = (id) => ({ id, kind: 'bench', puzzle: BENCH[id] });
 // A secret machine has a job: it makes a part a workbench needs (gives) or opens the way on (opens).
 const riddle = (id, rule, level, job = {}) => ({ id, kind: 'riddle', rule, level, ...job });
@@ -14,23 +14,28 @@ const STEP = [bench('w1'), riddle('m1', 'property', 1, { gives: 'gl', to: 'w2' }
 
 export const ISLANDS = [
   {
-    // The easiest island: the two simplest machines, the lever and the ramp. One choice per puzzle.
+    // The easiest island: lever and ramp, their stages mixed like a zipper, then a final task.
     id: 'strand',
     theme: { sea: '#8FD3F4', sand: '#F6DFA4', land: '#F2C98B' },
-    stops: STRAND.map(simple),
+    stops: STRAND_ORDER.map(simple),
+  },
+  {
+    // Wheel and axle, rope and pulley.
+    id: 'brunnen',
+    theme: { sea: '#8FD3F4', sand: '#F6DFA4', land: '#C9E59A' },
+    stops: BRUNNEN_ORDER.map(simple),
   },
   {
     id: 'bucht',
     theme: { sea: '#8FD3F4', sand: '#F6DFA4', land: '#9BD17A' },
     // Built step by step: the person tests each stop before the next one is switched on.
-    // On now: w1, m1 (makes the large gear) -> w2. Ready next: m2 (opens the boathouse) -> w3, m3 -> w4, m4.
-    stops: STEP.slice(0, 3),
+    // On now: gears, then w1, m1 (makes the large gear) -> w2. Ready next: m2 -> w3, m3 -> w4, m4.
+    stops: [...GEAR_ORDER.map(simple), ...STEP.slice(0, 3)],
   },
   // Agreed order (decision doc, 19.12.2026): each island brings two simple machines and ends with a
   // station that joins both.
   { id: 'huegel', soon: true, stops: [] }, // lever, pulley block
   { id: 'steinbruch', soon: true, stops: [] }, // inclined plane, wedge
-  { id: 'brunnen', soon: true, stops: [] }, // wheel and axle, screw
 ];
 
 export const allSolved = (isl, solved) => isl.stops.length > 0 && isl.stops.every((s) => solved.includes(s.id));

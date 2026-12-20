@@ -91,6 +91,15 @@ export function leverPoints(p, geo, ang) {
 }
 export const LEVER_CHILD_X = LV.x0 + 10 * LV.field + 30;
 
+/** With numbers: the plank's pieces counted from the stone block, under the sand line. */
+function pieceMarks(p) {
+  const { ground, x0, field } = LV;
+  let m = '';
+  for (let k = 0; k <= p.fields; k++) m += `<line x1="${x0 + k * field}" y1="${ground + 8}" x2="${x0 + k * field}" y2="${ground + 16}" stroke="${INK}" stroke-width="2"/>`;
+  for (let k = 1; k < p.fields; k++) m += `<text x="${x0 + k * field}" y="${ground + 34}" text-anchor="middle" class="sp-num">${k}</text>`;
+  return `<g class="sp-pieces">${m}<text x="${x0}" y="${ground + 56}" class="sp-dim">Stücke vom Block bis zum Klotz</text></g>`;
+}
+
 function leverSVG(p, g, o) {
   const { ground, x0, field, stone, thick, s } = LV;
   const geo = leverGeom(p, g.choice);
@@ -102,12 +111,13 @@ function leverSVG(p, g, o) {
   const plank = `<g class="sp-plank" transform="rotate(${ang.toFixed(2)} ${geo.px} ${geo.py})">
       <rect x="${x0}" y="${geo.py - thick / 2}" width="${geo.len}" height="${thick}" rx="3" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>${marks.join('')}</g>`;
   const rk = o.rock || pts.rock;
-  const rockG = `<g class="sp-rock" transform="translate(${rk.x.toFixed(1)} ${rk.y.toFixed(1)}) rotate(${ang.toFixed(2)})">${rockShape(!p.concept)}</g>`;
+  const load = p.load === 'barrel' ? `<g transform="translate(0 ${BLOCK.h / 2 - 22})">${barrelShape(22)}</g>` : rockShape(!p.concept);
+  const rockG = `<g class="sp-rock" transform="translate(${rk.x.toFixed(1)} ${rk.y.toFixed(1)}) rotate(${ang.toFixed(2)})">${load}</g>`;
   const stoneAt = (x, cls = '') => `<path class="${cls}" d="M${x} ${ground - stone} L${x + stone * 0.6} ${ground} H${x - stone * 0.6}Z" fill="#A0683A" stroke="${INK}" stroke-width="2.5"/>`;
   const fulcrum = g.choice != null ? stoneAt(x0 + g.choice * field) : '';
   const ghost = o.ghost != null ? `<path class="sp-ghost" d="M${x0 + o.ghost * field} ${ground - stone} L${x0 + o.ghost * field + stone * 0.6} ${ground} H${x0 + o.ghost * field - stone * 0.6}Z"/>` : '';
   // tap anywhere along the sand under the plank: each spot is a wide, invisible target with a small dot
-  const slots = p.cards ? '' : p.choices
+  const slots = p.cards || p.calc ? '' : p.choices
     .map((c) => {
       const x = x0 + c * field;
       const crossed = o.crossed?.includes(c);
@@ -123,7 +133,7 @@ function leverSVG(p, g, o) {
     ${ghost}${fulcrum}${plank}${rockG}
     <g class="sp-kid ${o.strain ? 'strain' : ''}">${kid.body}<path class="sp-arm" data-sx="${kid.shoulder.x}" data-sy="${kid.shoulder.y}" d="${armPath(kid.shoulder, pts.hand)}" stroke="${INK}" stroke-width="${kid.sw}" stroke-linecap="round" fill="none"/></g>
     ${spare}${gaugeSVG(p.strength, o.need, p.concept)}
-    ${p.cards ? '' : `<text x="${x0}" y="${ground + 52}" class="sp-dim">Tippe unter das Brett: Dort kommt der Klotz hin.</text>`}${slots}</svg>`;
+    ${p.calc ? pieceMarks(p) : p.cards ? '' : `<text x="${x0}" y="${ground + 52}" class="sp-dim">Tippe unter das Brett: Dort kommt der Klotz hin.</text>`}${slots}</svg>`;
 }
 
 // ------------------------------------------------------------------ ramp
@@ -190,6 +200,21 @@ export function leverCardIcon(c, fields) {
     <rect x="${x0}" y="${y - 4}" width="${x1 - x0}" height="7" rx="2" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/>
     <path d="M${x} ${y + 3} L${x + 13} 62 H${x - 13}Z" fill="#E0802F" stroke="${INK}" stroke-width="2.5"/>
     <text x="${x1 - 4}" y="${y - 10}" font-size="20" text-anchor="middle">✋</text></svg>`;
+}
+
+/** A picture card for the ramp: rocks on the left, the jetty on the right, and a board of length L. */
+export function rampCardIcon(L, p) {
+  const k = 100 / (p.space + 1); // px per m
+  const jx = 112, g = 60, top = g - p.height * k;
+  const run = Math.sqrt(Math.max(0, L * L - p.height * p.height));
+  const bx = jx - run * k;
+  const rockX = jx - p.space * k;
+  return `<svg viewBox="0 0 120 64" width="120" height="64" aria-hidden="true">
+    <line x1="0" y1="${g}" x2="120" y2="${g}" stroke="#D9A66B" stroke-width="3"/>
+    <path d="M0 ${g} V${g - 18} Q${rockX - 4} ${g - 24} ${rockX} ${g}Z" fill="#9AA3B5" stroke="${INK}" stroke-width="2"/>
+    <rect x="${jx}" y="${top}" width="12" height="${g - top}" fill="#B07A46" stroke="${INK}" stroke-width="2"/>
+    <line x1="${bx}" y1="${g}" x2="${jx}" y2="${top}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
+    <line x1="${bx}" y1="${g}" x2="${jx}" y2="${top}" stroke="#E0802F" stroke-width="3" stroke-linecap="round"/></svg>`;
 }
 
 /** Board icons for the crate. */

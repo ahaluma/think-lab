@@ -419,3 +419,17 @@ svg.simple .sp-x { font-size: 16px; font-weight: 900; fill: var(--bad); }
 .crate.piccards .part { flex: 1 1 0; min-width: 0; width: auto; height: auto; min-height: 104px; padding: 6px 4px 6px; }
 .crate.piccards .part svg { width: 100%; height: auto; max-width: 120px; }
 .crate.piccards .part .plabel { font-size: 13px; }
+
+/* Steps inside one station: easy (pick a picture) first, then apply */
+.steps { display: flex; gap: 6px; }
+.steps span { flex: 1; text-align: center; font-size: 13px; font-weight: 700; padding: 5px 4px; border: 2.5px solid var(--ink); border-radius: 12px; background: #fff; opacity: .6; }
+.steps span.on { background: var(--sun); opacity: 1; }
+.steps span.done { background: #CDEFD3; opacity: 1; }
+
+/* Step 3 (numbers): a row of number buttons */
+.crate.numpad { flex-wrap: wrap; justify-content: center; overflow: visible; gap: 6px; }
+.crate.numpad .part { width: 54px; height: 62px; }
+.crate.numpad .bignum { font-size: 26px; line-height: 1; }
+.crate.numpad .plabel { font-size: 10px; }
+svg.simple .sp-num { font-size: 13px; font-weight: 800; fill: var(--ink); }
+.stagetag { align-self: center; font-size: 13px; font-weight: 800; padding: 4px 12px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--sun); }
