@@ -7,13 +7,13 @@
 
 export const WERKBANK = [
   {
-    id: 'w1', load: 'anchor', strength: 12, weight: 30,
+    id: 'w1', stage: 2, line: 'kraft', load: 'anchor', strength: 12, weight: 30,
     axles: [{ kind: 'crank', x: 5, y: 20 }, { kind: 'drum', x: 5, y: 16 }],
     crate: { gs: 1, gm: 2, gl: 1 },
     solution: { gears: [[0, 'gs'], [1, 'gl']] },
   },
   {
-    id: 'w2', load: 'mail', strength: 12, weight: 2, needRate: 3, made: { gl: 'm1' },
+    id: 'w2', stage: 2, line: 'tempo', load: 'mail', strength: 12, weight: 2, needRate: 3, made: { gl: 'm1' },
     axles: [{ kind: 'crank', x: 5, y: 20 }, { kind: 'drum', x: 5, y: 16 }],
     crate: { gs: 1, gm: 2, gl: 1 },
     solution: { gears: [[0, 'gl'], [1, 'gs']] },

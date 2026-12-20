@@ -12,7 +12,7 @@ describe('world', () => {
     const brunnen = ISLANDS[1].stops.map((s) => s.puzzle);
     expect(brunnen.map((p) => p.id)).toEqual(['e3', 'e4', 's3', 's4', 'c3', 'c4', 'f2']);
     expect(brunnen.map((p) => p.stage)).toEqual([1, 1, 2, 2, 3, 3, 'final']);
-    expect(ISLANDS[2].stops.slice(0, 2).map((s) => s.puzzle.kind)).toEqual(['geardiff', 'gearsame']);
+    expect(ISLANDS[2].stops.map((s) => s.id)).toEqual(['s6', 'e6', 'w1', 'm1', 'w2', 'c5', 'c6', 'f3']);
   });
 
 
