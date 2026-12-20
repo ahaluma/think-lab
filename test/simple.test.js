@@ -63,6 +63,32 @@ describe('Brunnen-Dorf: wheel and pulley with numbers, final task', () => {
   });
 });
 
+describe('Zahnrad-Bucht: strength and speed', () => {
+  it('speed pictures: only big drives small gets the basket up 3× as fast', () => {
+    const e6 = byId('e6');
+    expect(tryIt(e6, 'down').ok).toBe(true);
+    expect(tryIt(e6, 'same').why).toBe('slow');
+    expect(solutions(e6)).toEqual(['down']);
+  });
+  it('strength with numbers: 8 teeth small needs 24 teeth big; 16 too heavy, 32 slower than needed', () => {
+    const c5 = byId('c5');
+    expect(tryIt(c5, 24)).toMatchObject({ ok: true, force: 20 });
+    expect(tryIt(c5, 16).why).toBe('heavy');
+    expect(tryIt(c5, 32).why).toBe('slow');
+    expect(solutions(c5)).toEqual([24]);
+  });
+  it('speed with numbers: 24 teeth at the crank, 8 at the drum turns it exactly 3×', () => {
+    const c6 = byId('c6');
+    expect(tryIt(c6, 8).ok).toBe(true);
+    expect(tryIt(c6, 12).why).toBe('slow');
+    expect(tryIt(c6, 6).why).toBe('fast');
+    expect(solutions(c6)).toEqual([8]);
+  });
+  it('final: the light lifebuoy needs speed', () => {
+    expect(solutions(byId('f3'))).toEqual(['tempo']);
+  });
+});
+
 describe('lever', () => {
   it('force = load × load arm / your arm', () => {
     expect(leverForce(lever, 2)).toBe(15); // 0.5 m : 2 m

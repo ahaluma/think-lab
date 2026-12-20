@@ -228,7 +228,7 @@ function geardiffScene(p, g, o) {
   const { y, x0, k } = GD;
   const rots = o.rots || [0, 0];
   const lift = o.lift || 0;
-  let rig = `<text x="${W / 2}" y="${y}" text-anchor="middle" class="sp-dim">Wähle zwei Zahnräder aus der Kiste.</text>`;
+  let rig = `<text x="${W / 2}" y="${y}" text-anchor="middle" class="sp-dim">${p.calc ? "Rechne und tippe die Zahl an." : p.cards || p.kind === "choose" || p.pick ? "Tippe auf ein Bild." : "Wähle zwei Zahnräder aus der Kiste."}</text>`;
   if (pair) {
     const [a, b] = pair;
     const ra = a * k;
@@ -249,11 +249,13 @@ function geardiffScene(p, g, o) {
 }
 function geardiffAnim(svg, p, choice, out, redraw) {
   const [a, b] = p.pairs[choice];
-  if (!out.ok) return { T: 1500, strain: true, frame: (q) => redraw({ rots: [Math.sin(q * 60) * 3, 0], lift: 0 }) };
+  if (!out.ok && out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ rots: [Math.sin(q * 60) * 3, 0], lift: 0 }) };
+  // for speed tasks the load rises as far as the gears carry it in the same three crank turns
+  const reach = p.speed ? Math.min(1.25, a / b / p.speed) : 1;
   return { T: 3000, frame: (q) => {
     const e = ease(c01((q - 0.1) / 0.9));
     const ta = 360 * 3 * e;
-    redraw({ rots: [ta, (-ta * a) / b], lift: 80 * e });
+    redraw({ rots: [ta, (-ta * a) / b], lift: 80 * e * reach });
   } };
 }
 

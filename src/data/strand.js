@@ -228,6 +228,9 @@ export const STRAND = [
   },
   {
     id: 's6',
+    stage: 1,
+    line: 'kraft',
+    cards: true,
     kind: 'geardiff',
     load: 'flour',
     weight: 36,
@@ -238,6 +241,72 @@ export const STRAND = [
     predict: ['heavy', 'moves'],
     concept: true,
   },
+  {
+    // Gears for speed, stage 1: the light basket must go up 3× as fast as you crank.
+    id: 'e6',
+    stage: 1,
+    line: 'tempo',
+    cards: true,
+    kind: 'geardiff',
+    load: 'flour',
+    weight: 3,
+    strength: 12,
+    speed: 3,
+    pairs: { up: [8, 24], same: [16, 16], down: [24, 8] },
+    choices: ['up', 'same', 'down'],
+    solution: 'down',
+    predict: ['slow', 'moves'],
+    concept: true,
+  },
+  {
+    // Gears for strength, stage 3: the small gear has 8 teeth. How many does the big one need?
+    // 60 kg × 8 : 24 = 20 kg. 16 is too heavy; 32 also works but is slower than needed.
+    id: 'c5',
+    stage: 3,
+    line: 'kraft',
+    calc: true,
+    kind: 'geardiff',
+    load: 'flour',
+    weight: 60,
+    strength: 20,
+    pairs: { 16: [8, 16], 24: [8, 24], 32: [8, 32], 40: [8, 40] },
+    choices: [16, 24, 32, 40],
+    solution: 24,
+    predict: ['heavy', 'moves'],
+  },
+  {
+    // Gears for speed, stage 3: the crank gear has 24 teeth; the drum must turn 3× per crank turn.
+    id: 'c6',
+    stage: 3,
+    line: 'tempo',
+    calc: true,
+    kind: 'geardiff',
+    load: 'flour',
+    weight: 3,
+    strength: 12,
+    speed: 3,
+    pairs: { 6: [24, 6], 8: [24, 8], 12: [24, 12], 24: [24, 24] },
+    choices: [6, 8, 12, 24],
+    solution: 8,
+    predict: ['slow', 'moves'],
+  },
+  {
+    // Final task: strength or speed? The lifebuoy is light but must go up fast.
+    id: 'f3',
+    stage: 'final',
+    kind: 'choose',
+    cards: true,
+    choices: ['kraft', 'tempo'],
+    solution: 'tempo',
+    show: 'tempo',
+    concept: true,
+    options: {
+      kraft: { id: 'f3', kind: 'geardiff', load: 'flour', weight: 3, strength: 12, speed: 3, pairs: { up: [8, 24] }, choices: ['up'], pick: 'up', concept: true },
+      tempo: { id: 'f3', kind: 'geardiff', load: 'flour', weight: 3, strength: 12, speed: 3, pairs: { down: [24, 8] }, choices: ['down'], pick: 'down', concept: true },
+    },
+    strength: 12,
+    predict: ['slow', 'moves'],
+  },
 ];
 
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
@@ -247,4 +316,5 @@ const pick = (ids) => ids.map((id) => P[id]);
 // zipper, every stage is a new little story, and a final task asks which machine helps.
 export const STRAND_ORDER = pick(['e1', 'e2', 's1', 's2', 'c1', 'c2', 'f1']); // lever and ramp
 export const BRUNNEN_ORDER = pick(['e3', 'e4', 's3', 's4', 'c3', 'c4', 'f2']); // wheel and pulley
-export const GEAR_ORDER = pick(['s6', 's5']); // two gears small and big, then several gears
+export const GEAR_PICK = pick(['s6', 'e6']); // gears: strength (small drives big), speed (big drives small)
+export const GEAR_CALC = pick(['c5', 'c6', 'f3']);

@@ -86,6 +86,16 @@ export function tryIt(p, choice) {
     case 'geardiff': {
       const pair = p.pairs[choice];
       const force = gearPairForce(p, pair);
+      if (p.speed) {
+        // speed: the load turns a : b times for each turn of the crank
+        const v = pair[0] / pair[1];
+        if (!strong(force)) return bad('heavy', force, { pair });
+        if (v < p.speed - 1e-9) return bad('slow', force, { pair });
+        if (p.calc && v > p.speed + 1e-9) return bad('fast', force, { pair });
+        return ok(force, { pair });
+      }
+      // with numbers: take the smallest gear that is strong enough, a bigger one only makes it slower
+      if (p.calc && strong(force) && pair[1] > p.pairs[p.solution][1]) return bad('slow', force, { pair });
       return strong(force) ? ok(force, { pair }) : bad('heavy', force, { pair });
     }
   }

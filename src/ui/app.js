@@ -292,6 +292,7 @@ function benchHTML() {
     <header class="top"><button class="ib" data-act="openMap" aria-label="${t('ui.back')}">←</button>
       <div class="mid"><b>${esc(t(`bench.${p.id}.title`))}</b><small>${t(`islands.${island().id}`)} · ${S.stopI + 1} / ${island().stops.length}</small></div>
       ${soundBtn()}</header>
+    ${p.stage ? `<div class="stagetag">${t(`simple.machine.${p.line}`)} · ${t('simple.stageName', { n: p.stage })}: ${t(`simple.stage.s${p.stage}`)}</div>` : ''}
     <div class="goal"><span class="goaltag">📜 ${t('ui.task')}</span><p>${esc(t(`bench.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
     ${chips}
     <div class="rixline">${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}</div>
@@ -331,7 +332,7 @@ function simpleHTML() {
     <header class="top"><button class="ib" data-act="openMap" aria-label="${t('ui.back')}">←</button>
       <div class="mid"><b>${esc(t(`simple.${p.id}.title`))}</b><small>${t(`islands.${island().id}`)} · ${S.stopI + 1} / ${island().stops.length}</small></div>
       ${soundBtn()}</header>
-    ${p.stage ? `<div class="stagetag">${p.stage === 'final' ? t('simple.stage.final') : `${t(`simple.machine.${p.kind}`)} · ${t('simple.stageName', { n: p.stage })}: ${t(`simple.stage.s${p.stage}`)}`}</div>` : ''}
+    ${p.stage ? `<div class="stagetag">${p.stage === 'final' ? t('simple.stage.final') : `${t(`simple.machine.${p.line || p.kind}`)} · ${t('simple.stageName', { n: p.stage })}: ${t(`simple.stage.s${p.stage}`)}`}</div>` : ''}
     <div class="goal"><span class="goaltag">📜 ${t('ui.task')}</span><p>${esc(t(`simple.${p.id}.goal`))}</p><button class="speak" data-act="speak" aria-label="${t('ui.speak')}">🗣️</button></div>
     ${chips}
     <div class="rixline">${S.rix ? rixHTML(S.rix, S.rixMood || '') : ''}</div>
@@ -384,6 +385,11 @@ function machineExplainHTML(p) {
   } else if (p.kind === 'gearsame') {
     lines = [e('sameK'), e('sameN'), e('sameF')];
     [rule, ex, icon] = [e('sameRule'), e('sameEx'), '⏰'];
+  } else if (p.speed) {
+    const [a, b] = p.pairs[p.solution];
+    const k = a / b;
+    lines = [e('speedK', { a, b, k }), e('speedWay', { k }), e('speedF', { k })];
+    [rule, ex, icon] = [e('speedRule'), e('speedEx'), '🚲'];
   } else {
     const [a, b] = p.pairs[p.solution];
     const k = b / a;

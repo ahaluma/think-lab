@@ -2,7 +2,7 @@
 // machine on the one before it runs. Stops are gear puzzles (src/data/bucht.js) or secret
 // machines from the Think Lab (src/riddle): test, find the rule, predict, apply.
 import { WERKBANK } from './werkbank.js';
-import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_ORDER } from './strand.js';
+import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_PICK, GEAR_CALC } from './strand.js';
 
 const BENCH = Object.fromEntries(WERKBANK.map((p) => [p.id, p]));
 const simple = (p) => ({ id: p.id, kind: 'simple', puzzle: p, steps: [p] });
@@ -30,7 +30,9 @@ export const ISLANDS = [
     theme: { sea: '#8FD3F4', sand: '#F6DFA4', land: '#9BD17A' },
     // Built step by step: the person tests each stop before the next one is switched on.
     // On now: gears, then w1, m1 (makes the large gear) -> w2. Ready next: m2 -> w3, m3 -> w4, m4.
-    stops: [...GEAR_ORDER.map(simple), ...STEP.slice(0, 3)],
+    // Zipper: strength and speed. Pictures, then build at the workbench (anchor; the parts machine makes
+    // the big gear for the mail), then numbers, then the final task.
+    stops: [...GEAR_PICK.map(simple), ...STEP.slice(0, 3), ...GEAR_CALC.map(simple)],
   },
   // Agreed order (decision doc, 19.12.2026): each island brings two simple machines and ends with a
   // station that joins both.
