@@ -330,12 +330,19 @@ function variantVars(p) {
     const b = p.fields - a;
     return { w: p.weight, s: p.strength, f: p.fields, a, b, r: b / a, lead: t('practice.lever.leads')[p.story] };
   }
-  return { w: p.weight, s: p.strength, h: p.height, L: p.solution, space: p.space, wh: p.weight * p.height, lead: t('practice.ramp.leads')[p.story] };
+  const m = p.line || p.kind;
+  const lead = t(`practice.${m}.leads`)[p.story];
+  if (m === 'wheel') return { w: p.weight, s: p.strength, room: p.room, L: p.solution, w10: p.weight * 10, lead };
+  if (m === 'pulley') return { w: p.weight, s: p.strength, h: p.height, rope: p.rope, k: p.solution, r: p.height * p.solution, lead };
+  if (m === 'kraft') return { w: p.weight, s: p.strength, b: p.solution, k: p.solution / 8, lead };
+  if (m === 'tempo') return { v: p.speed, b: p.solution, lead };
+  return { w: p.weight, s: p.strength, h: p.height, L: p.solution, space: p.space, wh: p.weight * p.height, lead };
 }
 function ptx(p, key, vars = {}) {
   if (!p.variant) return t(`simple.${p.id}.${key}`, vars);
-  if (key === 'title') return t(`practice.${p.kind}.titles`)[p.story];
-  return t(`practice.${p.kind}.${key}`, { ...variantVars(p), ...vars });
+  const m = p.line || p.kind;
+  if (key === 'title') return t(`practice.${m}.titles`)[p.story];
+  return t(`practice.${m}.${key}`, { ...vars, ...variantVars(p) });
 }
 const fmtN = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
 function simpleHTML() {
@@ -406,7 +413,7 @@ function machineExplainHTML(p) {
     [rule, ex, icon] = [e('wheelRule'), e('wheelEx'), '🚪'];
   } else if (p.kind === 'pulley') {
     const n = p.solution;
-    lines = [e('pulleyK', { n, w: p.weight, f: p.weight / n }), e('pulleyWay', { n, h: p.height, r: p.height * n, have: p.rope }), e('pulleyOthers', { w: p.weight, f4: p.weight / 4, r4: p.height * 4, have: p.rope })];
+    lines = [e(n === 4 ? 'pulleyK4' : 'pulleyK', { n, w: p.weight, f: p.weight / n }), e('pulleyWay', { n, h: p.height, r: p.height * n, have: p.rope }), n === 4 ? e('pulleyOthers4', { w: p.weight, f2: p.weight / 2 }) : e('pulleyOthers', { w: p.weight, f4: p.weight / 4, r4: p.height * 4, have: p.rope })];
     [rule, ex, icon] = [e('pulleyRule'), e('pulleyEx'), '🏗️'];
   } else if (p.kind === 'gearsame') {
     lines = [e('sameK'), e('sameN'), e('sameF')];

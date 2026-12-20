@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { recordMastery, masteryLevel, mastered, leverVariant, rampVariant, practiceRound, practiceMachines } from '../src/game/practice.js';
+import { recordMastery, masteryLevel, mastered, leverVariant, rampVariant, wheelVariant, pulleyVariant, kraftVariant, tempoVariant, practiceRound, practiceMachines } from '../src/game/practice.js';
 import { tryIt } from '../src/sim/simple.js';
 import { makeRng } from '../src/core/random.js';
 const mulberry32 = (s) => makeRng(s).next;
@@ -29,13 +29,13 @@ describe('mastery', () => {
 describe('variants', () => {
   for (let seed = 1; seed <= 200; seed++) {
     const rnd = mulberry32(seed);
-    for (const p of [leverVariant(rnd), rampVariant(rnd)]) {
+    for (const p of [leverVariant(rnd), rampVariant(rnd), wheelVariant(rnd), pulleyVariant(rnd), kraftVariant(rnd), tempoVariant(rnd)]) {
       it(`${p.kind} seed ${seed} has exactly one answer with whole numbers`, () => {
         expect(Number.isInteger(p.weight)).toBe(true);
         expect(p.weight).toBeLessThanOrEqual(100);
         const good = p.choices.filter((c) => tryIt(p, c).ok);
         expect(good).toEqual([p.solution]);
-        expect(tryIt(p, p.solution).force).toBeCloseTo(p.strength);
+        if (!p.speed) expect(tryIt(p, p.solution).force).toBeCloseTo(p.strength);
       });
     }
   }
@@ -52,5 +52,11 @@ describe('practice round', () => {
     const r = practiceRound({ solved: ['c1', 'c2'] }, mulberry32(7));
     expect(new Set(r.map((p) => p.id)).size).toBe(3);
     expect(r[0].kind === r[1].kind && r[1].kind === r[2].kind).toBe(false);
+  });
+  it('reaches all six machines once their number steps are solved', () => {
+    const seen = new Set();
+    const save = { solved: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'] };
+    for (let seed = 1; seed < 40; seed++) practiceRound(save, mulberry32(seed)).forEach((p) => seen.add(p.line || p.kind));
+    expect([...seen].sort()).toEqual(['kraft', 'lever', 'pulley', 'ramp', 'tempo', 'wheel']);
   });
 });

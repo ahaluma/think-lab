@@ -90,27 +90,79 @@ export function rampVariant(rnd, n = 0) {
   };
 }
 
-export const VARIANTS = { lever: leverVariant, ramp: rampVariant };
+/** A crank on a well: axle radius 10 cm, the crank L cm long; the wall stands L + 5 cm away. */
+export function wheelVariant(rnd, n = 0) {
+  const opts = [];
+  for (const L of [30, 40, 50]) for (const s of [10, 15, 20]) if ((s * L) / 10 <= 100) opts.push({ L, s, w: (s * L) / 10 });
+  const o = pick(rnd, opts);
+  return {
+    id: `pv-wheel-${n}`, variant: true, story: Math.floor(rnd() * 4), stage: 3, kind: 'wheel', load: 'bucket',
+    weight: o.w, strength: o.s, axle: 10, room: o.L + 5, calc: true,
+    choices: [o.L - 20, o.L - 10, o.L, o.L + 10, o.L + 20], solution: o.L,
+  };
+}
+
+/** Rope and pulleys: 1, 2 or 4 rope strands. The rope is just long enough for the right answer. */
+export function pulleyVariant(rnd, n = 0) {
+  const opts = [];
+  for (const k of [2, 4]) for (const w of [40, 60, 80, 100]) for (const h of [2, 3]) {
+    if (w % k) continue;
+    opts.push({ k, w, s: w / k, h, rope: k * h + 2 });
+  }
+  const o = pick(rnd, opts);
+  return {
+    id: `pv-pulley-${n}`, variant: true, story: Math.floor(rnd() * 4), stage: 3, kind: 'pulley', load: 'sack',
+    weight: o.w, strength: o.s, height: o.h, rope: o.rope, calc: true, choices: [1, 2, 4], solution: o.k,
+  };
+}
+
+/** Gears for strength: an 8-tooth gear at the crank drives a big gear at the drum; take the smallest that is enough. */
+export function kraftVariant(rnd, n = 0) {
+  const opts = [];
+  for (const b of [16, 24, 32, 40]) for (const s of [10, 15, 20]) if ((s * b) / 8 <= 100) opts.push({ b, s, w: (s * b) / 8 });
+  const o = pick(rnd, opts);
+  return {
+    id: `pv-kraft-${n}`, variant: true, story: Math.floor(rnd() * 4), stage: 3, line: 'kraft', kind: 'geardiff', load: 'flour',
+    weight: o.w, strength: o.s, calc: true,
+    pairs: { 16: [8, 16], 24: [8, 24], 32: [8, 32], 40: [8, 40] }, choices: [16, 24, 32, 40], solution: o.b,
+  };
+}
+
+/** Gears for speed: a 24-tooth gear at the crank, the drum must turn exactly v times per crank turn. */
+export function tempoVariant(rnd, n = 0) {
+  const b = pick(rnd, [6, 8, 12]);
+  return {
+    id: `pv-tempo-${n}`, variant: true, story: Math.floor(rnd() * 4), stage: 3, line: 'tempo', kind: 'geardiff', load: 'flour',
+    weight: 3, strength: 12, speed: 24 / b, calc: true,
+    pairs: { 6: [24, 6], 8: [24, 8], 12: [24, 12], 24: [24, 24] }, choices: [6, 8, 12, 24], solution: b,
+  };
+}
+
+export const VARIANTS = { lever: leverVariant, ramp: rampVariant, wheel: wheelVariant, pulley: pulleyVariant, kraft: kraftVariant, tempo: tempoVariant };
+const lineOf = (p) => p.line || p.kind;
 
 /**
  * The machines the Werkstatt can practise: those whose number step the child has solved.
- * `calcOf` maps a machine to the id of its number station.
  */
-export const CALC_OF = { lever: 'c1', ramp: 'c2' };
+export const CALC_OF = { lever: 'c1', ramp: 'c2', wheel: 'c3', pulley: 'c4', kraft: 'c5', tempo: 'c6' };
 export function practiceMachines(solvedIds) {
   return Object.keys(CALC_OF).filter((m) => solvedIds.includes(CALC_OF[m]));
 }
 
-/** A round of `size` tasks, machines not yet mastered first, never the same machine twice in a row if avoidable. */
-export function practiceRound(save, rnd, size = 3) {
+/**
+ * A round of `size` tasks. Machines not yet mastered come more often, and so do machines not
+ * practised for a long time (spaced repetition). The same machine never twice in a row if avoidable.
+ */
+export function practiceRound(save, rnd, size = 3, day = today()) {
   const ms = practiceMachines(save.solved || []);
   if (!ms.length) return [];
-  const weight = (m) => (mastered(save, m) ? 1 : 3);
+  const last = (m) => (save.mastery?.[m] || []).slice(-1)[0];
+  const weight = (m) => (mastered(save, m) ? 1 : 3) + (last(m) !== day ? 2 : 0);
   const bag = ms.flatMap((m) => Array(weight(m)).fill(m));
   const round = [];
   for (let i = 0; i < size; i++) {
     let m = pick(rnd, bag);
-    if (round.length && ms.length > 1) for (let k = 0; k < 8 && m === round[round.length - 1].kind; k++) m = pick(rnd, bag);
+    if (round.length && ms.length > 1) for (let k = 0; k < 12 && m === lineOf(round[round.length - 1]); k++) m = pick(rnd, bag);
     round.push(VARIANTS[m](rnd, i));
   }
   return round;
