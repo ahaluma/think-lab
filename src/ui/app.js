@@ -539,7 +539,15 @@ function setGauge(svg, strength, need, r) {
   const now = need * r;
   fill.setAttribute('width', ((GAUGE.w * Math.min(now, max)) / max).toFixed(1));
   fill.setAttribute('class', `sp-gauge-fill ${now > strength + 1e-9 ? 'over' : 'ok'}`);
-  if (txt) txt.textContent = txt.classList.contains('concept') ? (r < 1 ? '' : now > strength + 1e-9 ? 'zu schwer' : 'reicht!') : `nötig: ${Math.round(now)} kg${now > max ? ' ▶' : ''}`;
+  // light green: the force the child still has left over (needed force < own force)
+  const spare = svg.querySelector('.sp-gauge-spare');
+  if (spare) {
+    const fx = GAUGE.x + (GAUGE.w * Math.min(now, max)) / max;
+    const mine = GAUGE.x + (GAUGE.w * strength) / max;
+    spare.setAttribute('x', fx.toFixed(1));
+    spare.setAttribute('width', (r < 1 || now > strength + 1e-9 ? 0 : Math.max(0, mine - fx)).toFixed(1));
+  }
+  if (txt) txt.textContent = txt.classList.contains('concept') ? (r < 1 ? '' : now > strength + 1e-9 ? 'zu schwer' : now < strength - 1e-9 ? 'reicht, Kraft übrig!' : 'reicht genau!') : `nötig: ${Math.round(now)} kg${now > max ? ' ▶' : ''}${r >= 1 && now < strength - 1e-9 ? ` · ${Math.round(strength - now)} kg übrig` : ''}`;
 }
 
 function simpleRun(pick) {

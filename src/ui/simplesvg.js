@@ -59,12 +59,13 @@ function gaugeSVG(strength, need, concept = false) {
   const mine = x + (w * strength) / max;
   const fw = need == null ? 0 : (w * Math.min(need, max)) / max;
   const over = need != null && need > strength + 1e-9;
-  return `<g class="sp-gauge"><rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 30}" rx="8" fill="#fff" opacity=".85" stroke="${INK}" stroke-width="1.5"/>
+  return `<g class="sp-gauge"><rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 44}" rx="8" fill="#fff" opacity=".85" stroke="${INK}" stroke-width="1.5"/>
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#E9EDF5" stroke="${INK}" stroke-width="1.5"/>
+    <rect class="sp-gauge-spare" x="${(x + fw).toFixed(1)}" y="${y}" width="${(need != null && !over ? Math.max(0, mine - x - fw) : 0).toFixed(1)}" height="${h}"/>
     <rect class="sp-gauge-fill ${over ? 'over' : 'ok'}" x="${x}" y="${y}" width="${fw.toFixed(1)}" height="${h}" rx="4"/>
     <path d="M${mine} ${y - 4} v${h + 8}" stroke="${INK}" stroke-width="3"/>
     <text x="${mine}" y="${y + h + 14}" text-anchor="middle" class="sp-gtext">💪 ${concept ? 'deine Kraft' : `${strength} kg`}</text>
-    <text class="sp-gauge-need ${concept ? 'concept' : ''}" x="${x + w}" y="${y + h + 14}" text-anchor="end">${need == null ? '' : concept ? (over ? 'zu schwer' : 'reicht!') : `nötig: ${Math.round(need)} kg${need > max ? ' ▶' : ''}`}</text></g>`;
+    <text class="sp-gauge-need ${concept ? 'concept' : ''}" x="${x + w}" y="${y + h + 30}" text-anchor="end">${need == null ? '' : concept ? (over ? 'zu schwer' : need < strength - 1e-9 ? 'reicht, Kraft übrig!' : 'reicht genau!') : `nötig: ${Math.round(need)} kg${need > max ? ' ▶' : ''}`}</text></g>`;
 }
 
 // ------------------------------------------------------------------ lever
