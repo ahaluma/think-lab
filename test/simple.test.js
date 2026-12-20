@@ -41,6 +41,28 @@ describe('ramp with real numbers and the final task', () => {
   });
 });
 
+describe('Brunnen-Dorf: wheel and pulley with numbers, final task', () => {
+  it('wheel: 40 cm is exactly 10 kg; 30 cm too heavy; 50 cm hits the wall', () => {
+    const c3 = byId('c3');
+    expect(tryIt(c3, 40)).toMatchObject({ ok: true, force: 10 });
+    expect(tryIt(c3, 30).why).toBe('heavy');
+    expect(tryIt(c3, 50).why).toBe('nofit');
+    expect(solutions(c3)).toEqual([40]);
+  });
+  it('pulley: 2 strands is 30 kg and 6 m of rope; 4 strands needs 12 m', () => {
+    const c4 = byId('c4');
+    expect(tryIt(c4, 2)).toMatchObject({ ok: true, force: 30 });
+    expect(tryIt(c4, 1).why).toBe('heavy');
+    expect(tryIt(c4, 4).why).toBe('short');
+    expect(solutions(c4)).toEqual([2]);
+  });
+  it('final: in the narrow shed only the pulley works', () => {
+    const f2 = byId('f2');
+    expect(tryIt(f2, 'wheel').why).toBe('nofit');
+    expect(solutions(f2)).toEqual(['pulley']);
+  });
+});
+
 describe('lever', () => {
   it('force = load × load arm / your arm', () => {
     expect(leverForce(lever, 2)).toBe(15); // 0.5 m : 2 m

@@ -98,6 +98,7 @@ export const STRAND = [
     cards: true,
     choices: ['lever', 'ramp'],
     solution: 'ramp',
+    show: 'ramp',
     concept: true,
     options: {
       lever: { id: 'f1', kind: 'lever', load: 'barrel', weight: 60, strength: 15, fields: 10, choices: [2], pick: 2, fail: 'low', concept: true, cards: true },
@@ -107,7 +108,88 @@ export const STRAND = [
     predict: ['heavy', 'moves'],
   },
   {
+    // Wheel, stage 1: three pictures, only the crank differs.
+    id: 'e3',
+    stage: 1,
+    kind: 'wheel',
+    load: 'bucket',
+    weight: 30,
+    strength: 12,
+    axle: 10,
+    room: 40,
+    cards: true,
+    choices: [20, 30, 50],
+    solution: 30,
+    concept: true,
+    predict: ['heavy', 'moves', 'nofit'],
+  },
+  {
+    // Pulley, stage 1: three pictures, only the pulleys differ.
+    id: 'e4',
+    stage: 1,
+    kind: 'pulley',
+    load: 'sack',
+    weight: 40,
+    strength: 25,
+    height: 3,
+    rope: 8,
+    cards: true,
+    choices: [1, 2, 4],
+    solution: 2,
+    concept: true,
+    predict: ['heavy', 'moves', 'short'],
+  },
+  {
+    // Wheel, stage 3: real numbers. 40 kg × 10 cm : 40 cm = 10 kg; 30 cm too heavy, 50 cm hits the wall.
+    id: 'c3',
+    stage: 3,
+    kind: 'wheel',
+    load: 'bucket',
+    weight: 40,
+    strength: 10,
+    axle: 10,
+    room: 45,
+    calc: true,
+    choices: [20, 30, 40, 50, 60],
+    solution: 40,
+    predict: ['heavy', 'moves', 'nofit'],
+  },
+  {
+    // Pulley, stage 3: real numbers. 60 kg : 2 = 30 kg is just enough, and 2 × 3 m = 6 m of rope fits;
+    // with 4 strands it is lighter but needs 12 m of rope.
+    id: 'c4',
+    stage: 3,
+    kind: 'pulley',
+    load: 'sack',
+    weight: 60,
+    strength: 30,
+    height: 3,
+    rope: 8,
+    calc: true,
+    choices: [1, 2, 4],
+    solution: 2,
+    predict: ['heavy', 'moves', 'short'],
+  },
+  {
+    // Final task: crank or pulley? The shed is narrow, a crank would hit the wall; a loose pulley works.
+    id: 'f2',
+    stage: 'final',
+    kind: 'choose',
+    cards: true,
+    choices: ['wheel', 'pulley'],
+    solution: 'pulley',
+    show: 'pulley',
+    concept: true,
+    options: {
+      wheel: { id: 'f2', kind: 'wheel', load: 'bucket', weight: 30, strength: 12, axle: 10, room: 20, choices: [30], pick: 30, concept: true },
+      pulley: { id: 'f2', kind: 'pulley', load: 'sack', weight: 40, strength: 25, height: 3, rope: 8, choices: [2], pick: 2, concept: true },
+    },
+    strength: 25,
+    predict: ['heavy', 'moves'],
+  },
+  {
     id: 's3',
+    stage: 2,
     kind: 'wheel',
     load: 'bucket',
     weight: 30, // a bucket full of water
@@ -121,6 +203,7 @@ export const STRAND = [
   },
   {
     id: 's4',
+    stage: 2,
     kind: 'pulley',
     load: 'sack',
     weight: 40,
@@ -163,5 +246,5 @@ const pick = (ids) => ids.map((id) => P[id]);
 // (build it alone, no numbers), 3 work it out with real numbers. The two machines take turns like a
 // zipper, every stage is a new little story, and a final task asks which machine helps.
 export const STRAND_ORDER = pick(['e1', 'e2', 's1', 's2', 'c1', 'c2', 'f1']); // lever and ramp
-export const BRUNNEN_ORDER = pick(['s3', 's4']); // wheel and pulley (stages 1 and 3 still to come)
+export const BRUNNEN_ORDER = pick(['e3', 'e4', 's3', 's4', 'c3', 'c4', 'f2']); // wheel and pulley
 export const GEAR_ORDER = pick(['s6', 's5']); // two gears small and big, then several gears
