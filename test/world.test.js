@@ -49,7 +49,10 @@ describe('world', () => {
     expect(islandOpen(1, ['s3'])).toBe(true); // played before the island got its place
     expect(islandOpen(2, ['w1'])).toBe(true);
     const ids = (i) => ISLANDS[i].stops.map((s) => s.id);
-    expect(islandOpen(3, [...first, ...ids(1), ...ids(2)])).toBe(false); // coming soon
+    expect(islandOpen(3, [...first, ...ids(1)])).toBe(false); // the bay is not done yet
+    expect(islandOpen(3, [...first, ...ids(1), ...ids(2)])).toBe(true); // the quarry
+    expect(ISLANDS[3].stops.map((s) => s.id)).toEqual(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']);
+    expect(islandOpen(4, [...first, ...ids(1), ...ids(2), ...ids(3)])).toBe(false); // coming soon
   });
   it('opens the stops of an island one after the other', () => {
     const isl = { stops: NEXT_STEPS };

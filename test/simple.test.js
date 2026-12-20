@@ -178,3 +178,23 @@ describe('new machines', () => {
     expect(tryIt(diff, 'down').force).toBe(108);
   });
 });
+
+describe('quarry: pulley block and belt', async () => {
+  const { STRAND } = await import('../src/data/strand.js');
+  const { tryIt: run } = await import('../src/sim/simple.js');
+  const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
+  const only = (p) => p.choices.filter((c) => run(p, c).ok);
+  it('every quarry station has exactly one answer', () => {
+    for (const id of ['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']) expect(only(P[id]), id).toEqual([P[id].solution]);
+  });
+  it('explains each wrong choice', () => {
+    expect(run(P.e8, 'cross').why).toBe('wrongway');
+    expect(run(P.e8, 'down').why).toBe('heavy');
+    expect(run(P.s7, 8).why).toBe('short');
+    expect(run(P.s7, 4).why).toBe('heavy');
+    expect(run(P.c7, 6).why).toBe('short');
+    expect(run(P.c8, 40).why).toBe('slow');
+    expect(run(P.c8, 20).why).toBe('heavy');
+    expect(run(P.f4, 'riemen').why).toBe('heavy');
+  });
+});
