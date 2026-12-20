@@ -452,6 +452,13 @@ export default {
     step: 'Schau auf den gestrichelten Umriss. Genau dort hin!',
     stepDone: 'Jetzt stimmt es. Drück auf Start!',
     loadIcon: { rock: '🪨', barrel: '🛢️', bucket: '🪣', sack: '🎒', mill: '⚙️', flour: '🌾' },
+    golden: {
+      title: 'Goldene Regel der Mechanik:',
+      force: 'Was du an Kraft sparst, musst du an Weg zusetzen. Die Arbeit selbst wird nicht weniger, sie wird nur leichter.',
+      speed: 'Hier ist es andersherum: Du gewinnst Tempo und Weg, dafür brauchst du mehr Kraft. Die Arbeit bleibt gleich.',
+      dir: 'Hier sparst du keine Kraft. Die Maschine ändert nur die Richtung oder bringt die Kraft an einen anderen Ort.',
+      all: 'Jede Maschine tauscht: weniger Kraft gegen mehr Weg, oder mehr Tempo gegen mehr Kraft. Arbeit spart keine Maschine.',
+    },
     explain: {
       title: 'So funktioniert es',
       note: 'Genau genommen: Kraft misst man in Newton, nicht in kg. 1 kg drückt mit etwa 10 Newton nach unten. Wir sagen hier einfacher „15 kg schaffen“, wie auf einer Waage. Außerdem rechnen wir ohne Reibung und ohne das Gewicht von Brett, Seil und Rädern. In echt brauchst du deshalb etwas mehr Kraft.',
@@ -521,6 +528,8 @@ export default {
       beltX: 'Ein Riemen trägt die Drehung über eine weite Strecke. Offen gespannt dreht die Trommel in dieselbe Richtung wie die Kurbel, gekreuzt dreht sie andersherum.',
       beltRule: 'Merke: Beim Riemen gilt wie bei Zahnrädern: klein treibt groß gibt mehr Kraft, aber es geht langsamer.',
       beltEx: 'Im Alltag: Die Fahrradkette arbeitet wie ein Riemen, und im Auto treibt ein Keilriemen die Lichtmaschine an.',
+      pulleyStacked: 'Hier hingen die Rollen untereinander statt nebeneinander. Das ändert nichts: Es zählen nur die Seilstücke, an denen die Last hängt.',
+      pulleySide: 'Die Rollen können nebeneinander oder untereinander hängen. Das ändert nichts: Es zählen nur die Seilstücke, an denen die Last hängt.',
       pulleyRule: 'Merke: Mehr Seilstücke: weniger Kraft, aber mehr Seil ziehen.',
       pulleyEx: 'Im Alltag: Baukräne, Segelboote und Fahnenmasten nutzen Rollen.',
       sameK: 'Zahnräder, die sich berühren, drehen in entgegengesetzte Richtungen: rechts, links, rechts.',

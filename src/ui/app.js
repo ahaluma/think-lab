@@ -395,10 +395,16 @@ function simpleHelpText(g) {
   return ptx(g.puzzle, `h${lv}`);
 }
 
+// The golden rule of mechanics, shown under every explanation: a machine never saves work,
+// it trades force against distance (or only changes the direction).
+function goldenHTML(mode) {
+  return `<p class="golden">⚖️ <b>${t('simple.golden.title')}</b> ${t(`simple.golden.${mode}`)}</p>`;
+}
+
 function chooseExplainHTML(p) {
   const e = (k) => t(`simple.explain.choose.${p.id}.${k}`);
   return `<details class="explain" open><summary>${t('simple.explain.title')}</summary><p>${esc(e('a'))}</p><p>${esc(e('b'))}</p>
-    <p class="rule">${esc(e('rule'))}</p><p class="ex">${e('icon')} ${esc(e('ex'))}</p><p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
+    <p class="rule">${esc(e('rule'))}</p><p class="ex">${e('icon')} ${esc(e('ex'))}</p>${goldenHTML('all')}<p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
 }
 
 function machineExplainHTML(p) {
@@ -407,6 +413,7 @@ function machineExplainHTML(p) {
   let rule;
   let ex;
   let icon;
+  const gold = p.kind === 'gearsame' || (p.kind === 'pulley' && p.solution === 1) ? 'dir' : p.speed ? 'speed' : 'force';
   if (p.kind === 'wheel') {
     const k = p.solution / p.axle;
     lines = [e('wheelK', { l: p.solution, a: p.axle, k }), e('wheelF', { w: p.weight, k, f: p.weight / k }), e('wheelWay')];
@@ -423,6 +430,7 @@ function machineExplainHTML(p) {
     lines = [e('pulleyK4', { n, w: p.weight, f: fmtN(p.weight / n) }), e('pulleyWay', { n, h: p.height, r: p.height * n, have: p.rope })];
     if (lo) lines.push(e('pulleyOthersLo', { lo, flo: fmtN(p.weight / lo) }));
     if (hi < Infinity) lines.push(e('pulleyOthersHi', { hi, rhi: p.height * hi, have: p.rope }));
+    lines.push(e(p.layout === 'stacked' ? 'pulleyStacked' : 'pulleySide'));
     [rule, ex, icon] = [e('pulleyRule'), e('pulleyEx'), '🏗️'];
   } else if (p.kind === 'pulley') {
     const n = p.solution;
@@ -443,7 +451,7 @@ function machineExplainHTML(p) {
     [rule, ex, icon] = [e('diffRule'), e('diffEx'), '🚲'];
   }
   return `<details class="explain" open><summary>${t('simple.explain.title')}</summary>${lines.map((x) => `<p>${esc(x)}</p>`).join('')}
-    <p class="rule">${esc(rule)}</p><p class="ex">${icon} ${esc(ex)}</p><p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
+    <p class="rule">${esc(rule)}</p><p class="ex">${icon} ${esc(ex)}</p>${goldenHTML(gold)}<p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
 }
 
 function simpleExplainHTML(p, choice) {
@@ -482,7 +490,7 @@ function simpleExplainHTML(p, choice) {
       <text x="${x0 + 13}" y="14" text-anchor="middle" font-size="10" font-weight="700">${p.weight} kg</text>
       <text x="${end - 4}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#E5481F">${Number.isInteger(f) ? f : `≈${Math.round(f)}`} kg</text>${Array.from({ length: p.fields - 1 }, (_, i) => `<path d="M${x0 + (i + 1) * scale} 40 v8" stroke="#1B2140" stroke-width="1" opacity=".5"/>`).join('')}</svg>`;
     return `<details class="explain" open><summary>${t('simple.explain.title')}</summary>${pic}${lines.map(L).join('')}
-      <p class="rule">${t('simple.explain.leverRule')}</p><p class="ex">🎢 ${t('simple.explain.leverEx')}</p><p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
+      <p class="rule">${t('simple.explain.leverRule')}</p><p class="ex">🎢 ${t('simple.explain.leverEx')}</p>${goldenHTML('force')}<p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
   }
   const l = p.solution;
   const h = p.height;
@@ -496,7 +504,7 @@ function simpleExplainHTML(p, choice) {
     <text x="150" y="94" font-size="10" font-weight="700" fill="#E5481F">2 m: zu steil</text>
     <text x="210" y="66" font-size="10" font-weight="700" text-anchor="end">${h} m</text></svg>`;
   return `<details class="explain" open><summary>${t('simple.explain.title')}</summary>${pic}${lines.map(L).join('')}
-    <p class="rule">${t('simple.explain.rampRule')}</p><p class="ex">♿ ${t('simple.explain.rampEx')}</p><p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
+    <p class="rule">${t('simple.explain.rampRule')}</p><p class="ex">♿ ${t('simple.explain.rampEx')}</p>${goldenHTML('force')}<p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
 }
 
 // Where things are on the ramp at distance d from the foot of the board (negative: on the sand).
@@ -935,7 +943,7 @@ function explainHTML(p) {
   return `<details class="explain" open><summary>${t('bench.explain.title')}</summary>${pics}
     ${lines.map((l) => `<p>${esc(l)}</p>`).join('')}
     <p class="rule">${t(e.mode === 'force' ? 'bench.explain.ruleForce' : 'bench.explain.ruleSpeed')}</p>
-    <p class="ex">🚲 ${t(e.mode === 'force' ? 'bench.explain.exForce' : 'bench.explain.exSpeed')}</p><p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
+    <p class="ex">🚲 ${t(e.mode === 'force' ? 'bench.explain.exForce' : 'bench.explain.exSpeed')}</p>${goldenHTML(e.mode === 'force' ? 'force' : 'speed')}<p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
 }
 
 function benchRun(predicted) {
