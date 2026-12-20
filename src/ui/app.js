@@ -320,8 +320,8 @@ function simpleHTML() {
   const crate = p.kind === 'lever' && !p.cards && !p.calc
     ? ''
     : `<div class="crate ${p.cards ? 'piccards' : ''} ${p.calc ? 'numpad' : ''}">${p.choices.map((c) => {
-      const label = p.calc ? t(`simple.unit.${p.kind}`, { n: c }) : t(`simple.labels.${p.kind}.${c}`);
-      const icon = p.calc ? `<b class="bignum">${c}</b>` : p.kind === 'choose' ? (c === 'lever' ? leverCardIcon(2, 10) : rampCardIcon(3, p.options.ramp)) : p.kind === 'lever' ? leverCardIcon(c, p.fields) : p.kind === 'ramp' && p.cards ? rampCardIcon(c, p) : p.kind === 'ramp' ? boardIcon(c) : MACHINES[p.kind].icon(p, c);
+      const label = p.calc ? t(`simple.${c === 1 && ['lever', 'pulley'].includes(p.kind) ? 'unitOne' : 'unit'}.${p.kind}`, { n: c }) : t(`simple.labels.${p.kind}.${c}`);
+      const icon = p.calc ? `<b class="bignum">${c}</b>` : p.kind === 'choose' ? optionIcon(p.options[c]) : p.kind === 'lever' ? leverCardIcon(c, p.fields) : p.kind === 'ramp' && p.cards ? rampCardIcon(c, p) : p.kind === 'ramp' ? boardIcon(c) : MACHINES[p.kind].icon(p, c);
       return `<button class="part ${g.choice === c ? 'sel' : ''} ${mk.crossed.includes(c) ? 'crossed' : ''} ${mk.ghost === c ? 'ghost' : ''}" data-act="spPick" data-c="${c}" aria-label="${esc(label)}">${icon}<span class="plabel ${label.length > 8 ? 'long' : ''}">${esc(label)}</span></button>`;
     }).join('')}</div>`;
   const chips = p.concept ? '' : `<div class="chips"><span class="chip arm">💪 ${t('bench.arm', { n: p.strength })}</span><span class="chip wt">${t(`simple.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span>
@@ -343,6 +343,12 @@ function simpleHTML() {
   </div>`;
 }
 
+function optionIcon(q) {
+  if (q.kind === 'lever') return leverCardIcon(q.pick, q.fields);
+  if (q.kind === 'ramp') return rampCardIcon(q.pick, q);
+  return MACHINES[q.kind].icon(q, q.pick);
+}
+
 function sceneHTML(g0, o) {
   const { p, g } = shown(g0);
   return isMachine(p.kind) ? MACHINES[p.kind].scene(p, g, o) : simpleSVG(p, g, o);
@@ -356,9 +362,9 @@ function simpleHelpText(g) {
 }
 
 function chooseExplainHTML(p) {
-  const e = (k) => t(`simple.explain.${k}`);
-  return `<details class="explain" open><summary>${t('simple.explain.title')}</summary><p>${esc(e('chooseLever'))}</p><p>${esc(e('chooseRamp'))}</p>
-    <p class="rule">${esc(e('chooseRule'))}</p><p class="ex">🚚 ${esc(e('chooseEx'))}</p></details>`;
+  const e = (k) => t(`simple.explain.choose.${p.id}.${k}`);
+  return `<details class="explain" open><summary>${t('simple.explain.title')}</summary><p>${esc(e('a'))}</p><p>${esc(e('b'))}</p>
+    <p class="rule">${esc(e('rule'))}</p><p class="ex">${e('icon')} ${esc(e('ex'))}</p></details>`;
 }
 
 function machineExplainHTML(p) {
@@ -1048,7 +1054,7 @@ function animate(res, stage, done) {
 function shown(g) {
   const p = g.puzzle;
   if (p.kind !== 'choose') return { p, g };
-  if (g.choice == null) return { p: p.options.ramp, g: { ...g, puzzle: p.options.ramp, choice: null }, empty: true };
+  if (g.choice == null) return { p: p.options[p.show], g: { ...g, puzzle: p.options[p.show], choice: null }, empty: true };
   const q = p.options[g.choice];
   return { p: q, g: { ...g, puzzle: q, choice: q.pick } };
 }

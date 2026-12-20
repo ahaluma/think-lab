@@ -9,7 +9,9 @@ describe('world', () => {
     expect(strand.map((p) => p.id)).toEqual(['e1', 'e2', 's1', 's2', 'c1', 'c2', 'f1']);
     expect(strand.map((p) => p.kind)).toEqual(['lever', 'ramp', 'lever', 'ramp', 'lever', 'ramp', 'choose']);
     expect(strand.map((p) => p.stage)).toEqual([1, 1, 2, 2, 3, 3, 'final']);
-    expect(ISLANDS[1].stops.map((s) => s.puzzle.kind)).toEqual(['wheel', 'pulley']);
+    const brunnen = ISLANDS[1].stops.map((s) => s.puzzle);
+    expect(brunnen.map((p) => p.id)).toEqual(['e3', 'e4', 's3', 's4', 'c3', 'c4', 'f2']);
+    expect(brunnen.map((p) => p.stage)).toEqual([1, 1, 2, 2, 3, 3, 'final']);
     expect(ISLANDS[2].stops.slice(0, 2).map((s) => s.puzzle.kind)).toEqual(['geardiff', 'gearsame']);
   });
 
