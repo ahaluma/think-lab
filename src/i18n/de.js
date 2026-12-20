@@ -452,6 +452,13 @@ export default {
     step: 'Schau auf den gestrichelten Umriss. Genau dort hin!',
     stepDone: 'Jetzt stimmt es. Drück auf Start!',
     loadIcon: { rock: '🪨', barrel: '🛢️', bucket: '🪣', sack: '🎒', mill: '⚙️', flour: '🌾' },
+    golden: {
+      title: 'Goldene Regel der Mechanik:',
+      force: 'Was du an Kraft sparst, musst du an Weg zusetzen. Die Arbeit selbst wird nicht weniger, sie wird nur leichter.',
+      speed: 'Hier ist es andersherum: Du gewinnst Tempo und Weg, dafür brauchst du mehr Kraft. Die Arbeit bleibt gleich.',
+      dir: 'Hier sparst du keine Kraft. Die Maschine ändert nur die Richtung oder bringt die Kraft an einen anderen Ort.',
+      all: 'Jede Maschine tauscht: weniger Kraft gegen mehr Weg, oder mehr Tempo gegen mehr Kraft. Arbeit spart keine Maschine.',
+    },
     explain: {
       title: 'So funktioniert es',
       note: 'Genau genommen: Kraft misst man in Newton, nicht in kg. 1 kg drückt mit etwa 10 Newton nach unten. Wir sagen hier einfacher „15 kg schaffen“, wie auf einer Waage. Außerdem rechnen wir ohne Reibung und ohne das Gewicht von Brett, Seil und Rädern. In echt brauchst du deshalb etwas mehr Kraft.',
