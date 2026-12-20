@@ -398,3 +398,57 @@ export const MACHINES = {
 };
 MACHINES.belt = { scene: beltScene, animate: beltAnim, end: () => ({ lift: 80, rots: [0, 0] }), icon: beltIcon };
 export const isMachine = (kind) => kind in MACHINES;
+
+// ------------------------------------------------------------------ one-sided lever: the wheelbarrow
+// The wheel is the pivot. Load and hands are on the same side of it: load d pieces from the wheel,
+// hands L pieces. Lift at the handles = weight × d : L. Side view, drawn in the barrow's own frame
+// (wheel centre = 0,0, handles along +x) and rotated about the wheel when the child lifts.
+const BR = { gy: 240, wx: 100, r: 22, span: 220, kidX: 350, s: 118 };
+function barrowBody(p, d, o) {
+  const { r, span } = BR;
+  const px = span / p.length;
+  const t0 = 0.45 * px;
+  const t1 = Math.min(span - 24, (p.length - 0.5) * px);
+  const spin = o.spin ?? 0;
+  const spokes = [0, 60, 120].map((a) => `<path d="M${(-r * Math.cos(rad(a + spin))).toFixed(1)} ${(-r * Math.sin(rad(a + spin))).toFixed(1)} L${(r * Math.cos(rad(a + spin))).toFixed(1)} ${(r * Math.sin(rad(a + spin))).toFixed(1)}" stroke="${INK}" stroke-width="2" opacity=".6"/>`).join('');
+  const tray = `<path d="M${t0 - 10} -40 L${t0} -6 H${t1} L${t1 + 8} -40z" fill="#6FA8DC" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const sack = (x, cls = '') => `<g class="${cls}" transform="translate(${x.toFixed(1)} -6)"><path d="M-17 0 q-5 -22 4 -30 h26 q9 8 4 30z" fill="#E8D3A3" stroke="${INK}" stroke-width="2.5"/><path d="M-6 -30 q6 -7 12 0" stroke="${INK}" stroke-width="2" fill="none"/></g>`;
+  const logs = (x) => `<g transform="translate(${x.toFixed(1)} -6)">${[[-12, -6], [0, -6], [12, -6], [-6, -16], [6, -16], [0, -26]].map(([lx, ly]) => `<circle cx="${lx}" cy="${ly}" r="6" fill="#C98B4E" stroke="${INK}" stroke-width="2"/><circle cx="${lx}" cy="${ly}" r="2" fill="#8A5A2B"/>`).join('')}</g>`;
+  const load = d == null ? '' : p.load === 'wood' ? logs(d * px) : sack(d * px);
+  const ghost = o.ghost != null ? `<g opacity=".45" stroke-dasharray="4 4">${sack(o.ghost * px)}</g>` : '';
+  const ticks = p.concept ? '' : Array.from({ length: p.length + 1 }, (_, i) => `<path d="M${i * px} 4 v6" stroke="${INK}" stroke-width="1.5"/><text x="${i * px}" y="22" text-anchor="middle" class="sp-dim">${i}</text>`).join('');
+  return `<path d="M0 0 L${span} 0" stroke="#8A5A2B" stroke-width="7" stroke-linecap="round"/><path d="M${span - 18} 0 H${span + 4}" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>
+    <path d="M${0.62 * span} 0 V${r}" stroke="#8A5A2B" stroke-width="6" stroke-linecap="round"/>
+    ${tray}${ghost}${load}${ticks}
+    <g><circle r="${r}" fill="#3A3F55" stroke="${INK}" stroke-width="2.5"/><circle r="${r - 6}" fill="#9AA3B5" stroke="${INK}" stroke-width="1.5"/>${spokes}<circle r="4" fill="${INK}"/></g>`;
+}
+function barrowScene(p, g, o) {
+  const { gy, wx, r, span, kidX, s } = BR;
+  const a = o.tilt ?? 0; // degrees, negative = handles up
+  const shift = o.shift ?? 0;
+  const cy = gy - r;
+  const hx = wx + shift + span * Math.cos(rad(a));
+  const hy = cy + span * Math.sin(rad(a));
+  const k = kid(kidX + shift, gy, s);
+  const bed = `<path d="M-60 ${gy} q40 -26 90 -8 q30 -14 60 4" fill="#7BBF5A" stroke="${INK}" stroke-width="2"/><path d="M-30 ${gy - 14} l6 -14 M10 ${gy - 16} l-4 -14 M50 ${gy - 8} l4 -12" stroke="#3E8E3A" stroke-width="3" stroke-linecap="round"/>`;
+  const hill = `<path d="M180 ${gy} Q300 ${gy - 140} ${W + 400} ${gy - 120} V${gy}z" fill="#BFE3A0" opacity=".7"/>`;
+  return `<svg class="simple barrow" viewBox="0 0 ${W} ${H}" role="img" aria-label="Schubkarre"><defs>${arrowDefs()}</defs>${ground(gy, '#CDEBFA', '#C9E59A')}${hill}${bed}
+    <g class="mb-body" transform="translate(${(wx + shift).toFixed(1)} ${cy}) rotate(${a.toFixed(2)})">${barrowBody(p, g.choice, o)}</g>
+    <g class="mw-kid ${o.strain ? 'strain' : ''}">${k.body}<path d="${armPath(k.shoulder, { x: hx, y: hy })}" stroke="${INK}" stroke-width="${k.sw}" stroke-linecap="round" fill="none"/></g>
+    ${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
+}
+function barrowAnim(svg, p, choice, out, redraw) {
+  if (!out.ok) return { T: 1500, strain: true, frame: (q) => redraw({ tilt: q > 0.15 && q < 0.85 ? -Math.abs(Math.sin(q * 45)) * 1.5 : 0 }) };
+  return { T: 3000, frame: (q) => {
+    const up = ease(c01(q / 0.3));
+    const go = ease(c01((q - 0.3) / 0.7));
+    const shift = -70 * go;
+    redraw({ tilt: -10 * up, shift, spin: (-shift / BR.r) * (180 / Math.PI) });
+  } };
+}
+function barrowIcon(p, c) {
+  const L = 44;
+  const x = 8 + (c / p.length) * L;
+  return `<svg viewBox="0 0 60 40" width="58" height="40" aria-hidden="true"><path d="M8 30 H54" stroke="#8A5A2B" stroke-width="3" stroke-linecap="round"/><path d="M11 16 L13 28 H46 L48 16z" fill="#6FA8DC" stroke="${INK}" stroke-width="2"/><circle cx="8" cy="31" r="6" fill="#3A3F55" stroke="${INK}" stroke-width="2"/><path d="M${x - 6} 27 q-2 -9 2 -12 h8 q4 3 2 12z" fill="#E8D3A3" stroke="${INK}" stroke-width="1.8"/></svg>`;
+}
+MACHINES.barrow = { scene: barrowScene, animate: barrowAnim, end: () => ({ tilt: -10, shift: -70, spin: (70 / BR.r) * (180 / Math.PI) }), icon: barrowIcon };

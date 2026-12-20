@@ -351,6 +351,24 @@ STRAND.push(
   },
 );
 
+// Island 5, Hebel-Hügel, part 1: the one-sided lever (wheelbarrow). The wedge follows.
+STRAND.push(
+  {
+    // Stage 1: three pictures, only the place of the sack differs. 60 kg × 1 : 6 = 10 kg.
+    id: 'e9', stage: 1, kind: 'barrow', load: 'sack', cards: true, concept: true,
+    weight: 60, strength: 20, length: 6, choices: [1, 3, 5], solution: 1,
+  },
+  {
+    // Stage 2: put the firewood roughly where it is light enough. Near the wheel works, the middle does not.
+    id: 's9', stage: 2, kind: 'barrow', load: 'wood', concept: true,
+    weight: 72, strength: 30, length: 6, choices: [1, 2, 3, 4, 5], solution: 1, // 12 kg, 24 kg ok; 36 kg too heavy
+  },
+  {
+    // Stage 3: how far from the wheel may the sack lie at most? 60 × ? : 6 = 20, so 2 pieces.
+    id: 'c9', stage: 3, kind: 'barrow', load: 'sack', calc: true,
+    weight: 60, strength: 20, length: 6, choices: [2, 3, 4, 5], solution: 2,
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -361,3 +379,4 @@ export const BRUNNEN_ORDER = pick(['e3', 'e4', 's3', 's4', 'c3', 'c4', 'f2']); /
 export const GEAR_PICK = pick(['s6', 'e6']); // gears: strength (small drives big), speed (big drives small)
 export const GEAR_CALC = pick(['c5', 'c6', 'f3']);
 export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); // pulley block and belt
+export const HUEGEL_ORDER = pick(['e9', 's9', 'c9']); // wheelbarrow first; the wedge and the final task follow
