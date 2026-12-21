@@ -12,7 +12,7 @@ import { benchSVG, LIFT, PER_TURN, U } from './benchsvg.js';
 import { simpleSVG, boardIcon, leverCardIcon, rampCardIcon, leverGeom, leverPoints, rampGeom, RP, BARREL_R, KID_GAP, LV, GAUGE, gaugeScale, armPath } from './simplesvg.js';
 import { MACHINES, isMachine } from './machinesvg.js';
 import { startSimple, choose as spChoose, attempt as spAttempt, outcomeKey as spKey, simpleHelp, askSimpleHelp, simpleMarks, simpleStars } from '../game/simplegame.js';
-import { tryIt } from '../sim/simple.js';
+import { tryIt, chainForce as chainForceOf } from '../sim/simple.js';
 import { pathToDrum, GEAR_R, PULLEY_R } from '../sim/bench.js';
 import { startPuzzle, inventory, place, remove, addBelt, removeBeltsAt, flipCrank, undo, run } from '../game/board.js';
 import { LAWS, newEntry, review } from '../game/notebook.js';
@@ -229,7 +229,7 @@ function puzzleHTML() {
   </div>`;
 }
 
-const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge', 'slip'];
+const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge', 'slip', 'chain'];
 function masteryHTML() {
   const rows = MASTER_LINES.map((m) => {
     const n = masteryLevel(S.save, m);
@@ -415,7 +415,20 @@ function machineExplainHTML(p, choice) {
   let ex;
   let icon;
   const gold = p.kind === 'gearsame' || (p.kind === 'pulley' && p.solution === 1) ? 'dir' : p.speed ? 'speed' : 'force';
-  if (p.kind === 'slip') {
+  if (p.kind === 'chain') {
+    const c = choice != null && tryIt(p, choice).ok ? choice : p.solution;
+    const [a, b, pc, d] = p.combos[c];
+    const kg = b / a;
+    const kb = d / pc;
+    lines = [e('chainG', { a, b, k: fmtN(kg) }), e('chainB', { c: pc, d, k: fmtN(kb) }), e('chainK', { kg: fmtN(kg), kb: fmtN(kb), k: fmtN(kg * kb), w: p.weight, f: fmtN(p.weight / (kg * kb)) })];
+    const wrong = p.choices.find((x) => tryIt(p, x).why === 'heavy');
+    if (wrong != null) {
+      const [a2, b2, c2, d2] = p.combos[wrong];
+      lines.push(e('chainOther', { k2: fmtN((b2 / a2) * (d2 / c2)), f2: fmtN(chainForceOf(p, wrong)), s: p.strength }));
+    }
+    lines.push(e('chainWay', { k: fmtN(kg * kb) }));
+    [rule, ex, icon] = [e('chainRule'), e('chainEx'), '⚓'];
+  } else if (p.kind === 'slip') {
     const n = choice != null && tryIt(p, choice).ok ? choice : p.solution;
     const r = p.length / p.height;
     const wr = p.weight / r;

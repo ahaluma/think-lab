@@ -571,6 +571,7 @@ function slipScene(p, g, o) {
 }
 function slipAnim(svg, p, n, out, redraw) {
   const full = p.length - SL.boat;
+  if (out.why === 'nofit') return { T: 1400, frame: () => redraw({ at: 0, used: 0 }) };
   if (out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ at: q > 0.2 && q < 0.85 ? Math.abs(Math.sin(q * 50)) * 0.05 : 0, used: 0 }) };
   const maxAt = out.why === 'short' ? Math.min(full, p.rope / n) : full;
   return { T: out.why === 'short' ? 2800 : 3200, frame: (q) => {
@@ -584,3 +585,62 @@ function slipIcon(p, n) {
   return `<svg viewBox="0 0 60 40" width="58" height="40" aria-hidden="true"><path d="M4 36 L52 12" stroke="#8A5A2B" stroke-width="3"/><path d="M10 30 L26 22 L28 16 L12 24z" fill="#E86A4A" stroke="${INK}" stroke-width="1.5"/>${offs.map((y) => `<path d="M27 ${y - 2} L52 ${y - 14}" stroke="#6E4422" stroke-width="1.4"/>`).join('')}<text x="44" y="38" font-size="10" font-weight="800" fill="${INK}">${n}×</text></svg>`;
 }
 MACHINES.slip = { scene: slipScene, animate: slipAnim, end: (p, n) => ({ at: p.length - SL.boat, used: (p.length - SL.boat) * n }), icon: slipIcon };
+
+// ------------------------------------------------------------------ chain: gears, then a belt, lifting the anchor at the shipyard
+// The crank turns gear A, A drives gear B. A small pulley sits on B's axle, a belt runs to the big drum pulley D.
+const CH = { y: 112, xa: 62, kg: 1.5, kb: 1.4, xd: 300, gy: 250 };
+function anchorShape() {
+  return `<path d="M0 0 V34 M-14 8 H14 M-20 26 Q0 50 20 26 M-20 26 l-5 -6 M20 26 l5 -6" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round"/><circle r="5" fill="#9AA3B5" stroke="${INK}" stroke-width="2"/>`;
+}
+function chainScene(p, g, o) {
+  const combo = g.choice != null ? p.combos[g.choice] : null;
+  const { y, xa, kg, kb, xd, gy } = CH;
+  const rots = o.rots || [0, 0, 0];
+  const lift = o.lift || 0;
+  let rig = `<text x="${W / 2}" y="${y}" text-anchor="middle" class="sp-dim">${p.calc ? 'Rechne und tippe die Zahl an.' : p.cards || p.pick ? 'Tippe auf ein Bild.' : 'Wähle aus der Kiste.'}</text>`;
+  if (combo) {
+    const [a, b, c, d] = combo;
+    const ra = a * kg;
+    const rb = b * kg;
+    const rc = c * kb;
+    const rd = d * kb;
+    const xb = xa + ra + rb + 3;
+    const ropeX = xd + 12;
+    const anchorY = gy - 46 - lift;
+    const dims = p.calc ? `<text x="${xa}" y="${y + ra + 18}" text-anchor="middle" class="sp-dim">${a} Zähne</text><text x="${xb}" y="${y + Math.max(rb, rc) + 18}" text-anchor="middle" class="sp-dim">${b} Zähne · ${c} cm</text><text x="${xd}" y="${y - rd - 8}" text-anchor="middle" class="sp-dim">${d} cm</text>` : '';
+    rig = `<path d="${beltPath(xb, rc, xd, rd, y, false)}" stroke="#3A2A1E" stroke-width="4" fill="none"/>
+      <path d="M${ropeX} ${y} V${anchorY}" stroke="#6E4422" stroke-width="2.5"/>
+      <g transform="translate(${xb} ${y})">${pulleyWheel(rc, '#FFE08A', rots[1])}</g>
+      <g transform="translate(${xb} ${y}) rotate(${rots[1].toFixed(1)})" opacity=".92">${gear(rb, b, '#F7A9C4')}</g>
+      <g transform="translate(${xb} ${y})"><circle r="${Math.min(rc, rb) * 0.55}" fill="#FFE08A" stroke="${INK}" stroke-width="2"/><circle r="3" fill="${INK}"/></g>
+      <g transform="translate(${xa} ${y}) rotate(${rots[0].toFixed(1)})">${gear(ra, a, '#7FD3C4')}<path d="M0 0 L0 ${-ra - 24}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="${-ra - 24}" r="6" fill="#C98B4E" stroke="${INK}" stroke-width="2"/></g>
+      <g transform="translate(${xd} ${y})">${pulleyWheel(rd, '#F7A9C4', rots[2])}<circle r="12" fill="#C98B4E" stroke="${INK}" stroke-width="2"/></g>
+      ${dims}
+      <g transform="translate(${ropeX} ${anchorY})">${anchorShape()}${p.concept ? '' : `<text x="26" y="20" font-size="11" font-weight="800">${p.weight} kg</text>`}</g>`;
+  }
+  return `<svg class="simple chain" viewBox="0 0 ${W} ${H}" role="img" aria-label="Anker an der Werft"><defs>${arrowDefs()}</defs>
+    <rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#CFE8F6"/><rect x="-400" y="${gy - 30}" width="${W + 800}" height="600" fill="#8FD0EE"/>
+    <rect x="-400" y="${gy - 34}" width="${xd - 30 + 400}" height="14" fill="#B07A45" stroke="${INK}" stroke-width="2"/>
+    <rect x="${xa - 8}" y="${y}" width="16" height="${gy - 34 - y}" fill="#8A5A2B" stroke="${INK}" stroke-width="2"/><rect x="${xd - 8}" y="${y}" width="16" height="${gy - 70 - y}" fill="#8A5A2B" stroke="${INK}" stroke-width="2"/><path d="M${xd} ${gy - 70} L${xd - 30} ${gy - 34}" stroke="#8A5A2B" stroke-width="8"/>
+    ${rig}<text x="12" y="${gy + 22}" class="sp-dim">Du drehst die Kurbel ↻</text>${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
+}
+function chainAnim(svg, p, choice, out, redraw) {
+  const [a, b, c, d] = p.combos[choice];
+  if (out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ rots: [Math.sin(q * 60) * 3, 0, 0], lift: 0 }) };
+  return { T: 3200, frame: (q) => {
+    const e = ease(c01((q - 0.1) / 0.85));
+    const ta = 360 * 3 * e;
+    const tb = (-ta * a) / b;
+    redraw({ rots: [ta, tb, (tb * c) / d], lift: 90 * e });
+  } };
+}
+function chainIcon(p, ch) {
+  const [a, b, c, d] = p.combos[ch];
+  const ra = a * 0.42;
+  const rb = b * 0.42;
+  const rc = c * 0.4;
+  const rd = d * 0.4;
+  const xb = 4 + ra + rb + 1;
+  return `<svg viewBox="0 0 66 40" width="56" height="34" aria-hidden="true"><path d="${beltPath(xb, rc, 52, rd, 20, false)}" stroke="#3A2A1E" stroke-width="2" fill="none"/><circle cx="${4 + ra}" cy="20" r="${ra}" fill="#7FD3C4" stroke="${INK}" stroke-width="2"/><circle cx="${xb}" cy="20" r="${rb}" fill="#F7A9C4" stroke="${INK}" stroke-width="2"/><circle cx="${xb}" cy="20" r="${rc}" fill="#FFE08A" stroke="${INK}" stroke-width="1.5"/><circle cx="52" cy="20" r="${rd}" fill="#F7A9C4" stroke="${INK}" stroke-width="2"/></svg>`;
+}
+MACHINES.chain = { scene: chainScene, animate: chainAnim, end: () => ({ lift: 90 }), icon: chainIcon };

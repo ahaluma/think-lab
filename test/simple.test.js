@@ -242,3 +242,28 @@ describe('ramp and pulley block in one chain (slipway)', () => {
     for (const id of ['e11', 's11', 'c11']) expect(solutions(P[id]), id).toEqual([P[id].solution]);
   });
 });
+
+describe('gear and belt chain', () => {
+  const P = (id) => STRAND.find((q) => q.id === id);
+  it('only both together lift the anchor in the picture task', () => {
+    expect(tryIt(P('e12'), 'gear').why).toBe('heavy');
+    expect(tryIt(P('e12'), 'belt').why).toBe('heavy');
+    expect(tryIt(P('e12'), 'both').force).toBe(15);
+  });
+  it('one part the wrong way round cancels the other', () => {
+    const p = P('s12');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['upup']);
+    expect(tryIt(p, 'gearback').force).toBe(135);
+  });
+  it('the factors multiply: 3 × 2 = 6', () => {
+    const p = P('c12');
+    expect(tryIt(p, 10).why).toBe('heavy');
+    expect(tryIt(p, 20)).toMatchObject({ ok: true, force: 30 });
+    expect(tryIt(p, 30).why).toBe('slow');
+  });
+  it('the final task needs the winch', () => {
+    const p = P('f6');
+    expect(tryIt(p, 'slip').why).toBe('nofit');
+    expect(tryIt(p, 'chain').ok).toBe(true);
+  });
+});
