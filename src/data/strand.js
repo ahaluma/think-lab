@@ -413,6 +413,37 @@ STRAND.push(
   },
 );
 
+// Island 6, Werft, part 2: gears, then a belt on the same axle (a chain of two transmissions) lifting the anchor.
+// combos: [crank gear teeth, second gear teeth, small pulley cm on its axle, drum pulley cm]
+STRAND.push(
+  {
+    // Stage 1: gears alone ×3 (45 kg), belt alone ×3 (45 kg), both ×9 (15 kg).
+    id: 'e12', stage: 1, kind: 'chain', load: 'anchor', cards: true, concept: true,
+    weight: 135, strength: 20, choices: ['gear', 'belt', 'both'], solution: 'both',
+    combos: { gear: [8, 24, 10, 10], belt: [12, 12, 10, 30], both: [8, 24, 10, 30] },
+  },
+  {
+    // Stage 2: both parts must go small → big. One part the wrong way round cancels the other.
+    id: 's12', stage: 2, kind: 'chain', load: 'anchor', concept: true,
+    weight: 135, strength: 20, choices: ['same', 'gearback', 'beltback', 'upup'], solution: 'upup',
+    combos: { same: [12, 12, 10, 10], gearback: [24, 8, 10, 30], beltback: [8, 24, 30, 10], upup: [8, 24, 10, 30] },
+  },
+  {
+    // Stage 3: gears 8 → 24 (×3). 180 kg : 30 kg = 6, so the belt must give ×2: 10 cm → 20 cm.
+    id: 'c12', stage: 3, kind: 'chain', load: 'anchor', calc: true,
+    weight: 180, strength: 30, choices: [10, 20, 30, 40], solution: 20,
+    combos: { 10: [8, 24, 10, 10], 20: [8, 24, 10, 20], 30: [8, 24, 10, 30], 40: [8, 24, 10, 40] },
+  },
+  {
+    // Final task: the anchor hangs straight down under the jetty. A ramp can't reach it; the gear chain can.
+    id: 'f6', stage: 'final', kind: 'choose', cards: true, concept: true, choices: ['slip', 'chain'], solution: 'chain', show: 'chain',
+    options: {
+      slip: { id: 'f6', kind: 'slip', load: 'boat', weight: 180, strength: 20, height: 2, length: 6, rope: 40, choices: [4], pick: 4, fail: 'nofit', concept: true },
+      chain: { id: 'f6', kind: 'chain', weight: 180, strength: 20, combos: { both: [8, 24, 10, 30] }, choices: ['both'], pick: 'both', concept: true },
+    },
+    strength: 20,
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -424,4 +455,4 @@ export const GEAR_PICK = pick(['s6', 'e6']); // gears: strength (small drives bi
 export const GEAR_CALC = pick(['c5', 'c6', 'f3']);
 export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); // pulley block and belt
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
-export const WERFT_ORDER = pick(['e11', 's11', 'c11']); // ramp + pulley block first; gears + belt follow
+export const WERFT_ORDER = pick(['e11', 'e12', 's11', 's12', 'c11', 'c12', 'f6']); // ramp + pulley block, zipped with gears + belt

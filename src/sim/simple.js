@@ -59,6 +59,11 @@ export const lastTurnsSame = (n) => n % 2 === 1;
 /** One gear driving another: [driver teeth, driven teeth]. Force grows by driven / driver. */
 export const gearPairForce = (p, [a, b]) => (p.weight * a) / b;
 
+/** Gears then belt: crank gear a teeth drives b, a pulley c cm on b's axle drives the drum pulley d cm. */
+export const chainForce = (p, c) => {
+  const [a, b, cc, d] = p.combos[c];
+  return (p.weight * a * cc) / (b * d);
+};
 const ok = (force, extra = {}) => ({ ok: true, why: null, force, ...extra });
 const bad = (why, force, extra = {}) => ({ ok: false, why, force, ...extra });
 
@@ -114,6 +119,13 @@ export function tryIt(p, choice) {
       if (!strong(force)) return bad('heavy', force, { rope });
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
+    }
+    case 'chain': {
+      // gears, then a belt on the same axle: both factors multiply
+      const force = chainForce(p, choice);
+      if (!strong(force)) return bad('heavy', force);
+      if (p.calc && p.combos[choice][3] > p.combos[p.solution][3]) return bad('slow', force);
+      return ok(force);
     }
     case 'gearsame': {
       const force = p.weight; // equal gears: the force stays the same
