@@ -688,6 +688,7 @@ function rackScene(p, g, o) {
 function rackAnim(svg, p, choice, out, redraw) {
   const { Rp, rp } = rackGeom(p, p.combos[choice]);
   if (out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ rot: Math.sin(q * 60) * 3, lift: 0 }) };
+  if (out.why === 'nofit' && !p.wall) return { T: 1400, frame: (q) => redraw({ rot: 0, lift: 0, wrong: q > 0.6 }) };
   if (out.why === 'nofit') {
     // the long crank swings round until it hits the wall on the left
     const stop = -Math.acos(Math.min(1, (RK.px - RK.wallX) / Rp)) * (180 / Math.PI);
@@ -708,3 +709,95 @@ function rackIcon(p, c) {
   return `<svg viewBox="0 0 64 40" width="58" height="36" aria-hidden="true"><path d="M${cx} 20 H${cx - Rp}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="20" r="${rp}" fill="#FFE08A" stroke="${INK}" stroke-width="2"/><rect x="${cx + rp}" y="3" width="5" height="34" fill="#9AA3B5" stroke="${INK}" stroke-width="1.5"/><rect x="${cx + rp + 7}" y="14" width="${Math.max(4, 50 - cx - rp)}" height="22" fill="#8A5A2B" stroke="${INK}" stroke-width="1.5"/></svg>`;
 }
 MACHINES.rack = { scene: rackScene, animate: rackAnim, end: () => ({ lift: 92, rot: 0 }), icon: rackIcon };
+
+// ------------------------------------------------------------------ bevel gears: round the corner in the clock tower
+// Side view. The crank turns a lying shaft; a bevel gear on it drives a bevel gear on a standing shaft.
+// The standing shaft winds the rope on a drum; the rope runs over a pulley and lifts the bell.
+const BV = { Ox: 180, Oy: 214, k: 1.4, cx: 36, drumY: 58, pulX: 334, gy: 252 };
+function bevelGeom(p, combo) {
+  const [a, b, how] = combo;
+  // as big as the scene allows, the same scale for every choice of one station so sizes compare
+  const k = Math.min(2.2, 140 / Math.max(...Object.values(p.combos).map((c) => c[1])));
+  return { a, b, how, ra: a * k, rb: b * k };
+}
+function bellShape(w) {
+  return `<path d="M${-w / 2} 46 Q${-w / 2 + 4} 8 0 4 Q${w / 2 - 4} 8 ${w / 2} 46 Z" fill="#E7B93C" stroke="${INK}" stroke-width="2.5"/><path d="M${-w / 2 - 4} 46 H${w / 2 + 4}" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><circle cy="50" r="5" fill="#B8862A" stroke="${INK}" stroke-width="2"/><path d="M0 4 V-2" stroke="${INK}" stroke-width="3"/>`;
+}
+function bevelScene(p, g, o) {
+  const combo = g.choice != null ? p.combos[g.choice] : null;
+  const { Ox, Oy, cx, drumY, pulX, gy } = BV;
+  const lift = o.lift || 0;
+  const ta = o.ta || 0;
+  const back = `<rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#E8DCC8"/>
+    <rect x="-400" y="${gy}" width="${W + 800}" height="600" fill="#9C8F7A" stroke="${INK}" stroke-width="2"/>
+    ${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M-400 ${gy - 30 - i * 40} H${W + 400}" stroke="#CDBFA6" stroke-width="2"/>`).join('')}
+    <rect x="-400" y="${drumY - 30}" width="${W + 800}" height="10" fill="#8A5A2B" stroke="${INK}" stroke-width="2"/>`;
+  let rig = `<text x="${W / 2}" y="${Oy - 60}" text-anchor="middle" class="sp-dim">${p.calc ? 'Rechne und tippe die Zahl an.' : p.cards || p.pick ? 'Tippe auf ein Bild.' : 'Wähle aus der Kiste.'}</text>`;
+  if (combo) {
+    const { a, b, how, ra, rb } = bevelGeom(p, combo);
+    const tb = how === 'spur' ? 0 : (ta * a) / b;
+    const side = how === 'R' ? 1 : -1; // where the lying gear sits: left of the corner (right way) or right of it
+    const t = Math.min(24, rb * 0.6, ra * 0.9);
+    const fx = Ox + side * rb; // face of the lying gear
+    const fy = Oy - ra; // face of the standing gear
+    let gears;
+    if (how === 'spur') {
+      // flat gears: the edges point past each other and never mesh
+      gears = `<rect x="${fx - 5}" y="${Oy - ra}" width="10" height="${2 * ra}" fill="#7FD3C4" stroke="${INK}" stroke-width="2"/>
+        ${Array.from({ length: 5 }, (_, i) => `<path d="M${fx - 5} ${Oy - ra + ((i + 0.5) * 2 * ra) / 5} h10" stroke="${INK}" stroke-width="1"/>`).join('')}
+        <rect x="${Ox - rb}" y="${fy - 22}" width="${2 * rb}" height="10" fill="#F7A9C4" stroke="${INK}" stroke-width="2"/>
+        ${Array.from({ length: 7 }, (_, i) => `<path d="M${Ox - rb + ((i + 0.5) * 2 * rb) / 7} ${fy - 22} v10" stroke="${INK}" stroke-width="1"/>`).join('')}`;
+    } else {
+      const ix = fx - side * t; // inner face of the lying gear
+      const ih = (ra * (rb - t)) / rb;
+      const iy = fy + t;
+      const iw = (rb * (ra - t)) / ra;
+      const mA = Oy - ra * 0.65 * Math.cos(rad(ta));
+      const mB = Ox + rb * 0.65 * Math.cos(rad(tb + 90)) * -side;
+      gears = `<path d="M${fx} ${Oy - ra} L${ix} ${Oy - ih} L${ix} ${Oy + ih} L${fx} ${Oy + ra} Z" fill="#7FD3C4" stroke="${INK}" stroke-width="2.5"/>
+        <path d="M${Ox - rb} ${fy} L${Ox + rb} ${fy} L${Ox + iw} ${iy} L${Ox - iw} ${iy} Z" fill="#F7A9C4" stroke="${INK}" stroke-width="2.5"/>
+        <circle cx="${fx - side * 3}" cy="${mA.toFixed(1)}" r="4" fill="${INK}"/><circle cx="${mB.toFixed(1)}" cy="${fy + 3}" r="4" fill="${INK}"/>`;
+    }
+    const shaftEnd = how === 'spur' ? fx : fx;
+    const crankY = Oy - 34 * Math.cos(rad(ta));
+    const ropeTop = drumY;
+    const bellTop = gy - 58 - lift;
+    const slack = o.wrong;
+    const dims = p.calc ? `<text x="${fx - side * 8}" y="${Oy + ra + 16}" text-anchor="middle" class="sp-dim">${a} Zähne</text><text x="${Ox - rb}" y="${fy - 6}" class="sp-dim">${b} Zähne</text>` : '';
+    rig = `<rect x="${Math.min(cx, shaftEnd)}" y="${Oy - 4}" width="${Math.abs(shaftEnd - cx)}" height="8" fill="#6E6E6E" stroke="${INK}" stroke-width="1.5"/>
+      <rect x="${Ox - 4}" y="${drumY}" width="8" height="${fy - (how === 'spur' ? 22 : 0) - drumY}" fill="#6E6E6E" stroke="${INK}" stroke-width="1.5"/>
+      <rect x="${Ox - 13}" y="${drumY - 18}" width="26" height="22" rx="3" fill="#C98B4E" stroke="${INK}" stroke-width="2"/>
+      <path d="M${Ox + 13} ${drumY - 8} H${pulX}" stroke="#6E4422" stroke-width="2.5"/>
+      <circle cx="${pulX}" cy="${drumY}" r="9" fill="#FFE08A" stroke="${INK}" stroke-width="2"/>
+      <path d="M${pulX + 9} ${drumY} ${slack ? `Q${pulX + 22} ${(drumY + bellTop) / 2} ${pulX + 9} ${bellTop}` : `V${bellTop}`}" stroke="#6E4422" stroke-width="2.5" fill="none"/>
+      <g transform="translate(${pulX + 9} ${bellTop})">${bellShape(48)}${p.concept ? '' : `<text x="-30" y="34" text-anchor="end" font-size="11" font-weight="800">${p.weight} kg</text>`}</g>
+      ${gears}
+      <path d="M${cx} ${Oy} V${crankY.toFixed(1)}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><circle cx="${cx}" cy="${crankY.toFixed(1)}" r="7" fill="#C98B4E" stroke="${INK}" stroke-width="2"/>
+      ${dims}${o.wrong ? `<text x="${Ox - 10}" y="${fy - 30}" font-size="28" font-weight="900" fill="#FF5A36">✗</text>` : ''}`;
+  }
+  return `<svg class="simple bevel" viewBox="0 0 ${W} ${H}" role="img" aria-label="Glocke im Uhrturm"><defs>${arrowDefs()}</defs>
+    ${back}${rig}<text x="12" y="${gy + 22}" class="sp-dim">Du drehst die Kurbel</text>${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
+}
+function bevelAnim(svg, p, choice, out, redraw) {
+  if (out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ ta: Math.sin(q * 60) * 6, lift: 0 }) };
+  if (out.why === 'nofit') return { T: 1800, frame: (q) => redraw({ ta: 360 * ease(c01(q / 0.7)), lift: 0, wrong: q > 0.7 }) };
+  if (out.why === 'wrongway') return { T: 2200, frame: (q) => redraw({ ta: 540 * ease(c01(q / 0.8)), lift: 0, wrong: q > 0.4 }) };
+  return { T: 3200, frame: (q) => {
+    const e = ease(c01((q - 0.1) / 0.85));
+    redraw({ ta: 360 * 4 * e, lift: 96 * e });
+  } };
+}
+function bevelIcon(p, c) {
+  const [a, b, how] = p.combos[c];
+  const ra = Math.max(4, a * 0.4);
+  const rb = Math.max(5, b * 0.4);
+  const Ox = 34;
+  const Oy = 34;
+  const side = how === 'R' ? 1 : -1;
+  const fx = Ox + side * rb;
+  const fy = Oy - ra;
+  if (how === 'spur') return `<svg viewBox="0 0 64 40" width="58" height="36" aria-hidden="true"><rect x="${fx - 2}" y="${Oy - ra}" width="4" height="${2 * ra}" fill="#7FD3C4" stroke="${INK}" stroke-width="1.5"/><rect x="${Ox - rb}" y="${fy - 8}" width="${2 * rb}" height="4" fill="#F7A9C4" stroke="${INK}" stroke-width="1.5"/></svg>`;
+  const t = Math.min(5, rb * 0.5, ra * 0.8);
+  return `<svg viewBox="0 0 64 40" width="58" height="36" aria-hidden="true"><path d="M${fx} ${Oy - ra} L${fx - side * t} ${Oy - (ra * (rb - t)) / rb} L${fx - side * t} ${Oy + (ra * (rb - t)) / rb} L${fx} ${Oy + ra}Z" fill="#7FD3C4" stroke="${INK}" stroke-width="1.5"/><path d="M${Ox - rb} ${fy} L${Ox + rb} ${fy} L${Ox + (rb * (ra - t)) / ra} ${fy + t} L${Ox - (rb * (ra - t)) / ra} ${fy + t}Z" fill="#F7A9C4" stroke="${INK}" stroke-width="1.5"/><path d="M${Ox} ${fy} V2" stroke="${INK}" stroke-width="2"/></svg>`;
+}
+MACHINES.bevel = { scene: bevelScene, animate: bevelAnim, end: () => ({ lift: 96, ta: 0 }), icon: bevelIcon };

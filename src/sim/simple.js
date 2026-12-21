@@ -125,6 +125,16 @@ export function tryIt(p, choice) {
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
     }
+    case 'bevel': {
+      // bevel gears carry the turning round a corner; flat gears on crossed axles cannot mesh
+      const [a, b, how] = p.combos[choice];
+      const force = (p.weight * a) / b;
+      if (how === 'spur') return bad('nofit', force);
+      if (how === 'R') return bad('wrongway', force);
+      if (!strong(force)) return bad('heavy', force);
+      if (p.calc && b > p.combos[p.solution][1]) return bad('slow', force);
+      return ok(force);
+    }
     case 'rack': {
       // a crank of R cm turns a small gear of r cm that pushes the toothed bar: turning becomes pushing
       const [R, r] = p.combos[choice];

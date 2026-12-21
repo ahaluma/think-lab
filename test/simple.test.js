@@ -288,3 +288,29 @@ describe('rack and pinion', () => {
     expect(tryIt(p, 8).why).toBe('heavy');
   });
 });
+
+describe('bevel gears', () => {
+  const P = (id) => STRAND.find((q) => q.id === id);
+  it('flat gears on a corner do not mesh', () => {
+    const p = P('e14');
+    expect(tryIt(p, 'spur').why).toBe('nofit');
+    expect(tryIt(p, 'down').why).toBe('heavy');
+    expect(tryIt(p, 'up').force).toBe(30);
+  });
+  it('the other side turns the drum the other way', () => {
+    const p = P('s14');
+    expect(tryIt(p, 'upR').why).toBe('wrongway');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['upL']);
+  });
+  it('120 : 20 = 6, so 60 teeth', () => {
+    const p = P('c14');
+    expect(tryIt(p, 60)).toMatchObject({ ok: true, force: 20 });
+    expect(tryIt(p, 40).why).toBe('heavy');
+    expect(tryIt(p, 80).why).toBe('slow');
+  });
+  it('the final task needs the rope on a drum', () => {
+    const p = P('f7');
+    expect(tryIt(p, 'rack').why).toBe('nofit');
+    expect(tryIt(p, 'bevel').ok).toBe(true);
+  });
+});

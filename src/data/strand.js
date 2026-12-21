@@ -465,6 +465,37 @@ STRAND.push(
     combos: { 4: [40, 4], 5: [40, 5], 8: [40, 8], 10: [40, 10] },
   },
 );
+// Island 7, Uhrturm, part 2: bevel gears turn the turning round a corner. combos: [crank gear teeth, drum gear teeth, how]
+// how: L = bevel gear on the left of the corner (the right way), R = on the right (turns the other way), spur = flat gears.
+STRAND.push(
+  {
+    // Stage 1: flat gears on crossed axles don't mesh; big drives small is too heavy; small drives big: 90 × 10 : 30 = 30 kg.
+    id: 'e14', stage: 1, kind: 'bevel', load: 'bell', cards: true, concept: true,
+    weight: 90, strength: 30, choices: ['spur', 'up', 'down'], solution: 'up',
+    combos: { spur: [10, 30, 'spur'], up: [10, 30, 'L'], down: [30, 10, 'L'] },
+  },
+  {
+    // Stage 2: size and side. On the other side of the corner the drum turns the other way.
+    id: 's14', stage: 2, kind: 'bevel', load: 'bell', concept: true,
+    weight: 90, strength: 30, choices: ['same', 'down', 'upR', 'upL'], solution: 'upL',
+    combos: { same: [20, 20, 'L'], down: [30, 10, 'L'], upR: [10, 30, 'R'], upL: [10, 30, 'L'] },
+  },
+  {
+    // Stage 3: 120 kg, you pull 20 kg, 10 teeth at the crank: 120 : 20 = 6, so 60 teeth. 80 also works but is slower.
+    id: 'c14', stage: 3, kind: 'bevel', load: 'bell', calc: true,
+    weight: 120, strength: 20, choices: [20, 40, 60, 80], solution: 60,
+    combos: { 20: [10, 20, 'L'], 40: [10, 40, 'L'], 60: [10, 60, 'L'], 80: [10, 80, 'L'] },
+  },
+  {
+    // Final task: the bell must go right up under the roof. A toothed bar only pushes as far as it is long; a rope on a drum winds on and on.
+    id: 'f7', stage: 'final', kind: 'choose', cards: true, concept: true, choices: ['rack', 'bevel'], solution: 'bevel', show: 'bevel',
+    options: {
+      rack: { id: 'f7', kind: 'rack', load: 'gate', weight: 90, strength: 30, combos: { x: [40, 10] }, choices: ['x'], pick: 'x', fail: 'nofit', concept: true },
+      bevel: { id: 'f7', kind: 'bevel', load: 'bell', weight: 90, strength: 30, combos: { up: [10, 30, 'L'] }, choices: ['up'], pick: 'up', concept: true },
+    },
+    strength: 30,
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -476,5 +507,5 @@ export const GEAR_PICK = pick(['s6', 'e6']); // gears: strength (small drives bi
 export const GEAR_CALC = pick(['c5', 'c6', 'f3']);
 export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); // pulley block and belt
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
-export const UHRTURM_ORDER = pick(['e13', 's13', 'c13']); // rack and pinion first; bevel gears follow
+export const UHRTURM_ORDER = pick(['e13', 'e14', 's13', 's14', 'c13', 'c14', 'f7']); // rack and pinion, zipped with bevel gears
 export const WERFT_ORDER = pick(['e11', 'e12', 's11', 's12', 'c11', 'c12', 'f6']); // ramp + pulley block, zipped with gears + belt
