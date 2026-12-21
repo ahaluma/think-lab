@@ -801,3 +801,69 @@ function bevelIcon(p, c) {
   return `<svg viewBox="0 0 64 40" width="58" height="36" aria-hidden="true"><path d="M${fx} ${Oy - ra} L${fx - side * t} ${Oy - (ra * (rb - t)) / rb} L${fx - side * t} ${Oy + (ra * (rb - t)) / rb} L${fx} ${Oy + ra}Z" fill="#7FD3C4" stroke="${INK}" stroke-width="1.5"/><path d="M${Ox - rb} ${fy} L${Ox + rb} ${fy} L${Ox + (rb * (ra - t)) / ra} ${fy + t} L${Ox - (rb * (ra - t)) / ra} ${fy + t}Z" fill="#F7A9C4" stroke="${INK}" stroke-width="1.5"/><path d="M${Ox} ${fy} V2" stroke="${INK}" stroke-width="2"/></svg>`;
 }
 MACHINES.bevel = { scene: bevelScene, animate: bevelAnim, end: () => ({ lift: 96, ta: 0 }), icon: bevelIcon };
+
+// ------------------------------------------------------------------ power pulley: loose pulleys one after another at the harbour crane
+// Each loose pulley hangs in its own rope. One end is tied to the beam, the other end holds the next pulley.
+// The last rope runs over a fixed pulley down to your hands. Pulley i rises 2^i times as far as the load.
+const PZ = { r: 12, beam: 22, y0: 206, x0: 96, gy: 252, gap: 26, top: 36 };
+function potenzGeom(n) {
+  const D = PZ.top / 2 ** (n - 1); // how far the load rises in the picture, so the top pulley rises PZ.top
+  const ys = [PZ.y0];
+  for (let i = 1; i < n; i += 1) ys.push(ys[i - 1] - (D * 2 ** (i - 1) + PZ.gap));
+  const xs = Array.from({ length: n }, (_, i) => PZ.x0 + i * PZ.r);
+  return { D, ys, xs };
+}
+function potenzScene(p, g, o) {
+  const n = g.choice != null ? g.choice : null;
+  const { r, beam, gy } = PZ;
+  const at = o.at || 0; // 0..1 of the full lift
+  const back = `<rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#CFE8F6"/>
+    <rect x="-400" y="${gy}" width="${W + 800}" height="600" fill="#B9BFCC" stroke="${INK}" stroke-width="2"/>
+    <rect x="-400" y="${beam - 12}" width="${W + 800}" height="12" fill="#E86A4A" stroke="${INK}" stroke-width="2"/>
+    ${Array.from({ length: 12 }, (_, i) => `<path d="M${i * 36} ${beam - 12} l18 12 l18 -12" stroke="${INK}" stroke-width="1.2" fill="none" opacity=".5"/>`).join('')}`;
+  let rig = `<text x="${W / 2}" y="140" text-anchor="middle" class="sp-dim">${p.calc ? 'Rechne und tippe die Zahl an.' : p.cards || p.pick ? 'Tippe auf ein Bild.' : 'Wähle aus der Kiste.'}</text>`;
+  if (n) {
+    const { D, ys, xs } = potenzGeom(n);
+    const y = ys.map((v, i) => v - at * D * 2 ** i);
+    const fx = xs[n - 1] + r + 16; // fixed pulley on the beam
+    const fy = beam + 14;
+    const handTop = 150 + at * D * 2 ** n * 0.5;
+    let ropes = '';
+    for (let i = 0; i < n; i += 1) {
+      // left end up to the beam, right end up to the hook of the next pulley (or over the fixed pulley)
+      ropes += `<path d="M${xs[i] - r} ${y[i]} V${beam}" stroke="#6E4422" stroke-width="2.2"/>`;
+      ropes += i < n - 1 ? `<path d="M${xs[i] + r} ${y[i]} V${y[i + 1] + r + 6}" stroke="#6E4422" stroke-width="2.2"/>` : `<path d="M${xs[i] + r} ${y[i]} V${fy}" stroke="#6E4422" stroke-width="2.2"/>`;
+    }
+    const pulleys = y.map((v, i) => `<path d="M${xs[i]} ${v} V${v + r + 6}" stroke="${INK}" stroke-width="2.5"/><circle cx="${xs[i]}" cy="${v}" r="${r}" fill="${i === 0 ? '#7FD3C4' : '#FFE08A'}" stroke="${INK}" stroke-width="2.5"/><circle cx="${xs[i]}" cy="${v}" r="2.5" fill="${INK}"/>`).join('');
+    const crateTop = y[0] + r + 6;
+    const used = p.height * 2 ** n * at;
+    const ropeTxt = p.rope && !p.concept ? `<text x="${W - 12}" y="${gy + 22}" text-anchor="end" class="sp-dim ${o.short ? 'bad' : ''}">Seil: ${Math.round(used)} m von ${p.rope} m gezogen</text>` : o.short ? `<text x="${W - 12}" y="${gy + 22}" text-anchor="end" class="sp-dim bad">Das Seil ist zu Ende!</text>` : '';
+    rig = `${ropes}${pulleys}
+      <rect x="${xs[0] - 26}" y="${crateTop}" width="52" height="40" fill="#C98B4E" stroke="${INK}" stroke-width="2.5"/><path d="M${xs[0] - 26} ${crateTop} l52 40 M${xs[0] + 26} ${crateTop} l-52 40" stroke="${INK}" stroke-width="1.2" opacity=".5"/>
+      ${p.concept ? '' : `<text x="${xs[0]}" y="${crateTop + 25}" text-anchor="middle" font-size="11" font-weight="800">${p.weight} kg</text>`}
+      <circle cx="${fx}" cy="${fy}" r="10" fill="#9AA3B5" stroke="${INK}" stroke-width="2"/><path d="M${fx} ${beam} V${fy}" stroke="${INK}" stroke-width="2"/>
+      <path d="M${fx + 10} ${fy} V${handTop}" stroke="#6E4422" stroke-width="2.2"/>
+      ${person(fx + 10, handTop, gy)}${ropeTxt}
+      ${p.calc ? `<text x="${xs[0] - 34}" y="${crateTop + 25}" text-anchor="end" class="sp-dim">${p.height} m hoch</text>` : ''}`;
+  }
+  return `<svg class="simple potenz" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hafenkran"><defs>${arrowDefs()}</defs>
+    ${back}${rig}${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
+}
+function person(hx, hy, gy) {
+  // a child pulling the rope down with both hands, feet on the ground
+  const x = hx + 22;
+  return `<path d="M${hx} ${hy} L${x} ${hy + 14} M${hx} ${hy + 8} L${x} ${hy + 18}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="${x + 4}" cy="${hy - 2}" r="11" fill="#F1C7A0" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M${x - 6} ${hy + 10} h20 l2 ${Math.max(30, gy - hy - 46)} h-24 z" fill="#FF8A3D" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M${x} ${hy + 10 + Math.max(30, gy - hy - 46)} L${x - 4} ${gy} M${x + 10} ${hy + 10 + Math.max(30, gy - hy - 46)} L${x + 14} ${gy}" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`;
+}
+function potenzAnim(svg, p, n, out, redraw) {
+  if (out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ at: q > 0.2 && q < 0.85 ? Math.abs(Math.sin(q * 50)) * 0.04 : 0 }) };
+  const max = out.why === 'short' ? Math.min(1, p.rope / (p.height * 2 ** n)) : 1;
+  return { T: out.why === 'short' ? 2600 : 3000, frame: (q) => redraw({ at: max * ease(c01((q - 0.1) / 0.8)), short: out.why === 'short' && q > 0.9 }) };
+}
+function potenzIcon(p, n) {
+  const pts = Array.from({ length: n }, (_, i) => [12 + i * 7, 30 - i * 8]);
+  return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><path d="M2 2 H58" stroke="#E86A4A" stroke-width="3"/>${pts.map(([x, y]) => `<path d="M${x - 4} ${y} V2" stroke="#6E4422" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="4" fill="#FFE08A" stroke="${INK}" stroke-width="1.5"/>`).join('')}<text x="44" y="36" font-size="11" font-weight="800" fill="${INK}">${n}×</text></svg>`;
+}
+MACHINES.potenz = { scene: potenzScene, animate: potenzAnim, end: () => ({ at: 1 }), icon: potenzIcon };

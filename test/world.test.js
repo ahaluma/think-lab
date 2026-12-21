@@ -60,7 +60,9 @@ describe('world', () => {
     const upTo = (n) => [...first, ...Array.from({ length: n }, (_, i) => ids(i + 1)).flat()];
     expect(islandOpen(6, upTo(5))).toBe(true); // the clock tower
     expect(ISLANDS[6].stops.map((s) => s.id)).toEqual(['e13', 'e14', 's13', 's14', 'c13', 'c14', 'f7']);
-    expect(islandOpen(7, upTo(6))).toBe(false); // coming soon
+    expect(islandOpen(7, upTo(6))).toBe(true); // the harbour crane
+    expect(ISLANDS[7].stops.map((s) => s.id)).toEqual(['e15', 's15', 'c15']);
+    expect(islandOpen(8, upTo(7))).toBe(false); // coming soon
   });
   it('opens the stops of an island one after the other', () => {
     const isl = { stops: NEXT_STEPS };

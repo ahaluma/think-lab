@@ -314,3 +314,23 @@ describe('bevel gears', () => {
     expect(tryIt(p, 'bevel').ok).toBe(true);
   });
 });
+
+describe('power pulley', () => {
+  const P = (id) => STRAND.find((q) => q.id === id);
+  it('each loose pulley halves the force', () => {
+    const p = P('e15');
+    expect([1, 2, 3].map((n) => tryIt(p, n).force)).toEqual([80, 40, 20]);
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual([3]);
+  });
+  it('each loose pulley doubles the rope', () => {
+    const p = P('s15');
+    expect(tryIt(p, 2)).toMatchObject({ ok: true, force: 40, rope: 12 });
+    expect(tryIt(p, 3).why).toBe('short');
+  });
+  it('240 : 8 = 30 with 16 m of rope', () => {
+    const p = P('c15');
+    expect(tryIt(p, 3)).toMatchObject({ ok: true, force: 30, rope: 16 });
+    expect(tryIt(p, 2).why).toBe('heavy');
+    expect(tryIt(p, 4).why).toBe('short');
+  });
+});
