@@ -229,7 +229,7 @@ function puzzleHTML() {
   </div>`;
 }
 
-const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge', 'slip', 'chain', 'rack'];
+const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge', 'slip', 'chain', 'rack', 'bevel'];
 function masteryHTML() {
   const rows = MASTER_LINES.map((m) => {
     const n = masteryLevel(S.save, m);
@@ -415,7 +415,20 @@ function machineExplainHTML(p, choice) {
   let ex;
   let icon;
   const gold = p.kind === 'gearsame' || (p.kind === 'pulley' && p.solution === 1) ? 'dir' : p.speed ? 'speed' : 'force';
-  if (p.kind === 'rack') {
+  if (p.kind === 'bevel') {
+    const c = choice != null && tryIt(p, choice).ok ? choice : p.solution;
+    const [a, b] = p.combos[c];
+    const k = b / a;
+    lines = [e('bevelCorner'), e('bevelK', { a, b, k: fmtN(k) }), e('bevelF', { k: fmtN(k), w: p.weight, f: fmtN(p.weight / k) })];
+    const heavy = p.choices.find((x) => tryIt(p, x).why === 'heavy');
+    if (heavy != null) {
+      const [a2, b2] = p.combos[heavy];
+      lines.push(e('bevelOther', { a2, b2, f2: fmtN((p.weight * a2) / b2), s: p.strength }));
+    }
+    if (p.choices.some((x) => p.combos[x][2] === 'R')) lines.push(e('bevelSide'));
+    lines.push(e('bevelWay', { k: fmtN(k) }));
+    [rule, ex, icon] = [e('bevelRule'), e('bevelEx'), '🔔'];
+  } else if (p.kind === 'rack') {
     const c = choice != null && tryIt(p, choice).ok ? choice : p.solution;
     const [R, r] = p.combos[c];
     const k = R / r;
