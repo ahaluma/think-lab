@@ -59,6 +59,11 @@ export const lastTurnsSame = (n) => n % 2 === 1;
 /** One gear driving another: [driver teeth, driven teeth]. Force grows by driven / driver. */
 export const gearPairForce = (p, [a, b]) => (p.weight * a) / b;
 
+/** Rack and pinion: force at the crank = load × gear radius : crank length. */
+export const rackForce = (p, c) => {
+  const [R, r] = p.combos[c];
+  return (p.weight * r) / R;
+};
 /** Gears then belt: crank gear a teeth drives b, a pulley c cm on b's axle drives the drum pulley d cm. */
 export const chainForce = (p, c) => {
   const [a, b, cc, d] = p.combos[c];
@@ -119,6 +124,15 @@ export function tryIt(p, choice) {
       if (!strong(force)) return bad('heavy', force, { rope });
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
+    }
+    case 'rack': {
+      // a crank of R cm turns a small gear of r cm that pushes the toothed bar: turning becomes pushing
+      const [R, r] = p.combos[choice];
+      const force = rackForce(p, choice);
+      if (p.wall && R > p.wall) return bad('nofit', force);
+      if (!strong(force)) return bad('heavy', force);
+      if (p.calc && r < p.combos[p.solution][1]) return bad('slow', force);
+      return ok(force);
     }
     case 'chain': {
       // gears, then a belt on the same axle: both factors multiply

@@ -12,7 +12,7 @@ import { benchSVG, LIFT, PER_TURN, U } from './benchsvg.js';
 import { simpleSVG, boardIcon, leverCardIcon, rampCardIcon, leverGeom, leverPoints, rampGeom, RP, BARREL_R, KID_GAP, LV, GAUGE, gaugeScale, armPath } from './simplesvg.js';
 import { MACHINES, isMachine } from './machinesvg.js';
 import { startSimple, choose as spChoose, attempt as spAttempt, outcomeKey as spKey, simpleHelp, askSimpleHelp, simpleMarks, simpleStars } from '../game/simplegame.js';
-import { tryIt, chainForce as chainForceOf } from '../sim/simple.js';
+import { tryIt, chainForce as chainForceOf, rackForce } from '../sim/simple.js';
 import { pathToDrum, GEAR_R, PULLEY_R } from '../sim/bench.js';
 import { startPuzzle, inventory, place, remove, addBelt, removeBeltsAt, flipCrank, undo, run } from '../game/board.js';
 import { LAWS, newEntry, review } from '../game/notebook.js';
@@ -229,7 +229,7 @@ function puzzleHTML() {
   </div>`;
 }
 
-const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge', 'slip', 'chain'];
+const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge', 'slip', 'chain', 'rack'];
 function masteryHTML() {
   const rows = MASTER_LINES.map((m) => {
     const n = masteryLevel(S.save, m);
@@ -415,7 +415,17 @@ function machineExplainHTML(p, choice) {
   let ex;
   let icon;
   const gold = p.kind === 'gearsame' || (p.kind === 'pulley' && p.solution === 1) ? 'dir' : p.speed ? 'speed' : 'force';
-  if (p.kind === 'chain') {
+  if (p.kind === 'rack') {
+    const c = choice != null && tryIt(p, choice).ok ? choice : p.solution;
+    const [R, r] = p.combos[c];
+    const k = R / r;
+    lines = [e('rackK', { R, r, k: fmtN(k) }), e('rackF', { k: fmtN(k), w: p.weight, f: fmtN(p.weight / k) })];
+    const heavy = p.choices.find((x) => tryIt(p, x).why === 'heavy');
+    if (heavy != null) lines.push(e('rackOther', { R2: p.combos[heavy][0], r2: p.combos[heavy][1], f2: fmtN(rackForce(p, heavy)), s: p.strength }));
+    if (p.wall) lines.push(e('rackWall', { R2: Math.max(...p.choices.map((x) => p.combos[x][0])) }));
+    lines.push(e('rackWay'));
+    [rule, ex, icon] = [e('rackRule'), e('rackEx'), '🕰️'];
+  } else if (p.kind === 'chain') {
     const c = choice != null && tryIt(p, choice).ok ? choice : p.solution;
     const [a, b, pc, d] = p.combos[c];
     const kg = b / a;

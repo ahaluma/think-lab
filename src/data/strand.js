@@ -444,6 +444,27 @@ STRAND.push(
     strength: 20,
   },
 );
+// Island 7, Uhrturm, part 1: rack and pinion. Turning becomes pushing. combos: [crank length cm, gear radius cm]
+STRAND.push(
+  {
+    // Stage 1: same crank, three gears. 120 kg × 5 : 40 = 15 kg; 10 cm: 30 kg; 20 cm: 60 kg.
+    id: 'e13', stage: 1, kind: 'rack', load: 'gate', cards: true, concept: true,
+    weight: 120, strength: 20, choices: ['small', 'mid', 'big'], solution: 'small',
+    combos: { small: [40, 5], mid: [40, 10], big: [40, 20] },
+  },
+  {
+    // Stage 2: crank and gear together, and a wall. The long crank would be easiest but hits the wall.
+    id: 's13', stage: 2, kind: 'rack', load: 'gate', concept: true, wall: 30,
+    weight: 120, strength: 30, choices: ['ks', 'kg', 'ls', 'lg'], solution: 'ks',
+    combos: { ks: [20, 5], kg: [20, 10], ls: [40, 5], lg: [40, 10] },
+  },
+  {
+    // Stage 3: 160 kg, you push 20 kg, crank 40 cm: 40 : r = 8, so r = 5 cm. 4 cm also works but needs more turns.
+    id: 'c13', stage: 3, kind: 'rack', load: 'gate', calc: true,
+    weight: 160, strength: 20, choices: [4, 5, 8, 10], solution: 5,
+    combos: { 4: [40, 4], 5: [40, 5], 8: [40, 8], 10: [40, 10] },
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -455,4 +476,5 @@ export const GEAR_PICK = pick(['s6', 'e6']); // gears: strength (small drives bi
 export const GEAR_CALC = pick(['c5', 'c6', 'f3']);
 export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); // pulley block and belt
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
+export const UHRTURM_ORDER = pick(['e13', 's13', 'c13']); // rack and pinion first; bevel gears follow
 export const WERFT_ORDER = pick(['e11', 'e12', 's11', 's12', 'c11', 'c12', 'f6']); // ramp + pulley block, zipped with gears + belt

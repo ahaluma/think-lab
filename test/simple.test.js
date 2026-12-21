@@ -267,3 +267,24 @@ describe('gear and belt chain', () => {
     expect(tryIt(p, 'chain').ok).toBe(true);
   });
 });
+
+describe('rack and pinion', () => {
+  const P = (id) => STRAND.find((q) => q.id === id);
+  it('only the small gear opens the gate', () => {
+    const p = P('e13');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['small']);
+    expect(tryIt(p, 'small').force).toBe(15);
+  });
+  it('the long crank hits the wall', () => {
+    const p = P('s13');
+    expect(tryIt(p, 'ls').why).toBe('nofit');
+    expect(tryIt(p, 'kg').why).toBe('heavy');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['ks']);
+  });
+  it('40 : 5 = 8, 160 : 8 = 20', () => {
+    const p = P('c13');
+    expect(tryIt(p, 5)).toMatchObject({ ok: true, force: 20 });
+    expect(tryIt(p, 4).why).toBe('slow');
+    expect(tryIt(p, 8).why).toBe('heavy');
+  });
+});
