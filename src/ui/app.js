@@ -12,7 +12,7 @@ import { benchSVG, LIFT, PER_TURN, U } from './benchsvg.js';
 import { simpleSVG, boardIcon, leverCardIcon, rampCardIcon, leverGeom, leverPoints, rampGeom, RP, BARREL_R, KID_GAP, LV, GAUGE, gaugeScale, armPath } from './simplesvg.js';
 import { MACHINES, isMachine } from './machinesvg.js';
 import { startSimple, choose as spChoose, attempt as spAttempt, outcomeKey as spKey, simpleHelp, askSimpleHelp, simpleMarks, simpleStars } from '../game/simplegame.js';
-import { tryIt, chainForce as chainForceOf, rackForce } from '../sim/simple.js';
+import { tryIt, chainForce as chainForceOf, rackForce, diffForce } from '../sim/simple.js';
 import { pathToDrum, GEAR_R, PULLEY_R } from '../sim/bench.js';
 import { startPuzzle, inventory, place, remove, addBelt, removeBeltsAt, flipCrank, undo, run } from '../game/board.js';
 import { LAWS, newEntry, review } from '../game/notebook.js';
@@ -229,7 +229,7 @@ function puzzleHTML() {
   </div>`;
 }
 
-const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge', 'slip', 'chain', 'rack', 'bevel', 'potenz'];
+const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge', 'slip', 'chain', 'rack', 'bevel', 'potenz', 'diff'];
 function masteryHTML() {
   const rows = MASTER_LINES.map((m) => {
     const n = masteryLevel(S.save, m);
@@ -415,7 +415,17 @@ function machineExplainHTML(p, choice) {
   let ex;
   let icon;
   const gold = p.kind === 'gearsame' || (p.kind === 'pulley' && p.solution === 1) ? 'dir' : p.speed ? 'speed' : 'force';
-  if (p.kind === 'potenz') {
+  if (p.kind === 'diff') {
+    const c = choice != null && tryIt(p, choice).ok ? choice : p.solution;
+    const [R, r] = p.combos[c];
+    const d = R - r;
+    lines = [e('kzHow'), e('kzF', { w: p.weight, R, r, d, R2: 2 * R, f: fmtN(diffForce(p, c)) })];
+    const heavy = p.choices.find((x) => tryIt(p, x).why === 'heavy');
+    if (heavy != null) lines.push(e('kzOther', { R: p.combos[heavy][0], r2: p.combos[heavy][1], f2: fmtN(diffForce(p, heavy)), s: p.strength }));
+    lines.push(e('kzChain', { h: p.height, R, d, c: fmtN((p.height * 2 * R) / d) }));
+    lines.push(e('kzHold'));
+    [rule, ex, icon] = [e('kzRule'), e('kzEx'), '⛓️'];
+  } else if (p.kind === 'potenz') {
     const n = choice != null && tryIt(p, choice).ok ? choice : p.solution;
     const k = 2 ** n;
     const steps = Array.from({ length: n }, (_, i) => `${fmtN(p.weight / 2 ** (i + 1))} kg`).join(' → ');
@@ -518,8 +528,8 @@ function machineExplainHTML(p, choice) {
   } else {
     const [a, b] = p.pairs[p.solution];
     const k = b / a;
-    lines = [e('diffK', { a, b, k }), e('diffF', { s: p.strength, k, w: p.strength * k }), e('diffWay', { k })];
-    [rule, ex, icon] = [e('diffRule'), e('diffEx'), '🚲'];
+    lines = [e('diffK', { a, b, k }), e('kzF', { s: p.strength, k, w: p.strength * k }), e('diffWay', { k })];
+    [rule, ex, icon] = [e('kzRule'), e('kzEx'), '🚲'];
   }
   return `<details class="explain" open><summary>${t('simple.explain.title')}</summary>${lines.map((x) => `<p>${esc(x)}</p>`).join('')}
     <p class="rule">${esc(rule)}</p><p class="ex">${icon} ${esc(ex)}</p>${goldenHTML(gold)}<p class="note">🔬 ${t('simple.explain.note')}</p></details>`;
@@ -780,7 +790,7 @@ function simpleAfter(out, pick, lvBefore) {
   const { p, g } = shown(g0);
   const P0 = g0.puzzle; // the task itself (ids, texts); p is the machine on screen
   const noGauge = (out.why === 'nofit' && p.kind === 'ramp') || p.kind === 'gearsame' || out.why === 'wrongway';
-  sp.view = { force: out.force, ok: out.ok, scene: { need: noGauge ? null : out.force, ...(out.why === 'wrongway' ? (p.kind === 'belt' ? { rots: [0, 0], lift: 0, wrong: true } : { ...MACHINES.gearsame.end(p, g.choice), wrong: true }) : {}), ...(out.why === 'short' && p.kind === 'potenz' ? { at: Math.min(1, p.rope / (p.height * 2 ** g.choice)), short: true } : out.why === 'short' ? { ...MACHINES.pulley.end(p, g.choice), lift: (p.rope / g.choice / p.height) * MACHINES.pulley.end(p, g.choice).lift, used: p.rope, short: true } : {}) } };
+  sp.view = { force: out.force, ok: out.ok, scene: { need: noGauge ? null : out.force, ...(out.why === 'wrongway' ? (p.kind === 'belt' ? { rots: [0, 0], lift: 0, wrong: true } : { ...MACHINES.gearsame.end(p, g.choice), wrong: true }) : {}), ...(out.why === 'short' && p.kind === 'diff' ? { lift: 60 * Math.min(1, p.chain / out.chain), pull: 120 * Math.min(1, p.chain / out.chain), short: true } : out.why === 'short' && p.kind === 'potenz' ? { at: Math.min(1, p.rope / (p.height * 2 ** g.choice)), short: true } : out.why === 'short' ? { ...MACHINES.pulley.end(p, g.choice), lift: (p.rope / g.choice / p.height) * MACHINES.pulley.end(p, g.choice).lift, used: p.rope, short: true } : {}) } };
   const predText = pick ? (sp.predRight ? t('rix.predictRight') : t('rix.predictWrong')) : '';
   if (out.ok) {
     if (isMachine(p.kind)) sp.view.scene = { need: p.kind === 'gearsame' ? null : out.force, ...MACHINES[p.kind].end(p, g.choice) };

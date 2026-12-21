@@ -59,6 +59,11 @@ export const lastTurnsSame = (n) => n % 2 === 1;
 /** One gear driving another: [driver teeth, driven teeth]. Force grows by driven / driver. */
 export const gearPairForce = (p, [a, b]) => (p.weight * a) / b;
 
+/** Differential pulley: force = load × (R − r) : (2 × R). */
+export const diffForce = (p, c) => {
+  const [R, r] = p.combos[c];
+  return (p.weight * (R - r)) / (2 * R);
+};
 /** Rack and pinion: force at the crank = load × gear radius : crank length. */
 export const rackForce = (p, c) => {
   const [R, r] = p.combos[c];
@@ -124,6 +129,16 @@ export function tryIt(p, choice) {
       if (!strong(force)) return bad('heavy', force, { rope });
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
+    }
+    case 'diff': {
+      // differential pulley: two wheels R and r on one axle, an endless chain, one loose pulley
+      const [R, r] = p.combos[choice];
+      const force = diffForce(p, choice);
+      const chain = (p.height * 2 * R) / (R - r);
+      if (!strong(force)) return bad('heavy', force, { chain });
+      if (p.chain && chain > p.chain + 1e-9) return bad('short', force, { chain });
+      if (p.calc && r > p.combos[p.solution][1]) return bad('slow', force, { chain });
+      return ok(force, { chain });
     }
     case 'potenz': {
       // n loose pulleys one after another: each halves the force and doubles the rope

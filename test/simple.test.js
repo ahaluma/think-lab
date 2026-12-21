@@ -334,3 +334,27 @@ describe('power pulley', () => {
     expect(tryIt(p, 4).why).toBe('short');
   });
 });
+
+describe('chain hoist (differential pulley)', () => {
+  const P = (id) => STRAND.find((q) => q.id === id);
+  it('the closer the wheels, the easier', () => {
+    const p = P('e16');
+    expect(p.choices.map((c) => tryIt(p, c).force)).toEqual([90, 60, 30]);
+  });
+  it('but the closer, the more chain', () => {
+    const p = P('s16');
+    expect(tryIt(p, 'c')).toMatchObject({ ok: true, force: 20, chain: 10 });
+    expect(tryIt(p, 'd').why).toBe('short');
+  });
+  it('400 × (20 − 18) : 40 = 20', () => {
+    const p = P('c16');
+    expect(tryIt(p, 18)).toMatchObject({ ok: true, force: 20 });
+    expect(tryIt(p, 16).why).toBe('heavy');
+    expect(tryIt(p, 19).why).toBe('slow');
+  });
+  it('only the chain hoist holds the load', () => {
+    const p = P('f8');
+    expect(tryIt(p, 'potenz').why).toBe('nofit');
+    expect(tryIt(p, 'diff').ok).toBe(true);
+  });
+});
