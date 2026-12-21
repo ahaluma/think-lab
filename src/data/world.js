@@ -2,7 +2,7 @@
 // machine on the one before it runs. Stops are gear puzzles (src/data/bucht.js) or secret
 // machines from the Think Lab (src/riddle): test, find the rule, predict, apply.
 import { WERKBANK } from './werkbank.js';
-import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_PICK, GEAR_CALC, QUARRY_ORDER, HUEGEL_ORDER } from './strand.js';
+import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_PICK, GEAR_CALC, QUARRY_ORDER, HUEGEL_ORDER, WERFT_ORDER } from './strand.js';
 
 const BENCH = Object.fromEntries(WERKBANK.map((p) => [p.id, p]));
 const simple = (p) => ({ id: p.id, kind: 'simple', puzzle: p, steps: [p] });
@@ -48,7 +48,13 @@ export const ISLANDS = [
     theme: { sea: '#8FD3F4', sand: '#F6DFA4', land: '#BFE3A0' },
     stops: HUEGEL_ORDER.map(simple),
   },
-  { id: 'werft', soon: true, stops: [] }, // combinations: two machines in one chain
+  {
+    // Two machines in one chain: their parts multiply. Built part by part.
+    id: 'werft',
+    theme: { sea: '#8FD3F4', sand: '#E9D3A6', land: '#C9A27A' },
+    stops: WERFT_ORDER.map(simple),
+  },
+  { id: 'uhrturm', soon: true, stops: [] }, // turn the direction, turn turning into pushing, share the force
 ];
 
 export const allSolved = (isl, solved) => isl.stops.length > 0 && isl.stops.every((s) => solved.includes(s.id));

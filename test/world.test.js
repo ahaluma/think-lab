@@ -55,7 +55,9 @@ describe('world', () => {
     expect(islandOpen(4, [...first, ...ids(1), ...ids(2)])).toBe(false); // the quarry is not done yet
     expect(islandOpen(4, [...first, ...ids(1), ...ids(2), ...ids(3)])).toBe(true); // the hill
     expect(ISLANDS[4].stops.map((s) => s.id)).toEqual(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']);
-    expect(islandOpen(5, [...first, ...ids(1), ...ids(2), ...ids(3), ...ids(4)])).toBe(false); // coming soon
+    expect(islandOpen(5, [...first, ...ids(1), ...ids(2), ...ids(3), ...ids(4)])).toBe(true); // the shipyard
+    expect(ISLANDS[5].stops.map((s) => s.id)).toEqual(['e11', 's11', 'c11']);
+    expect(islandOpen(6, [...first, ...ids(1), ...ids(2), ...ids(3), ...ids(4), ...ids(5)])).toBe(false); // coming soon
   });
   it('opens the stops of an island one after the other', () => {
     const isl = { stops: NEXT_STEPS };

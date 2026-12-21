@@ -394,6 +394,25 @@ STRAND.push(
     strength: 25,
   },
 );
+// Island 6, Werft: two machines in one chain. Part 1: ramp and pulley block together (the slipway).
+STRAND.push(
+  {
+    // Stage 1: only the number of strands differs. 240 kg × 2 : 8 = 60 kg on the ramp alone; : 4 strands = 15 kg.
+    id: 'e11', stage: 1, kind: 'slip', load: 'boat', cards: true, concept: true,
+    weight: 240, strength: 20, height: 2, length: 8, rope: 40, choices: [1, 2, 4], solution: 4,
+  },
+  {
+    // Stage 2: enough strands, but the rope must reach. 3 strands: 20 kg and 24 m; 4 strands need 32 m.
+    id: 's11', stage: 2, kind: 'slip', load: 'boat', concept: true,
+    weight: 240, strength: 20, height: 2, length: 8, rope: 30, choices: [1, 2, 3, 4, 6], solution: 3,
+  },
+  {
+    // Stage 3: 300 kg × 2 : 6 = 100 kg on the ramp; 100 : ? = 25, so 4 strands and 24 m of rope.
+    id: 'c11', stage: 3, kind: 'slip', load: 'boat', calc: true,
+    weight: 300, strength: 25, height: 2, length: 6, rope: 30, choices: [2, 3, 4, 6], solution: 4,
+  },
+);
+
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -405,3 +424,4 @@ export const GEAR_PICK = pick(['s6', 'e6']); // gears: strength (small drives bi
 export const GEAR_CALC = pick(['c5', 'c6', 'f3']);
 export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); // pulley block and belt
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
+export const WERFT_ORDER = pick(['e11', 's11', 'c11']); // ramp + pulley block first; gears + belt follow

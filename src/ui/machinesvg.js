@@ -512,3 +512,75 @@ function wedgeIcon(p, c) {
   return `<svg viewBox="0 0 60 40" width="58" height="40" aria-hidden="true"><path d="M${30 - L / 2} 32 L${30 + L / 2} 32 L${30 - L / 2} ${32 - h}z" fill="#D9A66B" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;
 }
 MACHINES.wedge = { scene: wedgeScene, animate: wedgeAnim, end: (p, c) => ({ push: c * WG.k }), icon: wedgeIcon };
+
+// ------------------------------------------------------------------ ramp and pulley block together: the slipway
+// A boat is pulled up a slipway (a ramp) with a pulley block. The ramp divides the load by L : h, the
+// pulley block divides it again by the number of strands n: pull = weight × h : L : n.
+// 1 m = 34 px. The top of the ramp stays in one place; the boat is 3 m long.
+const SL = { m: 34, wy: 232, topX: 300, boat: 3 };
+function slipGeom(p) {
+  const { m, wy, topX } = SL;
+  const run = Math.sqrt(p.length * p.length - p.height * p.height) * m;
+  const top = { x: topX, y: wy - p.height * m };
+  const foot = { x: topX - run, y: wy };
+  const ang = Math.atan2(top.y - foot.y, top.x - foot.x); // negative: uphill to the right
+  return { top, foot, ang, run };
+}
+function slipScene(p, g, o) {
+  const { m, wy, topX, boat } = SL;
+  const { top, foot, ang } = slipGeom(p);
+  const n = g.choice;
+  const at = o.at ?? 0; // metres the boat's stern has gone up the ramp
+  const ux = Math.cos(ang);
+  const uy = Math.sin(ang);
+  const along = (d) => ({ x: foot.x + ux * d * m, y: foot.y + uy * d * m });
+  const stern = along(at);
+  const bow = along(at + boat);
+  const deg = (ang * 180) / Math.PI;
+  const boatSvg = `<g transform="translate(${stern.x.toFixed(1)} ${stern.y.toFixed(1)}) rotate(${deg.toFixed(2)})"><path d="M0 -4 L${boat * m} -4 L${boat * m - 10} -26 L8 -26z" transform="scale(1 -1) translate(0 0)" fill="none"/><path d="M0 0 Q${boat * m * 0.5} 6 ${boat * m} 0 L${boat * m + 8} -24 H-4z" fill="#E86A4A" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M4 -12 H${boat * m}" stroke="#fff" stroke-width="3" opacity=".7"/></g>`;
+  const post = { x: top.x + 14, y: top.y - 30 };
+  let rig = '';
+  const hand = o.hand || { x: topX + 44, y: top.y - 52 };
+  if (n != null) {
+    // strands run parallel to the ramp, from the block at the post to the block on the bow
+    const nx = -uy;
+    const ny = ux;
+    const gap = 4;
+    const offs = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * gap);
+    const blk = { x: bow.x + nx * -14, y: bow.y + ny * -14 };
+    const fix = { x: post.x - 6, y: post.y + 10 };
+    rig = offs.map((d) => `<path d="M${(fix.x + nx * d).toFixed(1)} ${(fix.y + ny * d).toFixed(1)} L${(blk.x + nx * d).toFixed(1)} ${(blk.y + ny * d).toFixed(1)}" stroke="#6E4422" stroke-width="2"/>`).join('');
+    const bw = Math.max(10, n * gap + 6);
+    rig += n > 1 ? `<rect x="${(blk.x - bw / 2).toFixed(1)}" y="${(blk.y - 6).toFixed(1)}" width="${bw}" height="12" rx="4" fill="#D9A66B" stroke="${INK}" stroke-width="2" transform="rotate(${deg.toFixed(2)} ${blk.x.toFixed(1)} ${blk.y.toFixed(1)})"/>` : '';
+    rig += `<rect x="${(fix.x - bw / 2).toFixed(1)}" y="${(fix.y - 6).toFixed(1)}" width="${bw}" height="12" rx="4" fill="#D9A66B" stroke="${INK}" stroke-width="2" transform="rotate(${deg.toFixed(2)} ${fix.x.toFixed(1)} ${fix.y.toFixed(1)})"/>`;
+    rig += `<path d="M${fix.x.toFixed(1)} ${fix.y.toFixed(1)} L${hand.x.toFixed(1)} ${hand.y.toFixed(1)}" stroke="#6E4422" stroke-width="2.5"/>`;
+  }
+  const k = kid(topX + 62, top.y, 100);
+  const ropeLeft = Math.max(0, p.rope - (o.used ?? 0));
+  const coil = `<ellipse cx="${topX + 40}" cy="${top.y - 4}" rx="${6 + ropeLeft * 0.5}" ry="${2 + ropeLeft * 0.15}" fill="none" stroke="#6E4422" stroke-width="3"/>`;
+  const ropeTxt = p.concept ? (o.short ? `<text class="sp-dim bad" x="${W - 12}" y="${H - 14}" text-anchor="end">Das Seil ist zu Ende!</text>` : '') : `<text class="sp-dim ${o.short ? 'bad' : ''}" x="${W - 12}" y="${H - 14}" text-anchor="end">Seil: ${Math.round(o.used ?? 0)} m von ${p.rope} m gezogen</text>`;
+  const dims = p.concept ? '' : `<text x="${((foot.x + top.x) / 2 + 6).toFixed(1)}" y="${((foot.y + top.y) / 2 + 26).toFixed(1)}" class="sp-dim" text-anchor="middle" transform="rotate(${deg.toFixed(2)} ${((foot.x + top.x) / 2 + 6).toFixed(1)} ${((foot.y + top.y) / 2 + 26).toFixed(1)})">Rampe ${p.length} m</text><path d="M${top.x + 6} ${wy} V${top.y + 4}" stroke="${INK}" stroke-width="1.5" marker-end="url(#mh-1B2140)"/><text x="${top.x + 10}" y="${(wy + top.y) / 2 + 4}" class="sp-dim">${p.height} m</text>`;
+  return `<svg class="simple slip" viewBox="0 0 ${W} ${H}" role="img" aria-label="Werft"><defs>${arrowDefs()}</defs>
+    <rect x="-400" y="-600" width="${W + 800}" height="${wy + 600}" fill="#CDEBFA"/><rect x="-400" y="${wy - 10}" width="${W + 800}" height="${H - wy + 610}" fill="#8FD3F4"/>
+    <path d="M${foot.x - 30} ${wy + 6} L${top.x} ${top.y} H${W + 400} V${H + 400} H${foot.x - 30}z" fill="#C9A27A" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M${foot.x} ${foot.y} L${top.x} ${top.y}" stroke="#8A5A2B" stroke-width="5"/>
+    <rect x="${post.x - 4}" y="${post.y}" width="8" height="${top.y - post.y}" fill="#8A5A2B" stroke="${INK}" stroke-width="2"/>
+    ${boatSvg}${rig}${coil}${dims}
+    <g class="mw-kid ${o.strain ? 'strain' : ''}">${k.body}<path d="${armPath(k.shoulder, hand)}" stroke="${INK}" stroke-width="${k.sw}" stroke-linecap="round" fill="none"/></g>
+    ${ropeTxt}${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
+}
+function slipAnim(svg, p, n, out, redraw) {
+  const full = p.length - SL.boat;
+  if (out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ at: q > 0.2 && q < 0.85 ? Math.abs(Math.sin(q * 50)) * 0.05 : 0, used: 0 }) };
+  const maxAt = out.why === 'short' ? Math.min(full, p.rope / n) : full;
+  return { T: out.why === 'short' ? 2800 : 3200, frame: (q) => {
+    const at = maxAt * ease(c01((q - 0.1) / 0.8));
+    const stroke = (at * n * 0.8) % 1;
+    redraw({ at, used: at * n, hand: { x: SL.topX + 44 + stroke * 6, y: 232 - p.height * SL.m - 52 + stroke * 20 }, short: out.why === 'short' && q > 0.9 });
+  } };
+}
+function slipIcon(p, n) {
+  const offs = Array.from({ length: n }, (_, i) => 20 + i * (n > 1 ? 16 / (n - 1) : 0) - (n > 1 ? 0 : -8));
+  return `<svg viewBox="0 0 60 40" width="58" height="40" aria-hidden="true"><path d="M4 36 L52 12" stroke="#8A5A2B" stroke-width="3"/><path d="M10 30 L26 22 L28 16 L12 24z" fill="#E86A4A" stroke="${INK}" stroke-width="1.5"/>${offs.map((y) => `<path d="M27 ${y - 2} L52 ${y - 14}" stroke="#6E4422" stroke-width="1.4"/>`).join('')}<text x="44" y="38" font-size="10" font-weight="800" fill="${INK}">${n}×</text></svg>`;
+}
+MACHINES.slip = { scene: slipScene, animate: slipAnim, end: (p, n) => ({ at: p.length - SL.boat, used: (p.length - SL.boat) * n }), icon: slipIcon };
