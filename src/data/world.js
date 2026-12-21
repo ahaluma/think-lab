@@ -2,7 +2,7 @@
 // machine on the one before it runs. Stops are gear puzzles (src/data/bucht.js) or secret
 // machines from the Think Lab (src/riddle): test, find the rule, predict, apply.
 import { WERKBANK } from './werkbank.js';
-import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_PICK, GEAR_CALC, QUARRY_ORDER, HUEGEL_ORDER, WERFT_ORDER, UHRTURM_ORDER, HAFEN_ORDER } from './strand.js';
+import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_PICK, GEAR_CALC, QUARRY_ORDER, HUEGEL_ORDER, WERFT_ORDER, UHRTURM_ORDER, HAFEN_ORDER, DAMPF_ORDER } from './strand.js';
 
 const BENCH = Object.fromEntries(WERKBANK.map((p) => [p.id, p]));
 const simple = (p) => ({ id: p.id, kind: 'simple', puzzle: p, steps: [p] });
@@ -66,7 +66,13 @@ export const ISLANDS = [
     theme: { sea: '#8FD3F4', sand: '#D9D4C7', land: '#B9BFCC' },
     stops: HAFEN_ORDER.map(simple),
   },
-  { id: 'motoren', soon: true, stops: [] }, // later phase: engines
+  {
+    // Engines, part 1: where does the force come from? Steam presses on a piston. Built part by part.
+    id: 'dampf',
+    theme: { sea: '#8FD3F4', sand: '#E8D2A8', land: '#A8927A' },
+    stops: DAMPF_ORDER.map(simple),
+  },
+  { id: 'motoren', soon: true, stops: [] }, // engine workshop: four-stroke, sharing the force
 ];
 
 export const allSolved = (isl, solved) => isl.stops.length > 0 && isl.stops.every((s) => solved.includes(s.id));

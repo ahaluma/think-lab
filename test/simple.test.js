@@ -358,3 +358,24 @@ describe('chain hoist (differential pulley)', () => {
     expect(tryIt(p, 'diff').ok).toBe(true);
   });
 });
+
+describe('steam piston', () => {
+  const P = (id) => STRAND.find((q) => q.id === id);
+  it('a bigger piston gives more force', () => {
+    const p = P('e17');
+    expect(p.choices.map((c) => tryIt(p, c).force)).toEqual([100, 200, 400]);
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['big']);
+  });
+  it('too much fire opens the safety valve', () => {
+    const p = P('s17');
+    expect(tryIt(p, 'gs').why).toBe('nofit');
+    expect(tryIt(p, 'kw').why).toBe('heavy');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['gw']);
+  });
+  it('480 : 6 = 80 cm²', () => {
+    const p = P('c17');
+    expect(tryIt(p, 80)).toMatchObject({ ok: true, force: 480 });
+    expect(tryIt(p, 60).why).toBe('heavy');
+    expect(tryIt(p, 120).why).toBe('slow');
+  });
+});

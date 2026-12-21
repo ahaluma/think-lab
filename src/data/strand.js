@@ -545,6 +545,28 @@ STRAND.push(
     strength: 25,
   },
 );
+// Island 9, Dampf-Insel, part 1: the steam piston. combos: [piston area cm², steam pressure kg per cm²]
+// Here the steam does the work: the piston force (pressure × area) must be at least the load.
+STRAND.push(
+  {
+    // Stage 1: same steam, three pistons. 5 × 20 = 100, 5 × 40 = 200, 5 × 80 = 400 kg against 300 kg.
+    id: 'e17', stage: 1, kind: 'piston', load: 'hammer', cards: true, concept: true,
+    weight: 300, choices: ['small', 'mid', 'big'], solution: 'big',
+    combos: { small: [20, 5], mid: [40, 5], big: [80, 5] },
+  },
+  {
+    // Stage 2: piston size and fire. Above 8 kg per cm² the safety valve opens, so more fire does not help.
+    id: 's17', stage: 2, kind: 'piston', load: 'hammer', concept: true, maxP: 8,
+    weight: 300, choices: ['ks', 'kw', 'gw', 'gs'], solution: 'gw',
+    combos: { ks: [20, 10], kw: [20, 4], gw: [80, 4], gs: [80, 10] },
+  },
+  {
+    // Stage 3: 480 kg, 6 kg per cm²: 480 : 6 = 80 cm². 120 cm² also works but needs more steam.
+    id: 'c17', stage: 3, kind: 'piston', load: 'hammer', calc: true,
+    weight: 480, pressure: 6, choices: [40, 60, 80, 120], solution: 80,
+    combos: { 40: [40, 6], 60: [60, 6], 80: [80, 6], 120: [120, 6] },
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -558,4 +580,5 @@ export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); //
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
 export const UHRTURM_ORDER = pick(['e13', 'e14', 's13', 's14', 'c13', 'c14', 'f7']); // rack and pinion, zipped with bevel gears
 export const HAFEN_ORDER = pick(['e15', 'e16', 's15', 's16', 'c15', 'c16', 'f8']); // power pulley, zipped with the chain hoist
+export const DAMPF_ORDER = pick(['e17', 's17', 'c17']); // steam piston first; crank drive follows
 export const WERFT_ORDER = pick(['e11', 'e12', 's11', 's12', 'c11', 'c12', 'f6']); // ramp + pulley block, zipped with gears + belt
