@@ -644,3 +644,67 @@ function chainIcon(p, ch) {
   return `<svg viewBox="0 0 66 40" width="56" height="34" aria-hidden="true"><path d="${beltPath(xb, rc, 52, rd, 20, false)}" stroke="#3A2A1E" stroke-width="2" fill="none"/><circle cx="${4 + ra}" cy="20" r="${ra}" fill="#7FD3C4" stroke="${INK}" stroke-width="2"/><circle cx="${xb}" cy="20" r="${rb}" fill="#F7A9C4" stroke="${INK}" stroke-width="2"/><circle cx="${xb}" cy="20" r="${rc}" fill="#FFE08A" stroke="${INK}" stroke-width="1.5"/><circle cx="52" cy="20" r="${rd}" fill="#F7A9C4" stroke="${INK}" stroke-width="2"/></svg>`;
 }
 MACHINES.chain = { scene: chainScene, animate: chainAnim, end: () => ({ lift: 90 }), icon: chainIcon };
+
+// ------------------------------------------------------------------ rack and pinion: the gate in the clock tower
+// The crank turns a small gear. Its teeth push a toothed bar fixed to the gate, so the gate slides up.
+const RK = { px: 170, py: 92, kR: 2, kr: 3, gy: 250, gx: 214, gw: 120, gh: 118, wallX: 100 };
+function rackGeom(p, combo) {
+  const [R, r] = combo;
+  return { R, r, Rp: R * RK.kR, rp: r * RK.kr };
+}
+function rackScene(p, g, o) {
+  const combo = g.choice != null ? p.combos[g.choice] : null;
+  const { px, py, gy, gw, gh, wallX } = RK;
+  const lift = o.lift || 0;
+  const rot = o.rot || 0;
+  const tower = `<rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#E8DCC8"/>
+    <rect x="-400" y="${gy}" width="${W + 800}" height="600" fill="#9C8F7A" stroke="${INK}" stroke-width="2"/>
+    ${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M-400 ${gy - 30 - i * 40} H${W + 400}" stroke="#CDBFA6" stroke-width="2"/>`).join('')}`;
+  const wall = p.wall ? `<rect x="-400" y="20" width="${wallX + 400}" height="${gy - 20}" fill="#B9A98C" stroke="${INK}" stroke-width="2.5"/><text x="${wallX - 8}" y="40" text-anchor="end" class="sp-dim">Mauer</text>` : '';
+  let rig = `<text x="${W / 2}" y="${py}" text-anchor="middle" class="sp-dim">${p.calc ? 'Rechne und tippe die Zahl an.' : p.cards || p.pick ? 'Tippe auf ein Bild.' : 'Wähle aus der Kiste.'}</text>`;
+  let gate = '';
+  if (combo) {
+    const { R, r, Rp, rp } = rackGeom(p, combo);
+    const rx = px + rp; // the toothed bar touches the gear on its right side
+    const gx = rx + 6;
+    const top = gy - gh - lift;
+    const barTop = top - 70;
+    const teeth = [];
+    for (let y = barTop + 4; y < top + gh - 6; y += 7) teeth.push(`<path d="M${rx + 1} ${y} l-5 3.5 l5 3.5" fill="#9AA3B5" stroke="${INK}" stroke-width="1"/>`);
+    gate = `<g><rect x="${gx}" y="${top}" width="${gw}" height="${gh}" fill="#8A5A2B" stroke="${INK}" stroke-width="3"/>
+      ${[1, 2, 3].map((i) => `<path d="M${gx + (i * gw) / 4} ${top} V${top + gh}" stroke="${INK}" stroke-width="1.5" opacity=".5"/>`).join('')}
+      <path d="M${gx} ${top + 30} H${gx + gw} M${gx} ${top + gh - 30} H${gx + gw}" stroke="#4A3020" stroke-width="5"/>
+      ${p.concept ? '' : `<text x="${gx + gw / 2}" y="${top + gh / 2 + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="#FFF6E5">${p.weight} kg</text>`}</g>
+      <rect x="${rx}" y="${barTop}" width="8" height="${top + gh - barTop}" fill="#9AA3B5" stroke="${INK}" stroke-width="2"/>${teeth.join('')}`;
+    const bump = o.wrong ? `<text x="${wallX + 8}" y="${py - 30}" font-size="26" font-weight="900" fill="#FF5A36">✗</text>` : '';
+    rig = `<g transform="translate(${px} ${py}) rotate(${rot.toFixed(1)})">${gear(rp, Math.max(8, Math.round(r * 2)), '#FFE08A')}<path d="M0 0 L${-Rp} 0" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><circle cx="${-Rp}" cy="0" r="7" fill="#C98B4E" stroke="${INK}" stroke-width="2"/></g>
+      <circle cx="${px}" cy="${py}" r="4" fill="${INK}"/>${bump}
+      ${p.calc ? `<text x="${px - Rp / 2 - 8}" y="${py + 22}" text-anchor="middle" class="sp-dim">Kurbel ${R} cm</text><text x="${px - rp - 6}" y="${py - rp - 6}" text-anchor="end" class="sp-dim">Zahnrad ${r} cm</text>` : ''}`;
+  }
+  return `<svg class="simple rack" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tor im Uhrturm"><defs>${arrowDefs()}</defs>
+    ${tower}${wall}<rect x="${px - 6}" y="${py}" width="12" height="${gy - py}" fill="#6E4422" stroke="${INK}" stroke-width="2"/>${gate}${rig}
+    <text x="${W - 12}" y="${gy + 22}" text-anchor="end" class="sp-dim">Du drehst die Kurbel ↺</text>${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
+}
+function rackAnim(svg, p, choice, out, redraw) {
+  const { Rp, rp } = rackGeom(p, p.combos[choice]);
+  if (out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ rot: Math.sin(q * 60) * 3, lift: 0 }) };
+  if (out.why === 'nofit') {
+    // the long crank swings round until it hits the wall on the left
+    const stop = -Math.acos(Math.min(1, (RK.px - RK.wallX) / Rp)) * (180 / Math.PI);
+    return { T: 1800, frame: (q) => redraw({ rot: stop * ease(c01(q / 0.6)) + (q > 0.6 ? Math.sin(q * 70) * 1.5 : 0), lift: 0, wrong: q > 0.65 }) };
+  }
+  const goal = 92;
+  const turn = (goal / rp) * (180 / Math.PI); // degrees the gear turns while the bar moves goal px
+  return { T: 3200, frame: (q) => {
+    const e = ease(c01((q - 0.1) / 0.85));
+    redraw({ rot: -turn * e, lift: goal * e });
+  } };
+}
+function rackIcon(p, c) {
+  const [R, r] = p.combos[c];
+  const rp = r * 1.1;
+  const Rp = R * 0.55;
+  const cx = 6 + Rp;
+  return `<svg viewBox="0 0 64 40" width="58" height="36" aria-hidden="true"><path d="M${cx} 20 H${cx - Rp}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="20" r="${rp}" fill="#FFE08A" stroke="${INK}" stroke-width="2"/><rect x="${cx + rp}" y="3" width="5" height="34" fill="#9AA3B5" stroke="${INK}" stroke-width="1.5"/><rect x="${cx + rp + 7}" y="14" width="${Math.max(4, 50 - cx - rp)}" height="22" fill="#8A5A2B" stroke="${INK}" stroke-width="1.5"/></svg>`;
+}
+MACHINES.rack = { scene: rackScene, animate: rackAnim, end: () => ({ lift: 92, rot: 0 }), icon: rackIcon };
