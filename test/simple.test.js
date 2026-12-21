@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { STRAND } from '../src/data/strand.js';
-import { tryIt, leverForce, rampForce, rampRun, barrowForce, solutions, outcomeKey } from '../src/sim/simple.js';
+import { tryIt, leverForce, rampForce, rampRun, barrowForce, wedgeForce, solutions, outcomeKey } from '../src/sim/simple.js';
 import { startSimple, choose, attempt, simpleHelp, simpleMarks, simpleStars, askSimpleHelp } from '../src/game/simplegame.js';
 
 const byId = (id) => STRAND.find((p) => p.id === id);
@@ -212,5 +212,19 @@ describe('wheelbarrow (one-sided lever)', () => {
   it('works near the wheel and is too heavy from the middle on when building', () => {
     expect(solutions(P.s9)).toEqual([1, 2]);
     expect(tryIt(P.s9, 3).why).toBe('heavy');
+  });
+});
+
+describe('wedge (a ramp you push)', () => {
+  const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
+  it('pushes weight × height : length', () => {
+    expect(wedgeForce({ weight: 90, height: 10 }, 30)).toBe(30);
+  });
+  it('is too heavy when steep and hits the wall when too long', () => {
+    expect(tryIt(P.e10, 20).why).toBe('heavy');
+    expect(tryIt(P.e10, 80).why).toBe('nofit');
+  });
+  it('has exactly one answer at every stage', () => {
+    for (const id of ['e10', 's10', 'c10', 'f5']) expect(solutions(P[id]), id).toEqual([P[id].solution]);
   });
 });

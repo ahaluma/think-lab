@@ -452,3 +452,63 @@ function barrowIcon(p, c) {
   return `<svg viewBox="0 0 60 40" width="58" height="40" aria-hidden="true"><path d="M8 30 H54" stroke="#8A5A2B" stroke-width="3" stroke-linecap="round"/><path d="M11 16 L13 28 H46 L48 16z" fill="#6FA8DC" stroke="${INK}" stroke-width="2"/><circle cx="8" cy="31" r="6" fill="#3A3F55" stroke="${INK}" stroke-width="2"/><path d="M${x - 6} 27 q-2 -9 2 -12 h8 q4 3 2 12z" fill="#E8D3A3" stroke="${INK}" stroke-width="1.8"/></svg>`;
 }
 MACHINES.barrow = { scene: barrowScene, animate: barrowAnim, end: () => ({ tilt: -10, shift: -70, spin: (70 / BR.r) * (180 / Math.PI) }), icon: barrowIcon };
+
+// ------------------------------------------------------------------ wedge: a ramp you push
+// A heavy stone block lies against a wall. The child pushes a wedge under its left edge. Pushed in by
+// its whole length l, the wedge lifts the block by its back height h: push = weight × h : l.
+// Behind the block is only `space` cm to the wall, so a longer wedge hits the wall. 1 cm = 2 px.
+const WG = { gy: 236, bx: 260, bw: 76, bh: 64, k: 2, s: 200 }; // s: px per metre, same scale as the block
+// A child kneeling behind the wedge, leaning in to push it, drawn to the same scale (1 m = s px).
+function kneel(back, gy, s, hand, strain) {
+  const sw = 4;
+  const S = { x: back - 0.3 * s, y: gy - 0.5 * s };
+  const hip = { x: S.x - 0.25 * s, y: gy - 0.32 * s };
+  const knee = { x: hip.x + 0.1 * s, y: gy - 3 };
+  const foot = { x: knee.x - 0.32 * s, y: gy - 3 };
+  const head = { x: S.x + 0.1 * s, y: S.y - 0.1 * s, r: 0.085 * s };
+  const pts = (a) => a.map((q) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(' L');
+  return `<g class="mw-kid ${strain ? 'strain' : ''}"><path d="M${pts([foot, knee, hip])}" stroke="${INK}" stroke-width="${sw * 2.2}" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M${pts([foot, knee, hip])}" stroke="#3D5A99" stroke-width="${sw * 1.2}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M${pts([hip, S])}" stroke="${INK}" stroke-width="${0.15 * s}" stroke-linecap="round"/><path d="M${pts([hip, S])}" stroke="#FF8A3D" stroke-width="${0.15 * s - 5}" stroke-linecap="round"/>
+    <circle cx="${head.x.toFixed(1)}" cy="${head.y.toFixed(1)}" r="${head.r}" fill="#F2C29B" stroke="${INK}" stroke-width="${sw}"/><path d="M${(head.x - head.r).toFixed(1)} ${(head.y - head.r * 0.2).toFixed(1)} q${head.r} -${head.r * 1.4} ${head.r * 2} 0" fill="#5A3A22"/>
+    <path d="${armPath(S, hand)}" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" fill="none"/></g>`;
+}
+function wedgeScene(p, g, o) {
+  const { gy, bx, bw, bh, k, s } = WG;
+  const wallX = bx + p.space * k;
+  const l = g.choice == null ? null : g.choice * k;
+  const h = p.height * k;
+  const dx = o.push ?? 0; // px the wedge has gone in
+  const lift = l == null ? 0 : Math.min(h, (h * dx) / l);
+  const tip = bx + dx;
+  const back = tip - (l ?? 0);
+  const hand = { x: back - 2, y: gy - Math.max(8, h * 0.6) };
+  const wedge = l == null ? '' : `<path d="M${back.toFixed(1)} ${gy} L${tip.toFixed(1)} ${gy} L${back.toFixed(1)} ${gy - h}z" fill="#D9A66B" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const ghost = o.ghost != null ? `<path d="M${bx - o.ghost * k} ${gy} L${bx} ${gy} L${bx - o.ghost * k} ${gy - h}z" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="4 4" opacity=".5"/>` : '';
+  const bump = o.bump ? `<circle cx="${wallX}" cy="${gy - 10}" r="12" fill="none" stroke="#FF5A36" stroke-width="4"/>` : '';
+  const dims = p.concept ? '' : `<path d="M${bx} ${gy + 12} H${wallX}" stroke="${INK}" stroke-width="1.5"/><text x="${(bx + wallX) / 2}" y="${gy + 26}" text-anchor="middle" class="sp-dim">${p.space} cm bis zur Mauer</text><text x="${bx + bw / 2}" y="${gy - bh - lift - 8}" text-anchor="middle" class="sp-dim">${p.weight} kg</text>`;
+  return `<svg class="simple wedge" viewBox="0 0 ${W} ${H}" role="img" aria-label="Keil"><defs>${arrowDefs()}</defs>${ground(gy, '#CDEBFA', '#C9E59A')}
+    <rect x="${wallX}" y="${gy - 150}" width="${W + 400}" height="150" fill="#C9A27A" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M${wallX} ${gy - 110} H${W + 400} M${wallX} ${gy - 70} H${W + 400} M${wallX} ${gy - 30} H${W + 400} M${wallX + 30} ${gy - 150} V${gy - 110} M${wallX + 20} ${gy - 70} V${gy - 30}" stroke="${INK}" stroke-width="1.2" opacity=".4"/>
+    <g class="mg-block" transform="translate(0 ${(-lift).toFixed(1)})"><rect x="${bx}" y="${gy - bh}" width="${bw}" height="${bh}" rx="4" fill="#9AA3B5" stroke="${INK}" stroke-width="2.5"/><path d="M${bx + 12} ${gy - bh + 14} h26 M${bx + 40} ${gy - 22} l14 -8" stroke="${INK}" stroke-width="1.5" opacity=".4"/></g>
+    ${lift > 0.5 ? `<path d="M${bx + bw + 4} ${gy - 4} v${(-lift).toFixed(1)}" stroke="#3CC27A" stroke-width="3" marker-end="url(#mh-3CC27A)"/>` : ''}
+    ${ghost}${wedge}${bump}${dims}
+    ${kneel(back, gy, s, hand, o.strain)}
+    ${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
+}
+function wedgeAnim(svg, p, choice, out, redraw) {
+  const { bx, k } = WG;
+  const l = choice * k;
+  if (out.why === 'nofit') {
+    // the tip runs under the block and hits the wall before the wedge is all the way in
+    const stop = p.space * k;
+    return { T: 1800, frame: (q) => redraw({ push: stop * ease(c01(q / 0.6)), bump: q > 0.6 }) };
+  }
+  if (!out.ok) return { T: 1500, strain: true, frame: (q) => redraw({ push: q > 0.15 && q < 0.85 ? Math.abs(Math.sin(q * 50)) * 2 : 0 }) };
+  return { T: 2800, frame: (q) => redraw({ push: l * ease(c01((q - 0.1) / 0.8)) }) };
+}
+function wedgeIcon(p, c) {
+  const L = Math.min(46, c * 0.55 + 6);
+  const h = 14;
+  return `<svg viewBox="0 0 60 40" width="58" height="40" aria-hidden="true"><path d="M${30 - L / 2} 32 L${30 + L / 2} 32 L${30 - L / 2} ${32 - h}z" fill="#D9A66B" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+MACHINES.wedge = { scene: wedgeScene, animate: wedgeAnim, end: (p, c) => ({ push: c * WG.k }), icon: wedgeIcon };

@@ -229,7 +229,7 @@ function puzzleHTML() {
   </div>`;
 }
 
-const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow'];
+const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge'];
 function masteryHTML() {
   const rows = MASTER_LINES.map((m) => {
     const n = masteryLevel(S.save, m);
@@ -415,7 +415,16 @@ function machineExplainHTML(p, choice) {
   let ex;
   let icon;
   const gold = p.kind === 'gearsame' || (p.kind === 'pulley' && p.solution === 1) ? 'dir' : p.speed ? 'speed' : 'force';
-  if (p.kind === 'barrow') {
+  if (p.kind === 'wedge') {
+    const l = choice != null && tryIt(p, choice).ok ? choice : p.solution;
+    const k = l / p.height;
+    lines = [e('wedgeK', { l, h: p.height }), e('wedgeF', { l, h: p.height, k: fmtN(k), w: p.weight, f: fmtN(p.weight / k) })];
+    const lo = Math.max(...p.choices.filter((c) => c < l && tryIt(p, c).why === 'heavy'), -Infinity);
+    const hi = Math.min(...p.choices.filter((c) => c > l && tryIt(p, c).why === 'nofit'), Infinity);
+    if (lo > 0) lines.push(e('wedgeShort', { lo, w: p.weight, h: p.height, flo: fmtN((p.weight * p.height) / lo) }));
+    if (hi < Infinity) lines.push(e('wedgeLong', { hi, space: p.space }));
+    [rule, ex, icon] = [e('wedgeRule'), e('wedgeEx'), '🪓'];
+  } else if (p.kind === 'barrow') {
     const d = choice != null && tryIt(p, choice).ok ? choice : p.solution;
     const k = p.length / d;
     const pieces = (n) => t(`simple.${n === 1 ? 'unitOne' : 'unit'}.barrow`, { n });
