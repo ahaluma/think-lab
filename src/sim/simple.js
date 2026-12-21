@@ -125,6 +125,15 @@ export function tryIt(p, choice) {
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
     }
+    case 'potenz': {
+      // n loose pulleys one after another: each halves the force and doubles the rope
+      const k = 2 ** choice;
+      const force = p.weight / k;
+      const rope = p.height * k;
+      if (!strong(force)) return bad('heavy', force, { rope });
+      if (rope > p.rope + 1e-9) return bad('short', force, { rope });
+      return ok(force, { rope });
+    }
     case 'bevel': {
       // bevel gears carry the turning round a corner; flat gears on crossed axles cannot mesh
       const [a, b, how] = p.combos[choice];

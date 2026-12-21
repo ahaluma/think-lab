@@ -496,6 +496,24 @@ STRAND.push(
     strength: 30,
   },
 );
+// Island 8, Hafenkran, part 1: power pulley. n loose pulleys one after another: force = load : 2^n, rope = height × 2^n.
+STRAND.push(
+  {
+    // Stage 1: 1, 2 or 3 loose pulleys. 160 : 2 = 80, : 4 = 40, : 8 = 20 kg.
+    id: 'e15', stage: 1, kind: 'potenz', load: 'crate', cards: true, concept: true,
+    weight: 160, strength: 25, height: 2, choices: [1, 2, 3], solution: 3,
+  },
+  {
+    // Stage 2: the rope is only 20 m. 2 pulleys: 40 kg and 12 m; 3 pulleys need 24 m.
+    id: 's15', stage: 2, kind: 'potenz', load: 'crate', concept: true,
+    weight: 160, strength: 40, height: 3, rope: 20, choices: [1, 2, 3, 4], solution: 2,
+  },
+  {
+    // Stage 3: 240 kg, 30 kg, 2 m high, 20 m of rope. 240 : 8 = 30 kg with 16 m; 4 pulleys need 32 m.
+    id: 'c15', stage: 3, kind: 'potenz', load: 'crate', calc: true,
+    weight: 240, strength: 30, height: 2, rope: 20, choices: [1, 2, 3, 4], solution: 3,
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -508,4 +526,5 @@ export const GEAR_CALC = pick(['c5', 'c6', 'f3']);
 export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); // pulley block and belt
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
 export const UHRTURM_ORDER = pick(['e13', 'e14', 's13', 's14', 'c13', 'c14', 'f7']); // rack and pinion, zipped with bevel gears
+export const HAFEN_ORDER = pick(['e15', 's15', 'c15']); // power pulley first; differential pulley follows
 export const WERFT_ORDER = pick(['e11', 'e12', 's11', 's12', 'c11', 'c12', 'f6']); // ramp + pulley block, zipped with gears + belt
