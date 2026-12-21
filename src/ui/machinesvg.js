@@ -843,7 +843,7 @@ function potenzScene(p, g, o) {
       ${p.concept ? '' : `<text x="${xs[0]}" y="${crateTop + 25}" text-anchor="middle" font-size="11" font-weight="800">${p.weight} kg</text>`}
       <circle cx="${fx}" cy="${fy}" r="10" fill="#9AA3B5" stroke="${INK}" stroke-width="2"/><path d="M${fx} ${beam} V${fy}" stroke="${INK}" stroke-width="2"/>
       <path d="M${fx + 10} ${fy} V${handTop}" stroke="#6E4422" stroke-width="2.2"/>
-      ${person(fx + 10, handTop, gy)}${ropeTxt}
+      ${o.letgo ? `<text x="${fx + 24}" y="${handTop + 6}" font-size="13" font-weight="800">loslassen!</text>` : person(fx + 10, handTop, gy)}${ropeTxt}${o.wrong ? `<text x="${xs[0] + 36}" y="${crateTop + 10}" font-size="28" font-weight="900" fill="#FF5A36">✗</text>` : ''}
       ${p.calc ? `<text x="${xs[0] - 34}" y="${crateTop + 25}" text-anchor="end" class="sp-dim">${p.height} m hoch</text>` : ''}`;
   }
   return `<svg class="simple potenz" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hafenkran"><defs>${arrowDefs()}</defs>
@@ -859,6 +859,10 @@ function person(hx, hy, gy) {
 }
 function potenzAnim(svg, p, n, out, redraw) {
   if (out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ at: q > 0.2 && q < 0.85 ? Math.abs(Math.sin(q * 50)) * 0.04 : 0 }) };
+  if (out.why === 'nofit') {
+    // lifted, then let go: nothing holds the rope, the load falls back down
+    return { T: 2600, frame: (q) => redraw({ at: q < 0.55 ? 0.7 * ease(c01(q / 0.5)) : 0.7 * (1 - c01((q - 0.6) / 0.15)) ** 2, letgo: q > 0.55, wrong: q > 0.8 }) };
+  }
   const max = out.why === 'short' ? Math.min(1, p.rope / (p.height * 2 ** n)) : 1;
   return { T: out.why === 'short' ? 2600 : 3000, frame: (q) => redraw({ at: max * ease(c01((q - 0.1) / 0.8)), short: out.why === 'short' && q > 0.9 }) };
 }
@@ -867,3 +871,60 @@ function potenzIcon(p, n) {
   return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><path d="M2 2 H58" stroke="#E86A4A" stroke-width="3"/>${pts.map(([x, y]) => `<path d="M${x - 4} ${y} V2" stroke="#6E4422" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="4" fill="#FFE08A" stroke="${INK}" stroke-width="1.5"/>`).join('')}<text x="44" y="36" font-size="11" font-weight="800" fill="${INK}">${n}×</text></svg>`;
 }
 MACHINES.potenz = { scene: potenzScene, animate: potenzAnim, end: () => ({ at: 1 }), icon: potenzIcon };
+
+// ------------------------------------------------------------------ differential pulley (chain hoist) at the harbour crane
+// Two wheels of different size sit fixed on one axle under the beam. An endless chain runs from the big wheel
+// down round a loose pulley and back up to the small wheel; the rest of the chain hangs as a loop to pull on.
+const DF = { cx: 214, cy: 64, k: 2.4, gy: 252, low: 190 };
+function engineBlock(w, h) {
+  return `<rect x="${-w / 2}" y="0" width="${w}" height="${h}" rx="4" fill="#7C8597" stroke="${INK}" stroke-width="2.5"/>
+    ${[0, 1, 2].map((i) => `<rect x="${-w / 2 + 6 + i * (w - 12) / 3}" y="-8" width="${(w - 12) / 3 - 4}" height="10" fill="#9AA3B5" stroke="${INK}" stroke-width="1.5"/>`).join('')}
+    <circle cx="${w / 2 - 10}" cy="${h / 2}" r="6" fill="#B6BFCF" stroke="${INK}" stroke-width="1.5"/>`;
+}
+function diffScene(p, g, o) {
+  const combo = g.choice != null ? p.combos[g.choice] : null;
+  const { cx, cy, k, gy, low } = DF;
+  const lift = o.lift || 0;
+  const back = `<rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#CFE8F6"/>
+    <rect x="-400" y="${gy}" width="${W + 800}" height="600" fill="#B9BFCC" stroke="${INK}" stroke-width="2"/>
+    <rect x="-400" y="10" width="${W + 800}" height="12" fill="#E86A4A" stroke="${INK}" stroke-width="2"/>`;
+  let rig = `<text x="${W / 2}" y="140" text-anchor="middle" class="sp-dim">${p.calc ? 'Rechne und tippe die Zahl an.' : p.cards || p.pick ? 'Tippe auf ein Bild.' : 'Wähle aus der Kiste.'}</text>`;
+  if (combo) {
+    const [R, r] = combo;
+    const Rp = R * k;
+    const rp = r * k;
+    const lx = cx + (rp - Rp) / 2; // loose pulley hangs between the big wheel's left side and the small wheel's right side
+    const lr = (Rp + rp) / 2;
+    const ly = low - lift;
+    const pull = o.pull || 0;
+    const loopY = 214 + pull * 0.4;
+    const dash = `stroke-dasharray="5 3" stroke-dashoffset="${(-pull * 2).toFixed(1)}"`;
+    rig = `<path d="M${cx} 22 V${cy}" stroke="${INK}" stroke-width="3"/>
+      <path d="M${cx + rp + 2} ${cy} V${loopY - 8} Q${cx + rp + 2} ${loopY + 10} ${cx + (Rp + rp) / 2 + 2} ${loopY + 10} Q${cx + Rp} ${loopY + 10} ${cx + Rp} ${loopY - 8} V${cy}" stroke="#555" stroke-width="2.5" fill="none" ${dash} opacity=".55"/>
+      <path d="M${cx - Rp} ${cy} V${ly}" stroke="#555" stroke-width="3" ${dash}/><path d="M${cx + rp} ${cy} V${ly}" stroke="#555" stroke-width="3" ${dash}/>
+      <circle cx="${cx}" cy="${cy}" r="${Rp}" fill="#F7A9C4" stroke="${INK}" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="${rp}" fill="#FFE08A" stroke="${INK}" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="3" fill="${INK}"/>
+      <circle cx="${lx}" cy="${ly}" r="${lr}" fill="#7FD3C4" stroke="${INK}" stroke-width="2.5"/><circle cx="${lx}" cy="${ly}" r="3" fill="${INK}"/>
+      <path d="M${lx} ${ly} V${ly + lr + 10}" stroke="${INK}" stroke-width="3"/>
+      <g transform="translate(${lx} ${ly + lr + 18})">${engineBlock(70, 36)}${p.concept ? '' : `<text y="23" text-anchor="middle" font-size="11" font-weight="800" fill="#FFF6E5">${p.weight} kg</text>`}</g>
+      ${person(cx + Rp, loopY - 24 + pull * 0.2, gy)}
+      ${p.calc || (!p.concept && !p.cards) ? `<text x="${cx + Rp + 6}" y="${cy - Rp * 0.5}" class="sp-dim">groß ${R} cm</text><text x="${cx}" y="${cy - Rp - 4 > 26 ? cy - Rp - 4 : cy + 4}" text-anchor="middle" class="sp-dim" font-size="9">klein ${r} cm</text>` : ''}
+      ${o.short ? `<text x="${W - 12}" y="${gy + 22}" text-anchor="end" class="sp-dim bad">Keine Zeit mehr, das Schiff legt ab!</text>` : ''}`;
+  }
+  return `<svg class="simple diff" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kettenzug am Hafenkran"><defs>${arrowDefs()}</defs>
+    ${back}${rig}${gaugeSVG(p.strength, o.need, p.concept)}</svg>`;
+}
+function diffAnim(svg, p, choice, out, redraw) {
+  if (out.why === 'heavy') return { T: 1500, strain: true, frame: (q) => redraw({ lift: 0, pull: Math.abs(Math.sin(q * 40)) * 3 }) };
+  const max = out.why === 'short' ? Math.min(1, p.chain / out.chain) : 1;
+  return { T: out.why === 'short' ? 2600 : 3200, frame: (q) => {
+    const e = max * ease(c01((q - 0.1) / 0.8));
+    redraw({ lift: 60 * e, pull: 120 * e, short: out.why === 'short' && q > 0.9 });
+  } };
+}
+function diffIcon(p, c) {
+  const [R, r] = p.combos[c];
+  const Rp = R * 1.3;
+  const rp = r * 1.3;
+  return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><circle cx="24" cy="16" r="${Rp}" fill="#F7A9C4" stroke="${INK}" stroke-width="1.5"/><circle cx="24" cy="16" r="${rp}" fill="#FFE08A" stroke="${INK}" stroke-width="1.5"/><path d="M${24 - Rp} 16 V36 M${24 + rp} 16 V36" stroke="#555" stroke-width="1.5"/></svg>`;
+}
+MACHINES.diff = { scene: diffScene, animate: diffAnim, end: () => ({ lift: 60, pull: 120 }), icon: diffIcon };

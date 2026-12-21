@@ -514,6 +514,37 @@ STRAND.push(
     weight: 240, strength: 30, height: 2, rope: 20, choices: [1, 2, 3, 4], solution: 3,
   },
 );
+// Island 8, Hafenkran, part 2: differential pulley (chain hoist). combos: [big wheel cm, small wheel cm]
+// force = load × (R − r) : (2R); chain pulled = height × 2R : (R − r)
+STRAND.push(
+  {
+    // Stage 1: the closer the two wheels, the easier. 300 kg: 90, 60, 30 kg.
+    id: 'e16', stage: 1, kind: 'diff', load: 'engine', cards: true, concept: true,
+    weight: 300, strength: 30, height: 1, choices: ['big', 'mid', 'small'], solution: 'small',
+    combos: { big: [10, 4], mid: [10, 6], small: [10, 8] },
+  },
+  {
+    // Stage 2: but the closer, the more chain. 12 m of chain: 10/8 gives 20 kg and 10 m; 10/9 needs 20 m.
+    id: 's16', stage: 2, kind: 'diff', load: 'engine', concept: true,
+    weight: 200, strength: 25, height: 1, chain: 12, choices: ['a', 'b', 'c', 'd'], solution: 'c',
+    combos: { a: [10, 5], b: [10, 6], c: [10, 8], d: [10, 9] },
+  },
+  {
+    // Stage 3: 400 kg, 20 kg, big wheel 20 cm: 400 × (20 − r) : 40 = 20, so r = 18 cm. 19 cm works but is slower.
+    id: 'c16', stage: 3, kind: 'diff', load: 'engine', calc: true,
+    weight: 400, strength: 20, height: 1, choices: [12, 16, 18, 19], solution: 18,
+    combos: { 12: [20, 12], 16: [20, 16], 18: [20, 18], 19: [20, 19] },
+  },
+  {
+    // Final task: the engine must stay up while you let go of the chain. Only the chain hoist holds by itself.
+    id: 'f8', stage: 'final', kind: 'choose', cards: true, concept: true, choices: ['potenz', 'diff'], solution: 'diff', show: 'diff',
+    options: {
+      potenz: { id: 'f8', kind: 'potenz', load: 'crate', weight: 160, strength: 25, height: 2, choices: [3], pick: 3, fail: 'nofit', concept: true },
+      diff: { id: 'f8', kind: 'diff', load: 'engine', weight: 160, strength: 25, height: 1, combos: { s: [10, 8] }, choices: ['s'], pick: 's', concept: true },
+    },
+    strength: 25,
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -526,5 +557,5 @@ export const GEAR_CALC = pick(['c5', 'c6', 'f3']);
 export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); // pulley block and belt
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
 export const UHRTURM_ORDER = pick(['e13', 'e14', 's13', 's14', 'c13', 'c14', 'f7']); // rack and pinion, zipped with bevel gears
-export const HAFEN_ORDER = pick(['e15', 's15', 'c15']); // power pulley first; differential pulley follows
+export const HAFEN_ORDER = pick(['e15', 'e16', 's15', 's16', 'c15', 'c16', 'f8']); // power pulley, zipped with the chain hoist
 export const WERFT_ORDER = pick(['e11', 'e12', 's11', 's12', 'c11', 'c12', 'f6']); // ramp + pulley block, zipped with gears + belt
