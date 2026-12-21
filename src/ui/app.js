@@ -229,7 +229,7 @@ function puzzleHTML() {
   </div>`;
 }
 
-const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge'];
+const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge', 'slip'];
 function masteryHTML() {
   const rows = MASTER_LINES.map((m) => {
     const n = masteryLevel(S.save, m);
@@ -355,7 +355,7 @@ function simpleHTML() {
   const crate = p.kind === 'lever' && !p.cards && !p.calc
     ? ''
     : `<div class="crate ${p.cards ? 'piccards' : ''} ${p.calc ? 'numpad' : ''}">${p.choices.map((c) => {
-      const label = p.calc || (p.line === 'flaschenzug' && !p.cards) ? t(`simple.${c === 1 && ['lever', 'pulley'].includes(p.kind) ? 'unitOne' : 'unit'}.${p.kind}`, { n: c }) : t(`simple.labels.${p.kind}.${c}`);
+      const label = p.calc || (p.line === 'flaschenzug' && !p.cards) || (p.kind === 'slip' && !p.cards) ? t(`simple.${c === 1 && ['lever', 'pulley', 'slip'].includes(p.kind) ? 'unitOne' : 'unit'}.${p.kind}`, { n: c }) : t(`simple.labels.${p.kind}.${c}`);
       const icon = p.calc ? `<b class="bignum">${c}</b>` : p.kind === 'choose' ? optionIcon(p.options[c]) : p.kind === 'lever' ? leverCardIcon(c, p.fields) : p.kind === 'ramp' && p.cards ? rampCardIcon(c, p) : p.kind === 'ramp' ? boardIcon(c) : MACHINES[p.kind].icon(p, c);
       return `<button class="part ${g.choice === c ? 'sel' : ''} ${mk.crossed.includes(c) ? 'crossed' : ''} ${mk.ghost === c ? 'ghost' : ''}" data-act="spPick" data-c="${c}" aria-label="${esc(label)}">${icon}<span class="plabel ${label.length > 8 ? 'long' : ''}">${esc(label)}</span></button>`;
     }).join('')}</div>`;
@@ -415,7 +415,13 @@ function machineExplainHTML(p, choice) {
   let ex;
   let icon;
   const gold = p.kind === 'gearsame' || (p.kind === 'pulley' && p.solution === 1) ? 'dir' : p.speed ? 'speed' : 'force';
-  if (p.kind === 'wedge') {
+  if (p.kind === 'slip') {
+    const n = choice != null && tryIt(p, choice).ok ? choice : p.solution;
+    const r = p.length / p.height;
+    const wr = p.weight / r;
+    lines = [e('slipR', { L: p.length, h: p.height, r: fmtN(r), w: p.weight, wr: fmtN(wr) }), e('slipN', { wr: fmtN(wr), n, f: fmtN(wr / n) }), e('slipK', { r: fmtN(r), n, k: fmtN(r * n) }), e('slipRope', { L: p.length, n, rope: p.length * n, have: p.rope })];
+    [rule, ex, icon] = [e('slipRule'), e('slipEx'), '⛵'];
+  } else if (p.kind === 'wedge') {
     const l = choice != null && tryIt(p, choice).ok ? choice : p.solution;
     const k = l / p.height;
     lines = [e('wedgeK', { l, h: p.height }), e('wedgeF', { l, h: p.height, k: fmtN(k), w: p.weight, f: fmtN(p.weight / k) })];

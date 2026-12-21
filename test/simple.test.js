@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { STRAND } from '../src/data/strand.js';
-import { tryIt, leverForce, rampForce, rampRun, barrowForce, wedgeForce, solutions, outcomeKey } from '../src/sim/simple.js';
+import { tryIt, leverForce, rampForce, rampRun, barrowForce, wedgeForce, slipForce, solutions, outcomeKey } from '../src/sim/simple.js';
 import { startSimple, choose, attempt, simpleHelp, simpleMarks, simpleStars, askSimpleHelp } from '../src/game/simplegame.js';
 
 const byId = (id) => STRAND.find((p) => p.id === id);
@@ -226,5 +226,19 @@ describe('wedge (a ramp you push)', () => {
   });
   it('has exactly one answer at every stage', () => {
     for (const id of ['e10', 's10', 'c10', 'f5']) expect(solutions(P[id]), id).toEqual([P[id].solution]);
+  });
+});
+
+describe('ramp and pulley block in one chain (slipway)', () => {
+  const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
+  it('multiplies the parts: weight × height : length : strands', () => {
+    expect(slipForce({ weight: 300, height: 2, length: 6 }, 4)).toBe(25);
+  });
+  it('needs length × strands of rope', () => {
+    expect(tryIt(P.s11, 4).why).toBe('short');
+    expect(tryIt(P.s11, 2).why).toBe('heavy');
+  });
+  it('has exactly one answer at every stage', () => {
+    for (const id of ['e11', 's11', 'c11']) expect(solutions(P[id]), id).toEqual([P[id].solution]);
   });
 });

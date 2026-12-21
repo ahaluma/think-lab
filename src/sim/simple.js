@@ -41,6 +41,14 @@ export const barrowForce = (p, d) => (p.weight * d) / p.length;
  */
 export const wedgeForce = (p, l) => (p.weight * p.height) / l;
 
+/**
+ * Two machines in a chain: a boat goes up a ramp (length L, height h) pulled by a pulley block with
+ * n strands. The ramp divides by L : h, the pulley block by n, so the parts multiply:
+ * pull = weight × h : L : n. The rope you pull is L × n long.
+ */
+export const slipForce = (p, n) => (p.weight * p.height) / p.length / n;
+export const slipRope = (p, n) => p.length * n;
+
 /** Pulleys: n rope strands carry the load. Pull = weight / n, rope needed = height × n. */
 export const pulleyForce = (p, n) => p.weight / n;
 export const pulleyRope = (p, n) => p.height * n;
@@ -99,6 +107,13 @@ export function tryIt(p, choice) {
       const force = wedgeForce(p, choice);
       if (choice > p.space + 1e-9) return bad('nofit', force);
       return strong(force) ? ok(force) : bad('heavy', force);
+    }
+    case 'slip': {
+      const force = slipForce(p, choice);
+      const rope = slipRope(p, choice);
+      if (!strong(force)) return bad('heavy', force, { rope });
+      if (rope > p.rope + 1e-9) return bad('short', force, { rope });
+      return ok(force, { rope });
     }
     case 'gearsame': {
       const force = p.weight; // equal gears: the force stays the same
