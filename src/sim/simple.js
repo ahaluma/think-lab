@@ -130,6 +130,15 @@ export function tryIt(p, choice) {
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
     }
+    case 'piston': {
+      // steam presses on every cm² of the piston: force = pressure × area. Here the piston must beat the load.
+      const [A, pr] = p.combos[choice];
+      const force = A * pr;
+      if (p.maxP && pr > p.maxP) return bad('nofit', force);
+      if (force < p.weight - 1e-9) return bad('heavy', force);
+      if (p.calc && A > p.combos[p.solution][0]) return bad('slow', force);
+      return ok(force);
+    }
     case 'diff': {
       // differential pulley: two wheels R and r on one axle, an endless chain, one loose pulley
       const [R, r] = p.combos[choice];

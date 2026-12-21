@@ -928,3 +928,71 @@ function diffIcon(p, c) {
   return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><circle cx="24" cy="16" r="${Rp}" fill="#F7A9C4" stroke="${INK}" stroke-width="1.5"/><circle cx="24" cy="16" r="${rp}" fill="#FFE08A" stroke="${INK}" stroke-width="1.5"/><path d="M${24 - Rp} 16 V36 M${24 + rp} 16 V36" stroke="#555" stroke-width="1.5"/></svg>`;
 }
 MACHINES.diff = { scene: diffScene, animate: diffAnim, end: () => ({ lift: 60, pull: 120 }), icon: diffIcon };
+
+// ------------------------------------------------------------------ steam piston: the steam hammer on the steam island
+// A boiler on a fire makes steam. The steam goes through a pipe into a standing cylinder and pushes the piston up.
+// The piston rod carries the hammer head. Force = pressure × piston area.
+const PS = { cx: 250, gy: 252, cylTop: 150, cylH: 80, bx: 70, by: 170 };
+function steamGauge(p, force, concept) {
+  // own bar: the steam force against the load (here the machine must be strong enough, not the child)
+  const w = 150;
+  const max = Math.max(p.weight * 1.6, force || 0);
+  const fw = force ? (w * Math.min(force, max)) / max : 0;
+  const lw = (w * p.weight) / max;
+  const good = force != null && force >= p.weight - 1e-9;
+  const txt = force == null ? '' : concept ? (good ? 'Dampfkraft reicht!' : 'Dampfkraft zu klein') : `Dampfkraft: ${Math.round(force)} kg`;
+  return `<g class="steam-gauge"><rect x="8" y="12" width="${w + 20}" height="50" rx="8" fill="#fff" stroke="${INK}" stroke-width="2" opacity=".95"/>
+    <rect x="18" y="20" width="${w}" height="12" rx="6" fill="#E6E9F0" stroke="${INK}" stroke-width="1.5"/>
+    ${force != null ? `<rect x="18" y="20" width="${fw.toFixed(1)}" height="12" rx="6" fill="${good ? '#3CC27A' : '#FF5A36'}"/>` : ''}
+    <path d="M${18 + lw} 16 V36" stroke="${INK}" stroke-width="3"/>
+    <text x="${18 + lw}" y="47" text-anchor="middle" font-size="9" font-weight="800">🔨 Last</text>
+    <text x="${w + 18}" y="58" text-anchor="end" font-size="9" font-weight="800">${txt}</text></g>`;
+}
+function pistonScene(p, g, o) {
+  const combo = g.choice != null ? p.combos[g.choice] : null;
+  const { cx, gy, cylTop, cylH, bx, by } = PS;
+  const lift = o.lift || 0;
+  const back = `<rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#F3E3C7"/>
+    <rect x="-400" y="${gy}" width="${W + 800}" height="600" fill="#8C7B66" stroke="${INK}" stroke-width="2"/>`;
+  let rig = `<text x="${W / 2}" y="110" text-anchor="middle" class="sp-dim">${p.calc ? 'Rechne und tippe die Zahl an.' : p.cards || p.pick ? 'Tippe auf ein Bild.' : 'Wähle aus der Kiste.'}</text>`;
+  let force = null;
+  if (combo) {
+    const [A, pr] = combo;
+    force = A * pr;
+    const d = Math.sqrt(A) * 7; // cylinder width grows with the square root of the area
+    const fire = 8 + pr * 2.2;
+    const needle = -120 + (240 * Math.min(pr, 12)) / 12;
+    const pistonY = cylTop + cylH - 20 - lift;
+    const headY = pistonY - 70;
+    const shake = o.shake || 0;
+    const puff = o.puff ? `<g opacity="${o.puff.toFixed(2)}">${[0, 1, 2].map((i) => `<circle cx="${bx + 30 + i * 9}" cy="${by - 58 - i * 12 - o.puff * 20}" r="${10 + i * 4}" fill="#fff" stroke="#BFC5D2" stroke-width="2"/>`).join('')}</g>` : '';
+    rig = `<path d="M${bx - 34} ${gy} q8 -${fire} 16 0 q8 -${fire * 1.3} 16 0 q8 -${fire} 16 0 q8 -${fire * 1.2} 16 0" fill="#FF8A3D" stroke="#E2531B" stroke-width="2"/>
+      <rect x="${bx - 44}" y="${by - 36}" width="88" height="56" rx="26" fill="#9AA3B5" stroke="${INK}" stroke-width="2.5"/>
+      <path d="M${bx - 30} ${by + 20} V${gy - 4} M${bx + 30} ${by + 20} V${gy - 4}" stroke="${INK}" stroke-width="4"/>
+      <circle cx="${bx}" cy="${by - 8}" r="15" fill="#fff" stroke="${INK}" stroke-width="2"/><path d="M${bx} ${by - 8} l${(11 * Math.sin(rad(needle))).toFixed(1)} ${(-11 * Math.cos(rad(needle))).toFixed(1)}" stroke="#FF5A36" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M${bx + 30} ${by - 36} V${by - 48}" stroke="${INK}" stroke-width="5"/><rect x="${bx + 24}" y="${by - 54}" width="12" height="7" fill="#E7B93C" stroke="${INK}" stroke-width="1.5"/>${puff}
+      <path d="M${bx + 44} ${by - 10} H${cx - d / 2 - 10} V${cylTop + cylH - 10} H${cx - d / 2}" stroke="#8A8F9C" stroke-width="7" fill="none"/>
+      <rect x="${cx - d / 2 - 6}" y="${cylTop}" width="${d + 12}" height="${cylH}" fill="#C7CDD8" stroke="${INK}" stroke-width="2.5"/>
+      <rect x="${cx - d / 2}" y="${pistonY}" width="${d}" height="14" fill="#7C8597" stroke="${INK}" stroke-width="2"/>
+      <rect x="${cx - d / 2}" y="${pistonY + 14}" width="${d}" height="${Math.max(0, cylTop + cylH - pistonY - 16)}" fill="#FFFFFF" opacity=".7"/>
+      <path d="M${cx} ${pistonY} V${headY + 30}" stroke="${INK}" stroke-width="6"/>
+      <path d="M${cx - 56} ${gy} V${headY - 40} M${cx + 56} ${gy} V${headY - 40}" stroke="#6E4422" stroke-width="6"/>
+      <g transform="translate(${cx + shake} ${headY})"><rect x="-44" y="0" width="88" height="30" rx="3" fill="#4A4F5C" stroke="${INK}" stroke-width="2.5"/>${p.concept ? '' : `<text y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${p.weight} kg</text>`}</g>
+      <rect x="${cx - 50}" y="${gy - 18}" width="100" height="18" fill="#6E6E6E" stroke="${INK}" stroke-width="2"/>
+      ${p.calc || (!p.concept && !p.cards) ? `<text x="${cx}" y="${cylTop + cylH + 14}" text-anchor="middle" class="sp-dim">Kolben ${A} cm²</text><text x="${bx}" y="${by + 36}" text-anchor="middle" class="sp-dim">${pr} kg pro cm²</text>` : ''}
+      ${o.wrong ? `<text x="${bx + 52}" y="${by - 60}" font-size="28" font-weight="900" fill="#FF5A36">✗</text>` : ''}`;
+  }
+  return `<svg class="simple piston" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dampfhammer"><defs>${arrowDefs()}</defs>
+    ${back}${rig}${steamGauge(p, o.need != null ? force : null, p.concept)}</svg>`;
+}
+function pistonAnim(svg, p, choice, out, redraw) {
+  if (out.why === 'heavy') return { T: 1600, frame: (q) => redraw({ lift: q > 0.2 && q < 0.9 ? Math.abs(Math.sin(q * 50)) * 3 : 0 }) };
+  if (out.why === 'nofit') return { T: 2000, frame: (q) => redraw({ lift: 0, puff: c01((q - 0.2) / 0.3) * (1 - c01((q - 0.85) / 0.15)), wrong: q > 0.6 }) };
+  return { T: 3000, frame: (q) => redraw({ lift: 60 * ease(c01((q - 0.1) / 0.8)) }) };
+}
+function pistonIcon(p, c) {
+  const [A, pr] = p.combos[c];
+  const d = Math.sqrt(A) * 2.6;
+  return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><rect x="${30 - d / 2 - 2}" y="12" width="${d + 4}" height="26" fill="#C7CDD8" stroke="${INK}" stroke-width="1.5"/><rect x="${30 - d / 2}" y="22" width="${d}" height="5" fill="#7C8597" stroke="${INK}" stroke-width="1"/><path d="M30 22 V4" stroke="${INK}" stroke-width="2.5"/>${p.combos[c] && p.kind === 'piston' && Object.values(p.combos).some((x) => x[1] !== pr) ? `<path d="M4 38 q3 -${4 + pr} 6 0 q3 -${5 + pr} 6 0" fill="#FF8A3D" stroke="#E2531B" stroke-width="1"/>` : ''}</svg>`;
+}
+MACHINES.piston = { scene: pistonScene, animate: pistonAnim, end: () => ({ lift: 60 }), icon: pistonIcon };
