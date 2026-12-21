@@ -35,6 +35,12 @@ export const wheelForce = (p, L) => (p.weight * p.axle) / L;
  */
 export const barrowForce = (p, d) => (p.weight * d) / p.length;
 
+/**
+ * Wedge: a ramp you push. Pushed in by its length l, it lifts the load by its back height h.
+ * Push = weight × h : l. It needs l of room behind the load (`space`), or it hits the wall.
+ */
+export const wedgeForce = (p, l) => (p.weight * p.height) / l;
+
 /** Pulleys: n rope strands carry the load. Pull = weight / n, rope needed = height × n. */
 export const pulleyForce = (p, n) => p.weight / n;
 export const pulleyRope = (p, n) => p.height * n;
@@ -87,6 +93,11 @@ export function tryIt(p, choice) {
     }
     case 'barrow': {
       const force = barrowForce(p, choice);
+      return strong(force) ? ok(force) : bad('heavy', force);
+    }
+    case 'wedge': {
+      const force = wedgeForce(p, choice);
+      if (choice > p.space + 1e-9) return bad('nofit', force);
       return strong(force) ? ok(force) : bad('heavy', force);
     }
     case 'gearsame': {

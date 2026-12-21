@@ -368,6 +368,31 @@ STRAND.push(
     id: 'c9', stage: 3, kind: 'barrow', load: 'sack', calc: true,
     weight: 60, strength: 20, length: 6, choices: [2, 3, 4, 5], solution: 2,
   },
+  // Part 2: the wedge, a ramp you push. Lifts a stone block by its back height (10 cm).
+  {
+    // Stage 1: steep, middle or flat? 80 kg × 10 : 20 = 40 kg too heavy, : 40 = 20 kg ok, 80 cm hits the wall.
+    id: 'e10', stage: 1, kind: 'wedge', load: 'rock', cards: true, concept: true,
+    weight: 80, strength: 25, height: 10, space: 50, choices: [20, 40, 80], solution: 40,
+  },
+  {
+    // Stage 2: pick a wedge from the crate. 120 kg × 10 : 40 = 30 kg; 60 cm does not fit.
+    id: 's10', stage: 2, kind: 'wedge', load: 'rock', concept: true,
+    weight: 120, strength: 30, height: 10, space: 50, choices: [10, 20, 40, 60], solution: 40,
+  },
+  {
+    // Stage 3: 90 kg × 10 cm : ? = 30 kg, so 30 cm; 35 cm of room to the wall.
+    id: 'c10', stage: 3, kind: 'wedge', load: 'rock', calc: true,
+    weight: 90, strength: 30, height: 10, space: 35, choices: [20, 30, 40, 60], solution: 30,
+  },
+  {
+    // Final task: a stone step lies flat on the ground and must come up 10 cm. A barrow can't get under it.
+    id: 'f5', stage: 'final', kind: 'choose', cards: true, concept: true, choices: ['barrow', 'wedge'], solution: 'wedge', show: 'wedge',
+    options: {
+      barrow: { id: 'f5', kind: 'barrow', load: 'sack', weight: 100, strength: 25, length: 6, choices: [1], pick: 1, fail: 'nofit', concept: true },
+      wedge: { id: 'f5', kind: 'wedge', load: 'rock', weight: 100, strength: 25, height: 10, space: 50, choices: [40], pick: 40, concept: true },
+    },
+    strength: 25,
+  },
 );
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
@@ -379,4 +404,4 @@ export const BRUNNEN_ORDER = pick(['e3', 'e4', 's3', 's4', 'c3', 'c4', 'f2']); /
 export const GEAR_PICK = pick(['s6', 'e6']); // gears: strength (small drives big), speed (big drives small)
 export const GEAR_CALC = pick(['c5', 'c6', 'f3']);
 export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); // pulley block and belt
-export const HUEGEL_ORDER = pick(['e9', 's9', 'c9']); // wheelbarrow first; the wedge and the final task follow
+export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
