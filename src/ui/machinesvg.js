@@ -1356,3 +1356,89 @@ function recoilIcon(p, c) {
   return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><rect x="22" y="2" width="16" height="34" rx="5" fill="#E8F4FC" stroke="${INK}" stroke-width="1.2"/>${fill ? `<rect x="23" y="${(35 - 32 * fill).toFixed(1)}" width="14" height="${(32 * fill).toFixed(1)}" rx="4" fill="#5BA8E0"/>` : ''}</svg>`;
 }
 MACHINES.recoil = { scene: recoilScene, animate: recoilAnim, end: (p) => (p.mode === 'balloon' ? { x: 170 } : p.mode === 'water' ? { h: 0 } : { sack: p.v * 26, kid: -((p.sack * p.v) / p.mass) * 26, throwArm: 1 }), icon: recoilIcon };
+
+// ------------------------------------------------------------------ jet or rocket
+const JT = { gy: 250 };
+const altY = (a) => JT.gy - 220 * Math.sqrt(Math.max(0, a) / 100); // km → y, squeezed upwards
+function flame(x, y, len, dir = 1) {
+  if (len <= 0) return '';
+  return `<path d="M${x - 8} ${y} Q${x} ${y + dir * len * 1.2} ${x + 8} ${y}Z" fill="#FF8A3D" stroke="#E2531B" stroke-width="1.5"/><path d="M${x - 4} ${y} Q${x} ${y + dir * len * 0.7} ${x + 4} ${y}Z" fill="#FFE14D"/>`;
+}
+function rocketShape(x, y, o) {
+  return `${flame(x, y + 4, o.fl || 0)}<path d="M${x - 12} ${y} L${x - 20} ${y + 6} V${y - 14} L${x - 12} ${y - 24}Z M${x + 12} ${y} L${x + 20} ${y + 6} V${y - 14} L${x + 12} ${y - 24}Z" fill="#FF5A36" stroke="${INK}" stroke-width="1.5"/>
+    <rect x="${x - 12}" y="${y - 64}" width="24" height="64" fill="#F2F4F8" stroke="${INK}" stroke-width="2"/>
+    <path d="M${x - 12} ${y - 64} Q${x} ${y - 92} ${x + 12} ${y - 64}Z" fill="#FF5A36" stroke="${INK}" stroke-width="2"/>
+    <circle cx="${x}" cy="${y - 46}" r="5" fill="#8FC8EE" stroke="${INK}" stroke-width="1.5"/>`;
+}
+function planeShape(x, y, o) {
+  return `${flame(x, y + 4, o.fl || 0)}<path d="M${x - 34} ${y - 26} L${x} ${y - 40} L${x + 34} ${y - 26} L${x + 34} ${y - 20} L${x} ${y - 28} L${x - 34} ${y - 20}Z" fill="#9AA3B5" stroke="${INK}" stroke-width="1.5"/>
+    <ellipse cx="${x}" cy="${y - 32}" rx="9" ry="36" fill="#F2F4F8" stroke="${INK}" stroke-width="2"/>
+    <path d="M${x - 14} ${y} L${x} ${y - 8} L${x + 14} ${y}Z" fill="#9AA3B5" stroke="${INK}" stroke-width="1.5"/>
+    <rect x="${x - 20}" y="${y - 34}" width="8" height="14" rx="3" fill="#7C8597" stroke="${INK}" stroke-width="1"/><rect x="${x + 12}" y="${y - 34}" width="8" height="14" rx="3" fill="#7C8597" stroke="${INK}" stroke-width="1"/>`;
+}
+function jetScene(p, g, o) {
+  const gy = JT.gy;
+  const hint = g.choice == null && !p.calc ? `<text x="${W / 2}" y="30" text-anchor="middle" class="sp-dim" fill="#fff">${p.cards ? 'Tippe auf ein Bild.' : 'Wähle aus der Kiste.'}</text>` : '';
+  const wrong = o.wrong ? `<text x="${W - 50}" y="90" font-size="32" font-weight="900" fill="#FF5A36">✗</text>` : '';
+  if (p.mode === 'fire') {
+    const c = g.choice != null ? p.combos[g.choice] : '';
+    const fuel = c.includes('F');
+    const air = c.includes('A');
+    const t = o.t || 0;
+    const fire = fuel && air ? 14 + 10 * t : fuel && o.run ? 4 * (1 - t) : 0;
+    const airDots = air && o.run ? [0, 1, 2, 3, 4].map((i) => `<circle cx="${(40 + ((i * 30 + t * 200) % 150)).toFixed(1)}" cy="${140 + (i % 2 ? 8 : -8)}" r="3" fill="#8FC8EE"/>`).join('') : '';
+    const gas = fuel && air && o.run ? [0, 1, 2].map((i) => `<circle cx="${(300 + i * 18 + t * 30).toFixed(1)}" cy="140" r="${8 + i * 4}" fill="#FFB03B" opacity="${(0.7 - i * 0.2).toFixed(2)}"/>`).join('') : '';
+    return `<svg class="simple jet" viewBox="0 0 ${W} ${H}" role="img" aria-label="Brennkammer"><defs>${arrowDefs()}</defs>
+      <rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#EDEFF4"/>
+      <path d="M40 110 H90 L130 118 H250 L290 104 V176 L250 162 H130 L90 170 H40Z" fill="#C7CDD8" stroke="${INK}" stroke-width="2.5"/>
+      <text x="64" y="100" text-anchor="middle" class="sp-dim">${air ? 'Luft →' : 'zu'}</text>${air ? '' : `<rect x="38" y="112" width="8" height="56" fill="#7C8597" stroke="${INK}" stroke-width="1.5"/>`}
+      <rect x="160" y="50" width="40" height="34" rx="6" fill="${fuel ? '#E7B93C' : '#fff'}" stroke="${INK}" stroke-width="2"/><text x="180" y="72" text-anchor="middle" font-size="14">⛽</text>
+      <path d="M180 84 V118" stroke="${INK}" stroke-width="3"/>
+      ${fire > 0 ? `<path d="M${190 - fire * 2} 140 Q190 ${140 - fire} ${190 + fire * 2} 140 Q190 ${140 + fire} ${190 - fire * 2} 140Z" fill="#FF8A3D" stroke="#E2531B" stroke-width="1.5"/><circle cx="190" cy="140" r="${(fire / 3).toFixed(1)}" fill="#FFE14D"/>` : ''}
+      ${airDots}${gas}
+      ${fuel && air && o.run && t > 0.5 ? `<text x="330" y="110" text-anchor="middle" font-size="16" font-weight="900">Schub!</text>` : ''}
+      ${hint}${wrong}</svg>`;
+  }
+  const sky = `<defs>${arrowDefs()}<linearGradient id="jt-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1430"/><stop offset=".35" stop-color="#2A4A8C"/><stop offset=".75" stop-color="#8FC8EE"/><stop offset="1" stop-color="#DCEFFB"/></linearGradient></defs>
+    <rect x="-400" y="-600" width="${W + 800}" height="${gy + 600}" fill="url(#jt-sky)"/>
+    ${[[20, 40], [300, 70], [340, 20], [90, 15], [210, 55]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="#fff"/>`).join('')}
+    <rect x="-400" y="${gy}" width="${W + 800}" height="600" fill="#9CCB6B" stroke="${INK}" stroke-width="2"/>
+    <path d="M40 ${gy} V${altY(100)}" stroke="#fff" stroke-width="2"/>
+    ${[0, 10, 50, 100].map((a) => `<path d="M34 ${altY(a)} H46" stroke="#fff" stroke-width="2"/><text x="30" y="${altY(a) + 4}" text-anchor="end" font-size="10" font-weight="800" fill="${a > 20 ? '#fff' : INK}">${a} km</text>`).join('')}
+    <text x="52" y="${altY(100) + 4}" font-size="10" font-weight="800" fill="#fff">Weltraum, keine Luft</text>
+    <text x="52" y="${altY(10) + 4}" font-size="10" font-weight="800" fill="${INK}">Flugzeuge</text>`;
+  let craft = '';
+  let side = '';
+  if (p.calc) {
+    const ox = g.choice != null ? g.choice : '?';
+    craft = rocketShape(220, gy - 4 - (o.h || 0), o);
+    side = `<g transform="translate(262 120)"><rect width="110" height="58" rx="10" fill="#fff" stroke="${INK}" stroke-width="2"/><text x="10" y="22" font-size="11" font-weight="800">⛽ Brennstoff: ${p.fuel} kg</text><text x="10" y="42" font-size="11" font-weight="800">🫧 Sauerstoff: ${ox} kg</text></g>`;
+  } else {
+    const c = g.choice != null ? p.combos[g.choice] : 'FO';
+    const y = altY(o.alt || 0) - 4 + (o.alt ? 0 : 0);
+    craft = c === 'jet' ? planeShape(200, y, o) : rocketShape(200, y, o);
+    if (g.choice == null) craft = `<g opacity=".4">${craft}</g>`;
+    if (c !== 'jet' && g.choice != null) side = `<g transform="translate(262 170)"><rect width="110" height="58" rx="10" fill="#fff" stroke="${INK}" stroke-width="2"/><text x="10" y="22" font-size="11" font-weight="800">⛽ Brennstoff: ${c.includes('F') ? 'ja' : 'nein'}</text><text x="10" y="42" font-size="11" font-weight="800">🫧 Sauerstoff: ${c.includes('O') ? 'ja' : 'nein'}</text></g>`;
+  }
+  return `<svg class="simple jet" viewBox="0 0 ${W} ${H}" role="img" aria-label="Flug in die Höhe">${sky}${craft}${side}${o.puff ? `<circle cx="200" cy="${gy - 10}" r="${(10 + o.puff * 10).toFixed(1)}" fill="#fff" opacity="${(1 - o.puff).toFixed(2)}"/>` : ''}${hint}${wrong}</svg>`;
+}
+function jetAnim(svg, p, choice, out, redraw) {
+  if (p.mode === 'fire') return { T: 2400, frame: (q) => redraw({ run: true, t: q, wrong: !out.ok && q > 0.75 }) };
+  if (p.calc) {
+    if (out.ok) return { T: 3000, frame: (q) => redraw({ h: 240 * ease(q), fl: 16 }) };
+    if (out.why === 'few') return { T: 3000, frame: (q) => redraw({ h: q < 0.5 ? 120 * ease(q / 0.5) : 120 - 120 * ((q - 0.5) / 0.5) ** 2, fl: q < 0.5 ? 14 : 0, wrong: q > 0.8 }) };
+    return { T: 3000, frame: (q) => redraw({ h: 30 * Math.sin(Math.PI * q), fl: 8, wrong: q > 0.8 }) };
+  }
+  if (out.ok) return { T: 3200, frame: (q) => redraw({ alt: 110 * ease(q), fl: 18 }) };
+  if (out.why === 'thin') return { T: 3200, frame: (q) => { const up = c01(q / 0.6); const alt = q < 0.6 ? 15 * ease(up) : 15 - 4 * ((q - 0.6) / 0.4) ** 2; redraw({ alt, fl: q < 0.45 ? 12 : q < 0.6 ? 12 * (1 - (q - 0.45) / 0.15) : 0, wrong: q > 0.8 }); } };
+  return { T: 2000, frame: (q) => redraw({ alt: 0, puff: q < 0.5 ? q * 2 : 0, wrong: q > 0.6 }) };
+}
+function jetIcon(p, c) {
+  const v = p.combos[c];
+  if (p.mode === 'fire') {
+    return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><rect x="8" y="14" width="44" height="16" rx="4" fill="#C7CDD8" stroke="${INK}" stroke-width="1.2"/>${v.includes('F') ? '<text x="22" y="12" font-size="11">⛽</text>' : ''}${v.includes('A') ? '<text x="2" y="38" font-size="10">💨</text>' : ''}${v === 'FA' ? '<path d="M30 22 q4 -8 8 0 q-4 6 -8 0z" fill="#FF8A3D"/>' : ''}</svg>`;
+  }
+  if (v === 'jet') return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><path d="M8 22 L30 14 L52 22 V25 L30 19 L8 25Z" fill="#9AA3B5" stroke="${INK}" stroke-width="1"/><ellipse cx="30" cy="20" rx="5" ry="17" fill="#F2F4F8" stroke="${INK}" stroke-width="1.2"/><path d="M22 37 L30 33 L38 37Z" fill="#9AA3B5" stroke="${INK}" stroke-width="1"/></svg>`;
+  return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><rect x="22" y="8" width="16" height="28" fill="#F2F4F8" stroke="${INK}" stroke-width="1.2"/><path d="M22 8 Q30 -2 38 8Z" fill="#FF5A36" stroke="${INK}" stroke-width="1"/>${v.includes('F') ? '<text x="2" y="18" font-size="10">⛽</text>' : ''}${v.includes('O') ? '<text x="42" y="18" font-size="10">🫧</text>' : ''}</svg>`;
+}
+MACHINES.jet = { scene: jetScene, animate: jetAnim, end: (p) => (p.mode === 'fire' ? { run: true, t: 1 } : p.calc ? { h: 240 } : { alt: 110 }), icon: jetIcon };

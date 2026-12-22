@@ -667,6 +667,34 @@ STRAND.push(
     choices: [1, 2, 5, 8], solution: 1,
   },
 );
+// Island 11, Raketen-Startplatz, part 2: jet or rocket. A fire needs fuel and oxygen.
+STRAND.push(
+  {
+    // Stage 1: what must go into the combustion chamber?
+    id: 'e22', stage: 1, kind: 'jet', mode: 'fire', load: 'rocket', cards: true, concept: true,
+    choices: ['F', 'A', 'FA'], solution: 'FA',
+    combos: { F: 'F', A: 'A', FA: 'FA' },
+  },
+  {
+    // Stage 2: up to 100 km. The jet runs out of air; the rocket needs both tanks.
+    id: 's22', stage: 2, kind: 'jet', mode: 'fly', load: 'rocket', concept: true,
+    choices: ['jet', 'F', 'O', 'FO'], solution: 'FO',
+    combos: { jet: 'jet', F: 'F', O: 'O', FO: 'FO' },
+  },
+  {
+    // Stage 3: 3 kg oxygen per kg fuel. 20 × 3 = 60 kg.
+    id: 'c22', stage: 3, kind: 'jet', mode: 'fly', load: 'rocket', calc: true, fuel: 20, ratio: 3,
+    choices: [20, 30, 60, 80], solution: 60,
+  },
+  {
+    // Final task: to the moon. There is no air between Earth and Moon.
+    id: 'f11', stage: 'final', kind: 'choose', cards: true, concept: true, choices: ['jet', 'rocket'], solution: 'rocket', show: 'rocket',
+    options: {
+      jet: { id: 'f11', kind: 'jet', mode: 'fly', load: 'rocket', combos: { j: 'jet' }, choices: ['j'], pick: 'j', concept: true },
+      rocket: { id: 'f11', kind: 'jet', mode: 'fly', load: 'rocket', combos: { r: 'FO' }, choices: ['r'], pick: 'r', concept: true },
+    },
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -680,7 +708,7 @@ export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); //
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
 export const UHRTURM_ORDER = pick(['e13', 'e14', 's13', 's14', 'c13', 'c14', 'f7']); // rack and pinion, zipped with bevel gears
 export const HAFEN_ORDER = pick(['e15', 'e16', 's15', 's16', 'c15', 'c16', 'f8']); // power pulley, zipped with the chain hoist
-export const RAKETEN_ORDER = pick(['e21', 's21', 'c21']); // recoil first; jet or rocket follows
+export const RAKETEN_ORDER = pick(['e21', 'e22', 's21', 's22', 'c21', 'c22', 'f11']); // recoil and jet or rocket in zipper order
 export const MOTOREN_ORDER = pick(['e19', 'e20', 's19', 's20', 'c19', 'c20', 'f10']); // four-stroke and differential in zipper order
 export const DAMPF_ORDER = pick(['e17', 'e18', 's17', 's18', 'c17', 'c18', 'f9']); // piston and crank drive in zipper order
 export const WERFT_ORDER = pick(['e11', 'e12', 's11', 's12', 'c11', 'c12', 'f6']); // ramp + pulley block, zipped with gears + belt

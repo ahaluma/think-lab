@@ -130,6 +130,20 @@ export function tryIt(p, choice) {
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
     }
+    case 'jet': {
+      // a fire needs fuel and oxygen; a jet takes oxygen from the air, a rocket carries it
+      if (p.calc) {
+        const want = p.fuel * p.ratio;
+        return choice === want ? ok(0) : bad(choice < want ? 'few' : 'many', 0);
+      }
+      const c = p.combos[choice];
+      if (c === 'jet') return p.mode === 'fly' ? bad('thin', 0) : ok(0); // air runs out high up
+      const fuel = c.includes('F');
+      const oxy = c.includes('O') || (p.mode === 'fire' && c.includes('A'));
+      if (!fuel) return bad('nofuel', 0);
+      if (!oxy) return bad('nooxy', 0);
+      return ok(0);
+    }
     case 'recoil': {
       // recoil: what is pushed backwards pushes back forwards (Newton's third law)
       if (p.calc) {
