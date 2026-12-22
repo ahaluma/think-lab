@@ -406,3 +406,24 @@ describe('crank drive', () => {
     expect(tryIt(p, 'crank').ok).toBe(true);
   });
 });
+
+describe('four-stroke engine', () => {
+  const P = (id) => STRAND.find((q) => q.id === id);
+  it('only the power stroke gives force', () => {
+    const p = P('e19');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['P']);
+  });
+  it('only intake, compression, power, exhaust runs', () => {
+    const p = P('s19');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['avpx']);
+    expect(tryIt(p, 'apvx').why).toBe('weak');
+    expect(tryIt(p, 'vapx').why).toBe('weak');
+    expect(tryIt(p, 'axvp').why).toBe('nofuel');
+  });
+  it('10 turns : 2 = 5 ignitions', () => {
+    const p = P('c19');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual([5]);
+    expect(tryIt(p, 2).why).toBe('few');
+    expect(tryIt(p, 10).why).toBe('many');
+  });
+});

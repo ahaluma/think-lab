@@ -130,6 +130,17 @@ export function tryIt(p, choice) {
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
     }
+    case 'otto': {
+      // four-stroke engine. calc: count power strokes for p.turns crank turns (one per 2 turns).
+      if (p.calc) return choice === p.turns / 2 ? ok(0) : bad(choice < p.turns / 2 ? 'few' : 'many', 0);
+      const seq = p.combos[choice];
+      if (p.target) return seq === p.target ? ok(0) : bad(`s${seq}`, 0); // which stroke gives the force?
+      // order: intake A, compression V, power P, exhaust X
+      if (seq === 'AVPX') return ok(0);
+      const iP = seq.indexOf('P');
+      if (seq.indexOf('X') < iP || seq.indexOf('A') > iP) return bad('nofuel', 0); // nothing left to burn
+      return bad('weak', 0); // burns before it is squeezed together: only a weak puff
+    }
     case 'crank': {
       // crank drive: the piston travels 2 × crank radius. combos: [crank radius cm, flywheel]
       const [r, fly] = p.combos[choice];
