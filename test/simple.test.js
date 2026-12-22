@@ -496,3 +496,12 @@ describe('jet or rocket', () => {
     expect(tryIt(p, 'rocket').ok).toBe(true);
   });
 });
+
+describe('balloon lab', () => {
+  it('has one working choice per test', () => {
+    for (const id of ['l1', 'l2', 'l3', 'l4']) {
+      const p = STRAND.find((q) => q.id === id);
+      expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual([p.solution]);
+    }
+  });
+});

@@ -2,7 +2,7 @@
 // machine on the one before it runs. Stops are gear puzzles (src/data/bucht.js) or secret
 // machines from the Think Lab (src/riddle): test, find the rule, predict, apply.
 import { WERKBANK } from './werkbank.js';
-import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_PICK, GEAR_CALC, QUARRY_ORDER, HUEGEL_ORDER, WERFT_ORDER, UHRTURM_ORDER, HAFEN_ORDER, DAMPF_ORDER, MOTOREN_ORDER, RAKETEN_ORDER } from './strand.js';
+import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_PICK, GEAR_CALC, QUARRY_ORDER, HUEGEL_ORDER, WERFT_ORDER, UHRTURM_ORDER, HAFEN_ORDER, DAMPF_ORDER, MOTOREN_ORDER, RAKETEN_ORDER, LAB } from './strand.js';
 
 const BENCH = Object.fromEntries(WERKBANK.map((p) => [p.id, p]));
 const simple = (p) => ({ id: p.id, kind: 'simple', puzzle: p, steps: [p] });
@@ -82,7 +82,8 @@ export const ISLANDS = [
     // Engines, part 3: recoil, then jet or rocket. Built part by part.
     id: 'raketen',
     theme: { sea: '#6FB6E6', sand: '#E3D7C2', land: '#B9B2A6' },
-    stops: RAKETEN_ORDER.map(simple),
+    // first the balloon lab: four tests in one stop, then the stations
+    stops: [{ id: 'l4', kind: 'simple', puzzle: LAB[0], steps: LAB }, ...RAKETEN_ORDER.map(simple)],
   },
 ];
 
@@ -92,4 +93,5 @@ export const NEXT_STEPS = STEP;
 // an easier island was put in front).
 export const islandOpen = (i, solved) =>
   i === 0 || (!ISLANDS[i].soon && (allSolved(ISLANDS[i - 1], solved) || ISLANDS[i].stops.some((s) => solved.includes(s.id))));
-export const stopOpen = (isl, j, solved) => j === 0 || solved.includes(isl.stops[j - 1].id);
+// a stop already solved stays open, also when an easier stop was put in front of it later
+export const stopOpen = (isl, j, solved) => j === 0 || solved.includes(isl.stops[j - 1].id) || solved.includes(isl.stops[j].id);

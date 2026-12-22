@@ -49,7 +49,7 @@ const turnArrow = (x, y, r, cw, color) => {
   const p1 = cw ? [x + r * Math.cos(a1), y + r * Math.sin(a1)] : [x + r * Math.cos(a0), y + r * Math.sin(a0)];
   return `<path d="M${p0[0].toFixed(1)} ${p0[1].toFixed(1)} A${r} ${r} 0 0 ${s} ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}" stroke="${color}" stroke-width="4" fill="none" marker-end="url(#mh-${color.slice(1)})"/>`;
 };
-const arrowDefs = () => ['3CC27A', 'FF5A36', '1B2140'].map((c) => `<marker id="mh-${c}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#${c}"/></marker>`).join('');
+const arrowDefs = () => ['3CC27A', 'FF5A36', '1B2140', '3B6EA8'].map((c) => `<marker id="mh-${c}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#${c}"/></marker>`).join('');
 
 // ------------------------------------------------------------------ wheel and axle: the well
 // 1 m = 150 px. Axle 10 cm radius = 15 px. A hut wall stands 40 cm (60 px) from the axle.
@@ -1301,13 +1301,53 @@ function skateKid(x, o) {
     <circle cx="${x}" cy="${gy - 102}" r="12" fill="#F1C7A0" stroke="${INK}" stroke-width="2"/>
     <path d="M${x + 6} ${gy - 84} L${x + 26} ${gy - 78 - (o.throwArm || 0) * 10}" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
 }
+// the balloon lab: one car, one change per test. o.x distance, o.size 0..1 how full, o.puff air streaming
+const LAB_SET = {
+  zu: { tied: true, air: 1, noz: 5 }, offen: { air: 1, noz: 5 },
+  wenig: { air: 0.45, noz: 5 }, viel: { air: 1, noz: 5 },
+  winzig: { air: 1, noz: 1.5 }, eng: { air: 1, noz: 5 }, weit: { air: 1, noz: 12 },
+};
+const LAB_RUN = { zu: [0, 1], offen: [170, 1], wenig: [55, 0.45], viel: [170, 1], winzig: [10, 1], eng: [170, 1], weit: [80, 0.3] };
+function labCar(x, set, o) {
+  const gy = RC.gy;
+  const bx = x + 40;
+  const by = gy - 62;
+  const size = Math.max(0.2, (o.size ?? 1) * set.air);
+  const rx = 10 + 22 * size;
+  const ry = 8 + 16 * size;
+  const nx = bx - rx;
+  const w = set.noz;
+  const neck = set.tied
+    ? `<path d="M${nx + 2} ${by} l-8 0" stroke="${INK}" stroke-width="3"/><circle cx="${nx - 8}" cy="${by}" r="3.5" fill="#FF5A7A" stroke="${INK}" stroke-width="1.5"/><path d="M${nx - 10} ${by - 5} l-6 -4 M${nx - 10} ${by + 5} l-6 4" stroke="${INK}" stroke-width="1.5"/>`
+    : `<path d="M${nx + 3} ${by - w / 2 - 2} L${nx - 12} ${by - w / 2} L${nx - 12} ${by + w / 2} L${nx + 3} ${by + w / 2 + 2}z" fill="#FF5A7A" stroke="${INK}" stroke-width="1.5"/>`;
+  const puffs = o.puff && !set.tied ? [0, 1, 2].map((i) => `<circle cx="${(nx - 22 - i * 15).toFixed(1)}" cy="${by}" r="${(2 + w * 0.35 + i * (1 + w * 0.12)).toFixed(1)}" fill="#fff" stroke="#BFC5D2" stroke-width="1.5" opacity="${(0.9 - i * 0.25).toFixed(2)}"/>`).join('') : '';
+  const arrows = o.arrows && !set.tied ? `<path d="M${nx - 14} ${by - 26} h-44" stroke="#3B6EA8" stroke-width="4" marker-end="url(#mh-3B6EA8)"/><text x="${nx - 36}" y="${by - 34}" text-anchor="middle" font-size="11" font-weight="800" fill="#3B6EA8">Luft nach hinten</text>
+    <path d="M${x + 76} ${gy - 24} h44" stroke="#3CC27A" stroke-width="4" marker-end="url(#mh-3CC27A)"/><text x="${x + 98}" y="${gy - 44}" text-anchor="middle" font-size="11" font-weight="800" fill="#2E9A60">Auto nach vorne</text>` : '';
+  return `<rect x="${x}" y="${gy - 34}" width="74" height="20" rx="4" fill="#3CC27A" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="${x + 15}" cy="${gy - 9}" r="9" fill="#2B2F3A"/><circle cx="${x + 59}" cy="${gy - 9}" r="9" fill="#2B2F3A"/>
+    <path d="M${bx} ${gy - 34} V${by + ry - 4}" stroke="${INK}" stroke-width="2"/>
+    <ellipse cx="${bx}" cy="${by}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="#FF5A7A" stroke="${INK}" stroke-width="2.5"/>${neck}${puffs}${arrows}`;
+}
+function labRig(p, c, o) {
+  const gy = RC.gy;
+  const track = `<path d="M20 ${gy - 2} H360" stroke="#fff" stroke-width="2" stroke-dasharray="10 8"/><path d="M330 ${gy} V${gy - 60}" stroke="${INK}" stroke-width="2"/><path d="M330 ${gy - 60} l22 7 l-22 7z" fill="#FF5A36" stroke="${INK}" stroke-width="1.5"/>
+    ${[0, 1, 2, 3, 4].map((i) => `<path d="M${90 + i * 50} ${gy + 2} v8" stroke="${INK}" stroke-width="1.5"/>`).join('')}`;
+  const set = LAB_SET[c] || (p.test === 'rule' ? LAB_SET.eng : null);
+  if (!set) {
+    const ghost = labCar(60, p.test === 'knot' ? LAB_SET.offen : p.test === 'air' ? LAB_SET.wenig : LAB_SET.eng, {}).replace('<ellipse', '<ellipse opacity=".35"');
+    return track + ghost;
+  }
+  return track + labCar(60 + (o.x || 0), set, o);
+}
 function recoilScene(p, g, o) {
   const gy = RC.gy;
   const back = `<rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#DCEFFB"/>
     <rect x="-400" y="${gy}" width="${W + 800}" height="600" fill="#C9B48A" stroke="${INK}" stroke-width="2"/>`;
   const c = p.calc ? null : g.choice != null ? p.combos[g.choice] : null;
   let rig = '';
-  if (p.mode === 'balloon') {
+  if (p.mode === 'lab') {
+    rig = labRig(p, g.choice, o);
+  } else if (p.mode === 'balloon') {
     rig = `<path d="M20 ${gy - 2} H360" stroke="#fff" stroke-width="2" stroke-dasharray="10 8"/><text x="360" y="${gy + 18}" text-anchor="end" class="sp-dim">Ziel →</text>${balloonCar(150 + (o.x || 0), c || 'back', o)}`;
     if (!c) rig = rig.replace('<ellipse', '<ellipse opacity=".35"');
   } else if (p.mode === 'water') {
@@ -1332,6 +1372,18 @@ function recoilScene(p, g, o) {
   return `<svg class="simple recoil" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rückstoß"><defs>${arrowDefs()}</defs>${back}${rig}${hint}${wrong}</svg>`;
 }
 function recoilAnim(svg, p, choice, out, redraw) {
+  if (p.mode === 'lab') {
+    const key = p.test === 'rule' ? 'eng' : choice;
+    const [dist, burn] = LAB_RUN[key];
+    const tied = LAB_SET[key].tied;
+    // the car speeds up while air streams out (burn = share of the time), then rolls out and stops
+    return { T: 3000, frame: (q) => {
+      const b = Math.min(1, q / Math.max(0.05, burn * 0.85));
+      const roll = burn >= 1 ? ease(Math.min(1, q / 0.85)) : q < burn * 0.85 ? 0.6 * b * b : 0.6 + 0.4 * ease(Math.min(1, (q - burn * 0.85) / 0.35));
+      const wob = key === 'winzig' && q < 0.85 ? Math.sin(q * 70) * 1.5 : 0;
+      redraw({ x: tied ? 0 : dist * roll + wob, size: tied ? 1 : 1 - Math.min(1, b) * 0.8, puff: !tied && b < 1, arrows: !tied && b < 1 && dist > 20, wrong: !out.ok && q > 0.85 });
+    } };
+  }
   if (p.mode === 'balloon') {
     const c = p.combos[choice];
     const dx = c === 'back' ? 170 : c === 'front' ? -140 : 0;
@@ -1346,7 +1398,25 @@ function recoilAnim(svg, p, choice, out, redraw) {
   const k = 26; // px per m/s over the throw
   return { T: 2600, frame: (q) => { const e = c01(q / 0.9); redraw({ sack: p.v * k * e, kid: -((p.sack * p.v) / p.mass) * k * e, throwArm: Math.min(1, q * 4), wrong: !out.ok && q > 0.85 }); } };
 }
+function labIcon(p, c) {
+  const svg = (inner) => `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true">${inner}</svg>`;
+  const car = '<rect x="14" y="26" width="34" height="7" rx="2" fill="#3CC27A" stroke="#1B2140" stroke-width="1"/><circle cx="20" cy="35" r="3.5" fill="#2B2F3A"/><circle cx="42" cy="35" r="3.5" fill="#2B2F3A"/>';
+  if (p.test === 'rule') {
+    const pic = {
+      zieht: '<ellipse cx="34" cy="14" rx="11" ry="8" fill="#FF5A7A" stroke="#1B2140" stroke-width="1"/><path d="M45 14 h10" stroke="#FF5A36" stroke-width="2.5"/><path d="M52 10 l4 4 l-4 4" fill="none" stroke="#FF5A36" stroke-width="2"/><path d="M45 14 l-1 -0" stroke="#1B2140"/>',
+      wand: '<path d="M4 2 v34" stroke="#7C8597" stroke-width="4"/><ellipse cx="34" cy="14" rx="11" ry="8" fill="#FF5A7A" stroke="#1B2140" stroke-width="1"/><path d="M22 14 h-14" stroke="#3B6EA8" stroke-width="2.5"/><path d="M10 9 l-3 5 l3 5" fill="none" stroke="#3B6EA8" stroke-width="2"/>',
+      drueckt: '<ellipse cx="34" cy="14" rx="11" ry="8" fill="#FF5A7A" stroke="#1B2140" stroke-width="1"/><path d="M22 14 h-14" stroke="#3B6EA8" stroke-width="2.5"/><path d="M11 10 l-4 4 l4 4" fill="none" stroke="#3B6EA8" stroke-width="2"/><path d="M48 30 h8" stroke="#3CC27A" stroke-width="2.5"/><path d="M53 26 l4 4 l-4 4" fill="none" stroke="#3CC27A" stroke-width="2"/>',
+    }[c];
+    return svg(car + pic);
+  }
+  const set = LAB_SET[c];
+  const rx = 6 + 8 * set.air;
+  const ry = 4 + 6 * set.air;
+  const neck = set.tied ? `<circle cx="${30 - rx - 3}" cy="14" r="2.5" fill="#FF5A7A" stroke="#1B2140" stroke-width="1"/>` : `<rect x="${30 - rx - 7}" y="${14 - set.noz / 3}" width="8" height="${(set.noz / 1.5).toFixed(1)}" fill="#FF5A7A" stroke="#1B2140" stroke-width="1"/>`;
+  return svg(`${car}<ellipse cx="30" cy="14" rx="${rx}" ry="${ry}" fill="#FF5A7A" stroke="#1B2140" stroke-width="1.2"/>${neck}`);
+}
 function recoilIcon(p, c) {
+  if (p.mode === 'lab') return labIcon(p, c);
   const v = p.combos[c];
   if (p.mode === 'balloon') {
     const noz = v === 'back' ? 'M14 14 l-6 -3 v6z' : v === 'front' ? 'M46 14 l6 -3 v6z' : 'M30 3 l-3 -6 h6z';
@@ -1355,7 +1425,7 @@ function recoilIcon(p, c) {
   const fill = { leer: 0, drittel: 0.33, halb: 0.5, voll: 0.95 }[v];
   return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><rect x="22" y="2" width="16" height="34" rx="5" fill="#E8F4FC" stroke="${INK}" stroke-width="1.2"/>${fill ? `<rect x="23" y="${(35 - 32 * fill).toFixed(1)}" width="14" height="${(32 * fill).toFixed(1)}" rx="4" fill="#5BA8E0"/>` : ''}</svg>`;
 }
-MACHINES.recoil = { scene: recoilScene, animate: recoilAnim, end: (p) => (p.mode === 'balloon' ? { x: 170 } : p.mode === 'water' ? { h: 0 } : { sack: p.v * 26, kid: -((p.sack * p.v) / p.mass) * 26, throwArm: 1 }), icon: recoilIcon };
+MACHINES.recoil = { scene: recoilScene, animate: recoilAnim, end: (p) => (p.mode === 'lab' ? { x: 170, size: 0.2 } : p.mode === 'balloon' ? { x: 170 } : p.mode === 'water' ? { h: 0 } : { sack: p.v * 26, kid: -((p.sack * p.v) / p.mass) * 26, throwArm: 1 }), icon: recoilIcon };
 
 // ------------------------------------------------------------------ jet or rocket
 const JT = { gy: 250 };

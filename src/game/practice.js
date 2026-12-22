@@ -5,7 +5,7 @@ import { rampRun } from '../sim/simple.js';
 export const MASTER_DAYS = 3; // solved without help on this many different days = mastered
 
 /** Which machine line a puzzle trains, or null (final tasks train the choice, not one machine). */
-export const machineOf = (p) => (p.kind === 'choose' ? null : p.line || p.kind);
+export const machineOf = (p) => (p.kind === 'choose' || p.mode === 'lab' ? null : p.line || p.kind);
 
 export function today(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
