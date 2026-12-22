@@ -151,6 +151,7 @@ export function tryIt(p, choice) {
         return choice === want ? ok(0) : bad(choice < want ? 'few' : 'many', 0);
       }
       const c = p.combos[choice];
+      if (p.mode === 'lab') return c === 'ok' ? ok(0) : bad(c, 0); // balloon lab: each choice is one observation
       if (p.mode === 'balloon') return c === 'back' ? ok(0) : bad(c === 'front' ? 'backward' : 'down', 0);
       // water rocket: about a third of water flies highest
       return c === 'drittel' ? ok(0) : bad(c === 'leer' ? 'weak' : c === 'halb' ? 'low' : 'heavy', 0);

@@ -695,6 +695,30 @@ STRAND.push(
     },
   },
 );
+// Island 11, Raketen-Startplatz, opening: the balloon lab. The child changes one thing per test,
+// watches, and finally picks the rule. combos: the observation of each choice ('ok' = it works).
+STRAND.push(
+  {
+    // Test 1: tied or open? Without air streaming out nothing moves.
+    id: 'l1', stage: 1, kind: 'recoil', mode: 'lab', test: 'knot', load: 'rocket', cards: true, concept: true,
+    choices: ['zu', 'offen'], solution: 'offen', combos: { zu: 'still', offen: 'ok' },
+  },
+  {
+    // Test 2: little or much air? More air pushed out, the car goes further.
+    id: 'l2', stage: 1, kind: 'recoil', mode: 'lab', test: 'air', load: 'rocket', cards: true, concept: true,
+    choices: ['wenig', 'viel'], solution: 'viel', combos: { wenig: 'short', viel: 'ok' },
+  },
+  {
+    // Test 3: the opening. Tiny: the push cannot beat friction. Wide: a short burst, then it stops.
+    id: 'l3', stage: 1, kind: 'recoil', mode: 'lab', test: 'nozzle', load: 'rocket', cards: true, concept: true,
+    choices: ['winzig', 'eng', 'weit'], solution: 'eng', combos: { winzig: 'weak', eng: 'ok', weit: 'burst' },
+  },
+  {
+    // Test 4: which rule explains every test?
+    id: 'l4', stage: 1, kind: 'recoil', mode: 'lab', test: 'rule', load: 'rocket', cards: true, concept: true,
+    choices: ['zieht', 'wand', 'drueckt'], solution: 'drueckt', combos: { zieht: 'pull', wand: 'wall', drueckt: 'ok' },
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -708,6 +732,7 @@ export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); //
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
 export const UHRTURM_ORDER = pick(['e13', 'e14', 's13', 's14', 'c13', 'c14', 'f7']); // rack and pinion, zipped with bevel gears
 export const HAFEN_ORDER = pick(['e15', 'e16', 's15', 's16', 'c15', 'c16', 'f8']); // power pulley, zipped with the chain hoist
+export const LAB = pick(['l1', 'l2', 'l3', 'l4']); // the balloon lab: one stop with four tests
 export const RAKETEN_ORDER = pick(['e21', 'e22', 's21', 's22', 'c21', 'c22', 'f11']); // recoil and jet or rocket in zipper order
 export const MOTOREN_ORDER = pick(['e19', 'e20', 's19', 's20', 'c19', 'c20', 'f10']); // four-stroke and differential in zipper order
 export const DAMPF_ORDER = pick(['e17', 'e18', 's17', 's18', 'c17', 'c18', 'f9']); // piston and crank drive in zipper order

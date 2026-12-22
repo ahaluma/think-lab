@@ -428,7 +428,7 @@ function machineExplainHTML(p, choice) {
     if (p.calc) lines.push(e('jetCalc', { f: p.fuel, r: p.ratio, o: p.fuel * p.ratio }));
     [rule, ex, icon] = [e('jetRule'), e('jetEx'), '🚀'];
   } else if (p.kind === 'recoil') {
-    lines = [e('recoilWhy'), e(p.mode === 'balloon' ? 'recoilBalloon' : p.mode === 'water' ? 'recoilWater' : 'recoilSkate')];
+    lines = p.mode === 'lab' ? [e('labKnot'), e('labAir'), e('labNozzle'), e('recoilWhy')] : [e('recoilWhy'), e(p.mode === 'balloon' ? 'recoilBalloon' : p.mode === 'water' ? 'recoilWater' : 'recoilSkate')];
     if (p.calc) lines.push(e('recoilCalc', { m: p.sack, v: p.v, M: p.mass, u: (p.sack * p.v) / p.mass }));
     [rule, ex, icon] = [e('recoilRule'), e('recoilEx'), '🚀'];
   } else if (p.kind === 'differ') {
@@ -577,7 +577,7 @@ function machineExplainHTML(p, choice) {
     [rule, ex, icon] = [e('kzRule'), e('kzEx'), '🚲'];
   }
   return `<details class="explain" open><summary>${t('simple.explain.title')}</summary>${lines.map((x) => `<p>${esc(x)}</p>`).join('')}
-    <p class="rule">${esc(rule)}</p><p class="ex">${icon} ${esc(ex)}</p>${goldenHTML(gold)}<p class="note">🔬 ${t(p.kind === 'jet' ? 'simple.explain.jetNote' : p.kind === 'recoil' ? 'simple.explain.recoilNote' : p.kind === 'differ' ? 'simple.explain.differNote' : p.kind === 'otto' ? 'simple.explain.ottoNote' : p.kind === 'piston' || p.kind === 'crank' ? 'simple.explain.pistonNote' : 'simple.explain.note')}</p></details>`;
+    <p class="rule">${esc(rule)}</p><p class="ex">${icon} ${esc(ex)}</p>${goldenHTML(gold)}<p class="note">🔬 ${t(p.kind === 'jet' ? 'simple.explain.jetNote' : p.mode === 'lab' ? 'simple.explain.labNote' : p.kind === 'recoil' ? 'simple.explain.recoilNote' : p.kind === 'differ' ? 'simple.explain.differNote' : p.kind === 'otto' ? 'simple.explain.ottoNote' : p.kind === 'piston' || p.kind === 'crank' ? 'simple.explain.pistonNote' : 'simple.explain.note')}</p></details>`;
 }
 
 function simpleExplainHTML(p, choice) {
