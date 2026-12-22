@@ -379,3 +379,30 @@ describe('steam piston', () => {
     expect(tryIt(p, 120).why).toBe('slow');
   });
 });
+
+describe('crank drive', () => {
+  const P = (id) => STRAND.find((q) => q.id === id);
+  it('the rod must sit on a pin, not on the axle', () => {
+    const p = P('e18');
+    expect(tryIt(p, 'center').why).toBe('heavy');
+    expect(tryIt(p, 'pin').ok).toBe(true);
+  });
+  it('pin distance and flywheel', () => {
+    const p = P('s18');
+    expect(tryIt(p, 'nahF').why).toBe('slow');
+    expect(tryIt(p, 'mitte').why).toBe('heavy');
+    expect(tryIt(p, 'weitF').why).toBe('nofit');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['mitteF']);
+  });
+  it('stroke = 2 × crank radius: 60 : 2 = 30', () => {
+    const p = P('c18');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual([30]);
+    expect(tryIt(p, 15).why).toBe('slow');
+    expect(tryIt(p, 45).why).toBe('nofit');
+  });
+  it('only the crank turns the saw', () => {
+    const p = P('f9');
+    expect(tryIt(p, 'piston').ok).toBe(false);
+    expect(tryIt(p, 'crank').ok).toBe(true);
+  });
+});

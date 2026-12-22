@@ -63,7 +63,7 @@ describe('world', () => {
     expect(islandOpen(7, upTo(6))).toBe(true); // the harbour crane
     expect(ISLANDS[7].stops.map((s) => s.id)).toEqual(['e15', 'e16', 's15', 's16', 'c15', 'c16', 'f8']);
     expect(islandOpen(8, upTo(7))).toBe(true); // the steam island
-    expect(ISLANDS[8].stops.map((s) => s.id)).toEqual(['e17', 's17', 'c17']);
+    expect(ISLANDS[8].stops.map((s) => s.id)).toEqual(['e17', 'e18', 's17', 's18', 'c17', 'c18', 'f9']);
     expect(islandOpen(9, upTo(8))).toBe(false); // coming soon
   });
   it('opens the stops of an island one after the other', () => {
