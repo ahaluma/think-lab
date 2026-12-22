@@ -130,6 +130,17 @@ export function tryIt(p, choice) {
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
     }
+    case 'recoil': {
+      // recoil: what is pushed backwards pushes back forwards (Newton's third law)
+      if (p.calc) {
+        const want = (p.sack * p.v) / p.mass; // momentum: sack × speed = child × speed
+        return choice === want ? ok(0) : bad(choice < want ? 'few' : 'many', 0);
+      }
+      const c = p.combos[choice];
+      if (p.mode === 'balloon') return c === 'back' ? ok(0) : bad(c === 'front' ? 'backward' : 'down', 0);
+      // water rocket: about a third of water flies highest
+      return c === 'drittel' ? ok(0) : bad(c === 'leer' ? 'weak' : c === 'halb' ? 'low' : 'heavy', 0);
+    }
     case 'differ': {
       // differential: the cage turns as often as the average of both wheels
       if (p.calc) {

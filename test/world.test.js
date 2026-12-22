@@ -66,7 +66,8 @@ describe('world', () => {
     expect(ISLANDS[8].stops.map((s) => s.id)).toEqual(['e17', 'e18', 's17', 's18', 'c17', 'c18', 'f9']);
     expect(islandOpen(9, upTo(8))).toBe(true); // the engine workshop
     expect(ISLANDS[9].stops.map((s) => s.id)).toEqual(['e19', 'e20', 's19', 's20', 'c19', 'c20', 'f10']);
-    expect(islandOpen(10, upTo(9))).toBe(false); // coming soon
+    expect(islandOpen(10, upTo(9))).toBe(true); // the rocket launch site
+    expect(ISLANDS[10].stops.map((s) => s.id)).toEqual(['e21', 's21', 'c21']);
   });
   it('opens the stops of an island one after the other', () => {
     const isl = { stops: NEXT_STEPS };

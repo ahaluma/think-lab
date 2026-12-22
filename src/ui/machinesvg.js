@@ -1264,3 +1264,95 @@ function differIcon(p, c) {
   return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><defs>${arrowDefs()}</defs><rect x="22" y="8" width="16" height="28" rx="4" fill="#FF8A3D" stroke="${INK}" stroke-width="1.2"/>${bar(12, i)}${bar(48, o)}<text x="12" y="40" text-anchor="middle" font-size="7" font-weight="800">innen</text><text x="48" y="40" text-anchor="middle" font-size="7" font-weight="800">außen</text></svg>`;
 }
 MACHINES.differ = { scene: differScene, animate: differAnim, end: () => { const a = rad(DC.a1); return { pos: { x: DC.ox + DC.R * Math.cos(a), y: DC.oy - DC.R * Math.sin(a), rot: -DC.a1 } }; }, icon: differIcon };
+
+// ------------------------------------------------------------------ recoil: balloon car, water rocket, skateboard
+const RC = { gy: 250 };
+function balloonCar(x, dir, o) {
+  const gy = RC.gy;
+  const bx = x + 35;
+  const by = gy - 64;
+  const noz = dir === 'back' ? { x: bx - 30, y: by, dx: -1, dy: 0 } : dir === 'front' ? { x: bx + 30, y: by, dx: 1, dy: 0 } : { x: bx, y: by - 24, dx: 0, dy: -1 };
+  const puffs = o.puff ? [0, 1, 2].map((i) => `<circle cx="${(noz.x + noz.dx * (10 + i * 14)).toFixed(1)}" cy="${(noz.y + noz.dy * (10 + i * 14)).toFixed(1)}" r="${5 + i * 3}" fill="#fff" stroke="#BFC5D2" stroke-width="1.5" opacity="${(0.9 - i * 0.25).toFixed(2)}"/>`).join('') : '';
+  const sq = o.shrink || 0;
+  return `<rect x="${x}" y="${gy - 34}" width="70" height="20" rx="4" fill="#3CC27A" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="${x + 14}" cy="${gy - 9}" r="9" fill="#2B2F3A"/><circle cx="${x + 56}" cy="${gy - 9}" r="9" fill="#2B2F3A"/>
+    <path d="M${bx} ${gy - 34} V${by + 10}" stroke="${INK}" stroke-width="2"/>
+    <ellipse cx="${bx}" cy="${by}" rx="${(28 - sq * 8).toFixed(1)}" ry="${(22 - sq * 6).toFixed(1)}" fill="#FF5A7A" stroke="${INK}" stroke-width="2.5"/>
+    <path d="M${noz.x} ${noz.y} l${noz.dx * 8 - noz.dy * 4} ${noz.dy * 8 - noz.dx * 4} l${noz.dy * 8} ${noz.dx * 8}z" fill="#FF5A7A" stroke="${INK}" stroke-width="1.5"/>${puffs}`;
+}
+function waterRocket(cx, h, fill, o) {
+  const gy = RC.gy;
+  const bot = gy - 20 - h;
+  const top = bot - 80;
+  const wh = 70 * fill;
+  const jet = o.jet ? `<path d="M${cx - 5} ${bot + 6} L${cx - 14} ${bot + 6 + 40 * o.jet} L${cx + 14} ${bot + 6 + 40 * o.jet} L${cx + 5} ${bot + 6}Z" fill="#8FC8EE" opacity=".8"/>` : '';
+  return `${jet}<path d="M${cx - 15} ${bot - 6} L${cx - 28} ${bot + 6} H${cx - 15}Z M${cx + 15} ${bot - 6} L${cx + 28} ${bot + 6} H${cx + 15}Z" fill="#FF5A36" stroke="${INK}" stroke-width="1.5"/>
+    <rect x="${cx - 15}" y="${top}" width="30" height="80" rx="10" fill="#E8F4FC" stroke="${INK}" stroke-width="2.5"/>
+    ${wh > 0 ? `<rect x="${cx - 13}" y="${bot - 4 - wh}" width="26" height="${wh}" rx="6" fill="#5BA8E0"/>` : ''}
+    <path d="M${cx - 15} ${top + 12} Q${cx} ${top - 18} ${cx + 15} ${top + 12}" fill="#FF5A36" stroke="${INK}" stroke-width="2"/>
+    <rect x="${cx - 5}" y="${bot}" width="10" height="7" fill="#7C8597" stroke="${INK}" stroke-width="1.5"/>`;
+}
+function skateKid(x, o) {
+  const gy = RC.gy;
+  return `<rect x="${x - 26}" y="${gy - 14}" width="52" height="6" rx="3" fill="#B08A5C" stroke="${INK}" stroke-width="1.5"/>
+    <circle cx="${x - 16}" cy="${gy - 5}" r="5" fill="#2B2F3A"/><circle cx="${x + 16}" cy="${gy - 5}" r="5" fill="#2B2F3A"/>
+    <path d="M${x - 6} ${gy - 14} L${x - 2} ${gy - 54} M${x + 8} ${gy - 14} L${x + 2} ${gy - 54}" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M${x - 10} ${gy - 54} h20 l-2 -36 h-16z" fill="#3B6EA8" stroke="${INK}" stroke-width="2"/>
+    <circle cx="${x}" cy="${gy - 102}" r="12" fill="#F1C7A0" stroke="${INK}" stroke-width="2"/>
+    <path d="M${x + 6} ${gy - 84} L${x + 26} ${gy - 78 - (o.throwArm || 0) * 10}" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+}
+function recoilScene(p, g, o) {
+  const gy = RC.gy;
+  const back = `<rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#DCEFFB"/>
+    <rect x="-400" y="${gy}" width="${W + 800}" height="600" fill="#C9B48A" stroke="${INK}" stroke-width="2"/>`;
+  const c = p.calc ? null : g.choice != null ? p.combos[g.choice] : null;
+  let rig = '';
+  if (p.mode === 'balloon') {
+    rig = `<path d="M20 ${gy - 2} H360" stroke="#fff" stroke-width="2" stroke-dasharray="10 8"/><text x="360" y="${gy + 18}" text-anchor="end" class="sp-dim">Ziel →</text>${balloonCar(150 + (o.x || 0), c || 'back', o)}`;
+    if (!c) rig = rig.replace('<ellipse', '<ellipse opacity=".35"');
+  } else if (p.mode === 'water') {
+    const fill = { leer: 0, drittel: 0.33, halb: 0.5, voll: 0.95 }[c] ?? 0.33;
+    const marks = [0, 1, 2, 3].map((i) => `<path d="M40 ${gy - 20 - i * 60} H56" stroke="${INK}" stroke-width="2"/><text x="36" y="${gy - 16 - i * 60}" text-anchor="end" font-size="10" font-weight="800">${i * 10} m</text>`).join('');
+    rig = `<path d="M48 ${gy} V${gy - 210}" stroke="${INK}" stroke-width="2"/>${marks}
+      <path d="M${190 - 30} ${gy} L190 ${gy - 20} L${190 + 30} ${gy}" fill="none" stroke="${INK}" stroke-width="3"/>
+      <rect x="${190 - 40}" y="${gy - 4}" width="80" height="6" fill="#7C8597"/>
+      <path d="M${190 + 30} ${gy - 2} H300" stroke="#3B6EA8" stroke-width="3"/><rect x="298" y="${gy - 34}" width="14" height="32" fill="#FF8A3D" stroke="${INK}" stroke-width="1.5"/><text x="305" y="${gy - 40}" text-anchor="middle" class="sp-dim">Pumpe</text>
+      ${c ? waterRocket(190, o.h || 0, fill, o) : waterRocket(190, 0, 0.33, o).replace('<rect x="177"', '<rect opacity=".4" x="177"')}`;
+  } else {
+    const kx = 170 + (o.kid || 0);
+    const sx = o.sack != null ? kx + 34 + o.sack : kx + 34;
+    rig = `${skateKid(kx, o)}<rect x="${sx}" y="${gy - (o.sack != null ? 96 : 96)}" width="24" height="22" rx="5" fill="#A07A4C" stroke="${INK}" stroke-width="2"/>
+      <text x="${sx + 12}" y="${gy - 80}" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">${p.sack}</text>
+      <text x="${kx}" y="${gy + 22}" text-anchor="middle" class="sp-dim">${p.mass} kg</text>
+      ${o.sack != null ? `<path d="M${sx + 30} ${gy - 86} h24" stroke="#3CC27A" stroke-width="3" marker-end="url(#mh-3CC27A)"/><text x="${sx + 42}" y="${gy - 92}" text-anchor="middle" font-size="10" font-weight="800">${p.v} m/s</text>
+      <path d="M${kx - 30} ${gy - 30} h-24" stroke="#FF5A36" stroke-width="3" marker-end="url(#mh-FF5A36)"/><text x="${kx - 42}" y="${gy - 36}" text-anchor="middle" font-size="10" font-weight="800">${g.choice != null ? g.choice : '?'} m/s</text>` : ''}`;
+  }
+  const hint = g.choice == null && !p.calc ? `<text x="${W / 2}" y="40" text-anchor="middle" class="sp-dim">${p.cards ? 'Tippe auf ein Bild.' : 'Wähle aus der Kiste.'}</text>` : '';
+  const wrong = o.wrong ? `<text x="${W - 50}" y="80" font-size="32" font-weight="900" fill="#FF5A36">✗</text>` : '';
+  return `<svg class="simple recoil" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rückstoß"><defs>${arrowDefs()}</defs>${back}${rig}${hint}${wrong}</svg>`;
+}
+function recoilAnim(svg, p, choice, out, redraw) {
+  if (p.mode === 'balloon') {
+    const c = p.combos[choice];
+    const dx = c === 'back' ? 170 : c === 'front' ? -140 : 0;
+    return { T: 2600, frame: (q) => { const e = ease(q); redraw({ x: dx * e + (c === 'up' && q < 0.8 ? Math.sin(q * 60) * 2 : 0), puff: q < 0.85, shrink: e, wrong: !out.ok && q > 0.8 }); } };
+  }
+  if (p.mode === 'water') {
+    const c = p.combos[choice];
+    const peak = { leer: 40, drittel: 320, halb: 130, voll: 10 }[c];
+    return { T: 3000, frame: (q) => redraw({ h: Math.max(0, peak * 4 * q * (1 - q)), jet: q < 0.3 ? 1 - q / 0.3 : 0, wrong: !out.ok && q > 0.85 }) };
+  }
+  // skateboard: the sack flies forward at 5 m/s, the child rolls back at 1 m/s
+  const k = 26; // px per m/s over the throw
+  return { T: 2600, frame: (q) => { const e = c01(q / 0.9); redraw({ sack: p.v * k * e, kid: -((p.sack * p.v) / p.mass) * k * e, throwArm: Math.min(1, q * 4), wrong: !out.ok && q > 0.85 }); } };
+}
+function recoilIcon(p, c) {
+  const v = p.combos[c];
+  if (p.mode === 'balloon') {
+    const noz = v === 'back' ? 'M14 14 l-6 -3 v6z' : v === 'front' ? 'M46 14 l6 -3 v6z' : 'M30 3 l-3 -6 h6z';
+    return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><ellipse cx="30" cy="14" rx="16" ry="10" fill="#FF5A7A" stroke="${INK}" stroke-width="1.2"/><path d="${noz}" fill="#FF5A7A" stroke="${INK}" stroke-width="1"/><rect x="12" y="26" width="36" height="8" rx="2" fill="#3CC27A" stroke="${INK}" stroke-width="1"/><circle cx="18" cy="36" r="3.5" fill="#2B2F3A"/><circle cx="42" cy="36" r="3.5" fill="#2B2F3A"/></svg>`;
+  }
+  const fill = { leer: 0, drittel: 0.33, halb: 0.5, voll: 0.95 }[v];
+  return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><rect x="22" y="2" width="16" height="34" rx="5" fill="#E8F4FC" stroke="${INK}" stroke-width="1.2"/>${fill ? `<rect x="23" y="${(35 - 32 * fill).toFixed(1)}" width="14" height="${(32 * fill).toFixed(1)}" rx="4" fill="#5BA8E0"/>` : ''}</svg>`;
+}
+MACHINES.recoil = { scene: recoilScene, animate: recoilAnim, end: (p) => (p.mode === 'balloon' ? { x: 170 } : p.mode === 'water' ? { h: 0 } : { sack: p.v * 26, kid: -((p.sack * p.v) / p.mass) * 26, throwArm: 1 }), icon: recoilIcon };

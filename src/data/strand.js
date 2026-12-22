@@ -647,6 +647,26 @@ STRAND.push(
     },
   },
 );
+// Island 11, Raketen-Startplatz, part 1: recoil. What is pushed backwards pushes forwards.
+STRAND.push(
+  {
+    // Stage 1: the balloon car. The opening must point backwards.
+    id: 'e21', stage: 1, kind: 'recoil', mode: 'balloon', load: 'rocket', cards: true, concept: true,
+    choices: ['front', 'up', 'back'], solution: 'back',
+    combos: { back: 'back', front: 'front', up: 'up' },
+  },
+  {
+    // Stage 2: the water rocket. About a third of water flies highest.
+    id: 's21', stage: 2, kind: 'recoil', mode: 'water', load: 'rocket', concept: true,
+    choices: ['leer', 'drittel', 'halb', 'voll'], solution: 'drittel',
+    combos: { leer: 'leer', drittel: 'drittel', halb: 'halb', voll: 'voll' },
+  },
+  {
+    // Stage 3: momentum. 8 kg × 5 m/s = 40 kg × 1 m/s.
+    id: 'c21', stage: 3, kind: 'recoil', mode: 'skate', load: 'rocket', calc: true, mass: 40, sack: 8, v: 5,
+    choices: [1, 2, 5, 8], solution: 1,
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -660,6 +680,7 @@ export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); //
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
 export const UHRTURM_ORDER = pick(['e13', 'e14', 's13', 's14', 'c13', 'c14', 'f7']); // rack and pinion, zipped with bevel gears
 export const HAFEN_ORDER = pick(['e15', 'e16', 's15', 's16', 'c15', 'c16', 'f8']); // power pulley, zipped with the chain hoist
+export const RAKETEN_ORDER = pick(['e21', 's21', 'c21']); // recoil first; jet or rocket follows
 export const MOTOREN_ORDER = pick(['e19', 'e20', 's19', 's20', 'c19', 'c20', 'f10']); // four-stroke and differential in zipper order
 export const DAMPF_ORDER = pick(['e17', 'e18', 's17', 's18', 'c17', 'c18', 'f9']); // piston and crank drive in zipper order
 export const WERFT_ORDER = pick(['e11', 'e12', 's11', 's12', 'c11', 'c12', 'f6']); // ramp + pulley block, zipped with gears + belt

@@ -2,7 +2,7 @@
 // machine on the one before it runs. Stops are gear puzzles (src/data/bucht.js) or secret
 // machines from the Think Lab (src/riddle): test, find the rule, predict, apply.
 import { WERKBANK } from './werkbank.js';
-import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_PICK, GEAR_CALC, QUARRY_ORDER, HUEGEL_ORDER, WERFT_ORDER, UHRTURM_ORDER, HAFEN_ORDER, DAMPF_ORDER, MOTOREN_ORDER } from './strand.js';
+import { STRAND_ORDER, BRUNNEN_ORDER, GEAR_PICK, GEAR_CALC, QUARRY_ORDER, HUEGEL_ORDER, WERFT_ORDER, UHRTURM_ORDER, HAFEN_ORDER, DAMPF_ORDER, MOTOREN_ORDER, RAKETEN_ORDER } from './strand.js';
 
 const BENCH = Object.fromEntries(WERKBANK.map((p) => [p.id, p]));
 const simple = (p) => ({ id: p.id, kind: 'simple', puzzle: p, steps: [p] });
@@ -78,7 +78,12 @@ export const ISLANDS = [
     theme: { sea: '#7FC4E8', sand: '#D9D2C3', land: '#8E8A84' },
     stops: MOTOREN_ORDER.map(simple),
   },
-  { id: 'raketen', soon: true, stops: [] }, // rocket launch site: recoil, jet or rocket
+  {
+    // Engines, part 3: recoil, then jet or rocket. Built part by part.
+    id: 'raketen',
+    theme: { sea: '#6FB6E6', sand: '#E3D7C2', land: '#B9B2A6' },
+    stops: RAKETEN_ORDER.map(simple),
+  },
 ];
 
 export const allSolved = (isl, solved) => isl.stops.length > 0 && isl.stops.every((s) => solved.includes(s.id));
