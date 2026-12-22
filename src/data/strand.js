@@ -567,6 +567,36 @@ STRAND.push(
     combos: { 40: [40, 6], 60: [60, 6], 80: [80, 6], 120: [120, 6] },
   },
 );
+// Island 9, Dampf-Insel, part 2: the crank drive. combos: [crank radius cm, flywheel]
+// The piston travels 2 × crank radius; a flywheel carries the wheel over the dead centres.
+STRAND.push(
+  {
+    // Stage 1: the rod on the axle cannot turn the wheel; on a pin away from the middle it can.
+    id: 'e18', stage: 1, kind: 'crank', load: 'saw', cards: true, concept: true, stroke: 40,
+    choices: ['center', 'pin'], solution: 'pin',
+    combos: { center: [0, true], pin: [20, true] },
+  },
+  {
+    // Stage 2: pin distance and flywheel. Too close uses only part of the cylinder, too far hits its end.
+    id: 's18', stage: 2, kind: 'crank', load: 'saw', concept: true, stroke: 40,
+    choices: ['nahF', 'mitte', 'mitteF', 'weitF'], solution: 'mitteF',
+    combos: { nahF: [10, true], mitte: [20, false], mitteF: [20, true], weitF: [30, true] },
+  },
+  {
+    // Stage 3: stroke 60 cm, so the pin sits 60 : 2 = 30 cm from the middle.
+    id: 'c18', stage: 3, kind: 'crank', load: 'saw', calc: true, stroke: 60,
+    choices: [15, 30, 45, 60], solution: 30,
+    combos: { 15: [15, true], 30: [30, true], 45: [45, true], 60: [60, true] },
+  },
+  {
+    // Final task: the saw must turn. The steam hammer only goes up and down; the crank makes it turn.
+    id: 'f9', stage: 'final', kind: 'choose', cards: true, concept: true, choices: ['piston', 'crank'], solution: 'crank', show: 'crank',
+    options: {
+      piston: { id: 'f9', kind: 'piston', load: 'hammer', weight: 300, combos: { b: [80, 5] }, choices: ['b'], pick: 'b', fail: 'slow', concept: true },
+      crank: { id: 'f9', kind: 'crank', load: 'saw', stroke: 40, combos: { s: [20, true] }, choices: ['s'], pick: 's', concept: true },
+    },
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -580,5 +610,5 @@ export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); //
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
 export const UHRTURM_ORDER = pick(['e13', 'e14', 's13', 's14', 'c13', 'c14', 'f7']); // rack and pinion, zipped with bevel gears
 export const HAFEN_ORDER = pick(['e15', 'e16', 's15', 's16', 'c15', 'c16', 'f8']); // power pulley, zipped with the chain hoist
-export const DAMPF_ORDER = pick(['e17', 's17', 'c17']); // steam piston first; crank drive follows
+export const DAMPF_ORDER = pick(['e17', 'e18', 's17', 's18', 'c17', 'c18', 'f9']); // piston and crank drive in zipper order
 export const WERFT_ORDER = pick(['e11', 'e12', 's11', 's12', 'c11', 'c12', 'f6']); // ramp + pulley block, zipped with gears + belt

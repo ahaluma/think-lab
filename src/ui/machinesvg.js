@@ -996,3 +996,105 @@ function pistonIcon(p, c) {
   return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><rect x="${30 - d / 2 - 2}" y="12" width="${d + 4}" height="26" fill="#C7CDD8" stroke="${INK}" stroke-width="1.5"/><rect x="${30 - d / 2}" y="22" width="${d}" height="5" fill="#7C8597" stroke="${INK}" stroke-width="1"/><path d="M30 22 V4" stroke="${INK}" stroke-width="2.5"/>${p.combos[c] && p.kind === 'piston' && Object.values(p.combos).some((x) => x[1] !== pr) ? `<path d="M4 38 q3 -${4 + pr} 6 0 q3 -${5 + pr} 6 0" fill="#FF8A3D" stroke="#E2531B" stroke-width="1"/>` : ''}</svg>`;
 }
 MACHINES.piston = { scene: pistonScene, animate: pistonAnim, end: () => ({ lift: 60 }), icon: pistonIcon };
+
+// ------------------------------------------------------------------ crank drive: back-and-forth becomes turning
+const CK = { cx: 290, cy: 150, rod: 140, prod: 46, gy: 252 };
+function crankGeom(p) {
+  const maxR = Math.max(p.stroke / 2, ...Object.values(p.combos).map((c) => c[0]));
+  return { k: Math.min(2.2, 70 / maxR) };
+}
+// crosshead x for pin angle th (radians, 0 = pin points right, towards the wheel side away from the cylinder)
+function crossX(R, th) {
+  return CK.cx + R * Math.cos(th) - Math.sqrt(CK.rod * CK.rod - (R * Math.sin(th)) ** 2);
+}
+function crankScene(p, g, o) {
+  const combo = g.choice != null ? p.combos[g.choice] : null;
+  const { cx, cy, rod, prod, gy } = CK;
+  const { k } = crankGeom(p);
+  const S0 = (p.stroke / 2) * k; // half stroke in px
+  const back = `<rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#F3E3C7"/>
+    <rect x="-400" y="${gy}" width="${W + 800}" height="600" fill="#8C7B66" stroke="${INK}" stroke-width="2"/>`;
+  // cylinder fits the stroke exactly: the piston goes from wall to wall when R = S0
+  const xMin = cx - rod - S0 - prod; // piston face at the far end
+  const xMax = cx - rod + S0 - prod; // piston face at the near end
+  const cylL = xMin - 18;
+  const cylR = xMax + 14;
+  const cyl = `<rect x="${cylL - 6}" y="${cy - 22}" width="${cylR - cylL + 12}" height="44" fill="#C7CDD8" stroke="${INK}" stroke-width="2.5"/>
+    <rect x="${cylL - 10}" y="${cy - 26}" width="8" height="52" fill="#7C8597" stroke="${INK}" stroke-width="2"/>
+    <rect x="${cylR + 2}" y="${cy - 26}" width="8" height="52" fill="#7C8597" stroke="${INK}" stroke-width="2"/>
+    <path d="M${(cylL + cylR) / 2} ${cy - 22} V${cy - 44} H${cylL - 40}" stroke="#8A8F9C" stroke-width="7" fill="none"/>
+    <text x="${cylL - 36}" y="${cy - 52}" class="sp-dim">Dampf</text>
+    <path d="M${cylL - 10} ${gy} V${cy + 26} M${cylR + 10} ${gy} V${cy + 26}" stroke="${INK}" stroke-width="4"/>
+    <path d="M${cx} ${gy} L${cx - 26} ${gy - 1} L${cx} ${cy} L${cx + 26} ${gy - 1}Z" fill="#B08A5C" stroke="${INK}" stroke-width="2"/>`;
+  const saw = (th) => {
+    const n = 16;
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const a1 = th * 2 + (i / n) * 2 * Math.PI;
+      const a2 = a1 + Math.PI / n;
+      d += `${i ? 'L' : 'M'}${(cx + 30 * Math.cos(a1)).toFixed(1)} ${(cy + 30 * Math.sin(a1)).toFixed(1)} L${(cx + 38 * Math.cos(a2)).toFixed(1)} ${(cy + 38 * Math.sin(a2)).toFixed(1)} `;
+    }
+    return `<path d="${d}Z" fill="#DDE2EA" stroke="${INK}" stroke-width="1.5"/>`;
+  };
+  let rig = `<text x="${W / 2}" y="70" text-anchor="middle" class="sp-dim">${p.calc ? 'Rechne und tippe die Zahl an.' : p.cards ? 'Tippe auf ein Bild.' : 'Wähle aus der Kiste.'}</text>`;
+  let parts = `${cyl}<rect x="${xMin}" y="${cy - 18}" width="12" height="36" fill="#7C8597" stroke="${INK}" stroke-width="2"/>${saw(0)}`;
+  if (combo) {
+    const [r, fly] = combo;
+    const R = r * k;
+    const th = o.th != null ? o.th : Math.PI / 2;
+    const shake = o.shake || 0;
+    const px = cx + R * Math.cos(th);
+    const py = cy - R * Math.sin(th);
+    let hx = crossX(R, th);
+    if (o.hx != null) hx = o.hx; // stopped against the cylinder end
+    const face = hx - prod + shake;
+    const fw = fly ? `<circle cx="${cx}" cy="${cy}" r="76" fill="none" stroke="#4A4F5C" stroke-width="14"/><circle cx="${cx}" cy="${cy}" r="76" fill="none" stroke="${INK}" stroke-width="1.5"/>
+      ${[0, 1, 2, 3].map((i) => { const a = th + (i * Math.PI) / 2; return `<path d="M${cx} ${cy} L${(cx + 70 * Math.cos(a)).toFixed(1)} ${(cy - 70 * Math.sin(a)).toFixed(1)}" stroke="#4A4F5C" stroke-width="6"/>`; }).join('')}` : '';
+    parts = `${cyl}${fw}${saw(th)}
+      <path d="M${cx} ${cy} L${px.toFixed(1)} ${py.toFixed(1)}" stroke="#6E4422" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${cy}" r="6" fill="${INK}"/>
+      <rect x="${(face).toFixed(1)}" y="${cy - 18}" width="12" height="36" fill="#7C8597" stroke="${INK}" stroke-width="2"/>
+      <path d="M${(face + 12).toFixed(1)} ${cy} H${(hx + shake).toFixed(1)}" stroke="${INK}" stroke-width="6"/>
+      <rect x="${(hx + shake - 7).toFixed(1)}" y="${cy - 8}" width="14" height="16" fill="#E7B93C" stroke="${INK}" stroke-width="2"/>
+      <path d="M${(hx + shake).toFixed(1)} ${cy} L${px.toFixed(1)} ${py.toFixed(1)}" stroke="#3B6EA8" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6" fill="#FF8A3D" stroke="${INK}" stroke-width="2"/>
+      ${p.calc || (!p.concept && !p.cards) ? `<text x="${cx}" y="${cy + 100}" text-anchor="middle" class="sp-dim">Zapfen ${r} cm von der Mitte</text>` : ''}
+      ${o.wrong ? `<text x="${cx + 60}" y="${cy - 80}" font-size="28" font-weight="900" fill="#FF5A36">✗</text>` : ''}`;
+    rig = '';
+  }
+  const dim = p.calc || (!p.concept && !p.cards)
+    ? `<path d="M${xMin} ${cy + 40} H${xMax}" stroke="${INK}" stroke-width="1.5" marker-start="url(#mh-1B2140)" marker-end="url(#mh-1B2140)"/><text x="${(xMin + xMax) / 2}" y="${cy + 54}" text-anchor="middle" class="sp-dim">${p.calc ? `Weg des Kolbens ${p.stroke} cm` : 'Weg des Kolbens'}</text>`
+    : '';
+  return `<svg class="simple crank" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurbeltrieb"><defs>${arrowDefs()}</defs>
+    ${back}${parts}${dim}${rig}</svg>`;
+}
+function crankAnim(svg, p, choice, out, redraw) {
+  const [r] = p.combos[choice];
+  const { k } = crankGeom(p);
+  const R = r * k;
+  const S0 = (p.stroke / 2) * k;
+  const start = Math.PI / 2;
+  if (out.why === 'heavy' && r === 0) return { T: 1600, frame: (q) => redraw({ th: start, shake: q > 0.2 && q < 0.85 ? Math.sin(q * 70) * 3 : 0, wrong: q > 0.7 }) };
+  if (out.why === 'heavy') {
+    // half a turn, then stuck at dead centre (pin, rod and piston in one line)
+    return { T: 2400, frame: (q) => redraw({ th: start + (Math.PI / 2) * ease(c01(q / 0.5)), shake: q > 0.55 && q < 0.85 ? Math.sin(q * 70) * 2 : 0, wrong: q > 0.8 }) };
+  }
+  if (out.why === 'nofit') {
+    // turn until the piston hits the far end of the cylinder
+    const limit = CK.cx - CK.rod - S0; // crosshead position when the piston face meets the end wall
+    let thHit = start;
+    for (let t = start; t < start + Math.PI; t += 0.01) { if (crossX(R, t) <= limit) { thHit = t; break; } }
+    return { T: 2200, frame: (q) => { const th = start + (thHit - start) * ease(c01(q / 0.5)); redraw({ th, hx: Math.max(crossX(R, th), limit), shake: q > 0.5 && q < 0.7 ? Math.sin(q * 90) * 2 : 0, wrong: q > 0.65 }); } };
+  }
+  const turns = out.why === 'slow' ? 1.5 : 3;
+  return { T: 3600, frame: (q) => redraw({ th: start + turns * 2 * Math.PI * q }) };
+}
+function crankIcon(p, c) {
+  const [r, fly] = p.combos[c];
+  const { k } = crankGeom(p);
+  const R = (r * k) / 4;
+  return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true">${fly ? `<circle cx="40" cy="20" r="17" fill="none" stroke="#4A4F5C" stroke-width="4"/>` : ''}<circle cx="40" cy="20" r="2.5" fill="${INK}"/>
+    <path d="M40 20 V${(20 - R).toFixed(1)}" stroke="#6E4422" stroke-width="3"/><path d="M6 20 H${(40 - Math.sqrt(Math.max(0, 900 - R * R)) + 6).toFixed(1)} L40 ${(20 - R).toFixed(1)}" stroke="#3B6EA8" stroke-width="2.5" fill="none"/>
+    <circle cx="40" cy="${(20 - R).toFixed(1)}" r="2.5" fill="#FF8A3D" stroke="${INK}" stroke-width="1"/><rect x="2" y="13" width="10" height="14" fill="#C7CDD8" stroke="${INK}" stroke-width="1.2"/></svg>`;
+}
+MACHINES.crank = { scene: crankScene, animate: crankAnim, end: () => ({ th: Math.PI / 2 }), icon: crankIcon };

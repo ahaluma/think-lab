@@ -130,6 +130,15 @@ export function tryIt(p, choice) {
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
     }
+    case 'crank': {
+      // crank drive: the piston travels 2 × crank radius. combos: [crank radius cm, flywheel]
+      const [r, fly] = p.combos[choice];
+      if (r === 0) return bad('heavy', 0); // the rod pushes straight at the axle: nothing turns
+      if (2 * r > p.stroke + 1e-9) return bad('nofit', 0); // the piston would hit the end of the cylinder
+      if (!fly) return bad('heavy', 0); // stops at dead centre
+      if (2 * r < p.stroke - 1e-9) return bad('slow', 0); // turns, but uses only part of the cylinder
+      return ok(0);
+    }
     case 'piston': {
       // steam presses on every cm² of the piston: force = pressure × area. Here the piston must beat the load.
       const [A, pr] = p.combos[choice];
