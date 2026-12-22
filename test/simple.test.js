@@ -452,3 +452,23 @@ describe('differential', () => {
     expect(tryIt(p, 'differ').ok).toBe(true);
   });
 });
+
+describe('recoil', () => {
+  const P = (id) => STRAND.find((q) => q.id === id);
+  it('the opening must point backwards', () => {
+    const p = P('e21');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['back']);
+    expect(tryIt(p, 'front').why).toBe('backward');
+  });
+  it('about a third of water flies highest', () => {
+    const p = P('s21');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['drittel']);
+    expect(tryIt(p, 'leer').why).toBe('weak');
+    expect(tryIt(p, 'voll').why).toBe('heavy');
+  });
+  it('8 kg × 5 m/s = 40 kg × 1 m/s', () => {
+    const p = P('c21');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual([1]);
+    expect(tryIt(p, 5).why).toBe('many');
+  });
+});
