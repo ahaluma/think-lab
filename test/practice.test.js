@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { recordMastery, masteryLevel, mastered, leverVariant, rampVariant, wheelVariant, pulleyVariant, kraftVariant, tempoVariant, practiceRound, practiceMachines } from '../src/game/practice.js';
+import { recordMastery, masteryLevel, mastered, leverVariant, rampVariant, wheelVariant, pulleyVariant, kraftVariant, tempoVariant, pistonVariant, crankVariant, ottoVariant, differVariant, recoilVariant, jetVariant, practiceRound, practiceMachines } from '../src/game/practice.js';
 import { tryIt } from '../src/sim/simple.js';
 import { makeRng } from '../src/core/random.js';
 const mulberry32 = (s) => makeRng(s).next;
@@ -58,5 +58,24 @@ describe('practice round', () => {
     const save = { solved: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'] };
     for (let seed = 1; seed < 40; seed++) practiceRound(save, mulberry32(seed)).forEach((p) => seen.add(p.line || p.kind));
     expect([...seen].sort()).toEqual(['kraft', 'lever', 'pulley', 'ramp', 'tempo', 'wheel']);
+  });
+});
+
+describe('engine variants', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const rnd = mulberry32(seed);
+    for (const p of [pistonVariant(rnd), crankVariant(rnd), ottoVariant(rnd), differVariant(rnd), recoilVariant(rnd), jetVariant(rnd)]) {
+      it(`${p.kind} seed ${seed} has exactly one whole-number answer among at least 3`, () => {
+        expect(p.choices.length).toBeGreaterThanOrEqual(3);
+        expect(new Set(p.choices).size).toBe(p.choices.length);
+        p.choices.forEach((c) => expect(Number.isInteger(c) && c > 0).toBe(true));
+        expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual([p.solution]);
+      });
+    }
+  }
+  it('offers engines only after their number step', () => {
+    expect(practiceMachines(['c17', 'c22'])).toEqual(['piston', 'jet']);
+    const r = practiceRound({ solved: ['c19'] }, mulberry32(5));
+    expect(r.map((p) => p.kind)).toEqual(['otto', 'otto', 'otto']);
   });
 });
