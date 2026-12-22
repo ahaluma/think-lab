@@ -618,6 +618,35 @@ STRAND.push(
     choices: [2, 5, 10, 20], solution: 5,
   },
 );
+// Island 10, Motoren-Werkstatt, part 2: the differential shares one engine between two wheels.
+// combos: [inner wheel, outer wheel] turns in a left curve. The cage turns as often as their average.
+STRAND.push(
+  {
+    // Stage 1: rigid axle or differential?
+    id: 'e20', stage: 1, kind: 'differ', load: 'car', cards: true, concept: true,
+    choices: ['stiff', 'diff'], solution: 'diff',
+    combos: { stiff: [10, 10], diff: [8, 12] },
+  },
+  {
+    // Stage 2: which wheel turns faster in a left curve?
+    id: 's20', stage: 2, kind: 'differ', load: 'car', concept: true, speedIcons: true,
+    choices: ['same', 'innen', 'aussen', 'steht'], solution: 'aussen',
+    combos: { same: [10, 10], innen: [12, 8], aussen: [8, 12], steht: [0, 12] },
+  },
+  {
+    // Stage 3: (8 + ?) : 2 = 10, so the outer wheel turns 12 times.
+    id: 'c20', stage: 3, kind: 'differ', load: 'car', calc: true, cage: 10, inner: 8,
+    choices: [8, 10, 12, 20], solution: 12,
+  },
+  {
+    // Final task: the car squeals in every curve. A stronger engine does not help; a differential does.
+    id: 'f10', stage: 'final', kind: 'choose', cards: true, concept: true, choices: ['otto', 'differ'], solution: 'differ', show: 'differ',
+    options: {
+      otto: { id: 'f10', kind: 'otto', load: 'engine', target: 'P', combos: { P: 'P' }, choices: ['P'], pick: 'P', fail: 'scrape', concept: true },
+      differ: { id: 'f10', kind: 'differ', load: 'car', combos: { d: [8, 12] }, choices: ['d'], pick: 'd', concept: true },
+    },
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -631,6 +660,6 @@ export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); //
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
 export const UHRTURM_ORDER = pick(['e13', 'e14', 's13', 's14', 'c13', 'c14', 'f7']); // rack and pinion, zipped with bevel gears
 export const HAFEN_ORDER = pick(['e15', 'e16', 's15', 's16', 'c15', 'c16', 'f8']); // power pulley, zipped with the chain hoist
-export const MOTOREN_ORDER = pick(['e19', 's19', 'c19']); // four-stroke first; the differential follows
+export const MOTOREN_ORDER = pick(['e19', 'e20', 's19', 's20', 'c19', 'c20', 'f10']); // four-stroke and differential in zipper order
 export const DAMPF_ORDER = pick(['e17', 'e18', 's17', 's18', 'c17', 'c18', 'f9']); // piston and crank drive in zipper order
 export const WERFT_ORDER = pick(['e11', 'e12', 's11', 's12', 'c11', 'c12', 'f6']); // ramp + pulley block, zipped with gears + belt

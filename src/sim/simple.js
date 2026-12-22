@@ -130,6 +130,18 @@ export function tryIt(p, choice) {
       if (rope > p.rope + 1e-9) return bad('short', force, { rope });
       return ok(force, { rope });
     }
+    case 'differ': {
+      // differential: the cage turns as often as the average of both wheels
+      if (p.calc) {
+        const want = 2 * p.cage - p.inner;
+        return choice === want ? ok(0) : bad(choice === p.cage ? 'same' : choice < want ? 'few' : 'many', 0);
+      }
+      const [inner, outer] = p.combos[choice]; // left curve: inner = left wheel
+      if (inner === outer) return bad('scrape', 0); // rigid: the inner wheel must slide
+      if (inner > outer) return bad('veer', 0); // turns the wrong way
+      if (inner === 0) return bad('tight', 0); // spins around the standing wheel
+      return ok(0);
+    }
     case 'otto': {
       // four-stroke engine. calc: count power strokes for p.turns crank turns (one per 2 turns).
       if (p.calc) return choice === p.turns / 2 ? ok(0) : bad(choice < p.turns / 2 ? 'few' : 'many', 0);
