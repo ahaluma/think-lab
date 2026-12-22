@@ -427,3 +427,28 @@ describe('four-stroke engine', () => {
     expect(tryIt(p, 10).why).toBe('many');
   });
 });
+
+describe('differential', () => {
+  const P = (id) => STRAND.find((q) => q.id === id);
+  it('a rigid axle scrapes in the curve', () => {
+    const p = P('e20');
+    expect(tryIt(p, 'stiff').why).toBe('scrape');
+    expect(tryIt(p, 'diff').ok).toBe(true);
+  });
+  it('the outer wheel must turn faster', () => {
+    const p = P('s20');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['aussen']);
+    expect(tryIt(p, 'innen').why).toBe('veer');
+    expect(tryIt(p, 'steht').why).toBe('tight');
+  });
+  it('(8 + 12) : 2 = 10', () => {
+    const p = P('c20');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual([12]);
+    expect(tryIt(p, 10).why).toBe('same');
+  });
+  it('a stronger engine does not stop the squeal', () => {
+    const p = P('f10');
+    expect(tryIt(p, 'otto').ok).toBe(false);
+    expect(tryIt(p, 'differ').ok).toBe(true);
+  });
+});

@@ -1186,3 +1186,81 @@ function ottoIcon(p, c) {
   return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true">${seq.split('').map((ch, i) => `<rect x="${2 + i * 14.5}" y="10" width="12" height="20" rx="3" fill="${col[ch]}" stroke="${INK}" stroke-width="1.2"/><text x="${8 + i * 14.5}" y="24" text-anchor="middle" font-size="9">${{ A: '💨', V: '🗜️', P: '💥', X: '🌫️' }[ch]}</text>`).join('')}</svg>`;
 }
 MACHINES.otto = { scene: ottoScene, animate: ottoAnim, end: (p) => (p.calc ? { th: 0, turns: p.turns, fires: p.turns / 2 } : { th: 0, step: 'P' }), icon: ottoIcon };
+
+// ------------------------------------------------------------------ differential: a car in a left curve, seen from above
+const DC = { ox: 30, oy: 282, R: 180, half: 26, a0: 8, a1: 72 };
+function dcStart() {
+  const a = rad(DC.a0);
+  return { x: DC.ox + DC.R * Math.cos(a), y: DC.oy - DC.R * Math.sin(a), rot: -DC.a0 };
+}
+function dcCar(pos, combo, o) {
+  const { half } = DC;
+  const wheel = (x, d) => `<g transform="translate(${x} 0)"><rect x="-6" y="-12" width="12" height="24" rx="3" fill="#2B2F3A" stroke="${INK}" stroke-width="1.5"/>${[0, 1, 2, 3, 4].map((i) => { const yy = -12 + (((i * 6 - (d || 0)) % 30) + 30) % 30 * 0.8; return `<path d="M-6 ${yy.toFixed(1)} H6" stroke="#8A8F9C" stroke-width="1.5"/>`; }).join('')}</g>`;
+  const rigid = combo && combo[0] === combo[1];
+  const axle = combo == null ? `<path d="M${-half} 0 H${half}" stroke="${INK}" stroke-width="4"/><rect x="-8" y="-8" width="16" height="16" rx="3" fill="#fff" stroke="${INK}" stroke-width="2"/><text y="5" text-anchor="middle" font-size="12" font-weight="900">?</text>`
+    : rigid ? `<path d="M${-half} 0 H${half}" stroke="${INK}" stroke-width="6"/>`
+    : `<path d="M${-half} 0 H${half}" stroke="${INK}" stroke-width="4"/><circle r="9" fill="#E7B93C" stroke="${INK}" stroke-width="2"/><path d="M-5 -5 L5 5 M5 -5 L-5 5" stroke="${INK}" stroke-width="1.5"/>`;
+  return `<g transform="translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)}) rotate(${pos.rot.toFixed(1)})">
+    <rect x="-20" y="-74" width="40" height="86" rx="10" fill="#FF8A3D" stroke="${INK}" stroke-width="2.5"/>
+    <rect x="-14" y="-46" width="28" height="22" rx="4" fill="#BFE3F7" stroke="${INK}" stroke-width="1.5"/>
+    <rect x="-12" y="-70" width="24" height="16" rx="3" fill="#7C8597" stroke="${INK}" stroke-width="1.5"/>
+    <path d="M0 -54 V-8" stroke="${INK}" stroke-width="3"/>
+    <g transform="translate(${-half} -60)"><rect x="-5" y="-10" width="10" height="20" rx="3" fill="#2B2F3A"/></g><g transform="translate(${half} -60)"><rect x="-5" y="-10" width="10" height="20" rx="3" fill="#2B2F3A"/></g>
+    ${axle}${wheel(-half, o.dl)}${wheel(half, o.dr)}
+    ${o.smoke ? `<g opacity="${o.smoke.toFixed(2)}">${[0, 1, 2].map((i) => `<circle cx="${-half - 8 - i * 6}" cy="${10 + i * 8}" r="${6 + i * 3}" fill="#E6E9F0" stroke="#BFC5D2" stroke-width="1.5"/>`).join('')}</g>` : ''}</g>`;
+}
+function differScene(p, g, o) {
+  const { ox, oy, R } = DC;
+  const back = `<rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#9CCB6B"/>
+    <circle cx="${ox}" cy="${oy}" r="${R + 50}" fill="#8A8F9C"/><circle cx="${ox}" cy="${oy}" r="${R - 50}" fill="#9CCB6B"/>
+    <circle cx="${ox}" cy="${oy}" r="${R}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="14 12"/>`;
+  const combo = p.calc ? [p.inner, 2 * p.cage - p.inner] : g.choice != null ? p.combos[g.choice] : null;
+  const pos = o.pos || dcStart();
+  const skid = o.skid && o.skid.length > 1 ? `<path d="M${o.skid.map((q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' L')}" stroke="#2B2F3A" stroke-width="6" fill="none" opacity=".45"/>` : '';
+  const panel = p.calc ? `<g transform="translate(250 14)"><rect width="122" height="74" rx="10" fill="#fff" stroke="${INK}" stroke-width="2"/>
+      <text x="10" y="22" font-size="11" font-weight="800">⚙️ Differential: ${p.cage}×</text>
+      <text x="10" y="42" font-size="11" font-weight="800">↩️ innen: ${p.inner}×</text>
+      <text x="10" y="62" font-size="11" font-weight="800">↪️ außen: ${g.choice != null ? g.choice : '?'}×</text></g>` : '';
+  const hint = g.choice == null && !p.calc ? `<text x="${W - 12}" y="30" text-anchor="end" class="sp-dim">${p.cards ? 'Tippe auf ein Bild.' : 'Wähle aus der Kiste.'}</text>` : '';
+  const wrong = o.wrong ? `<text x="${W - 50}" y="140" font-size="32" font-weight="900" fill="#FF5A36">✗</text>` : '';
+  return `<svg class="simple differ" viewBox="0 0 ${W} ${H}" role="img" aria-label="Auto in der Kurve"><defs>${arrowDefs()}</defs>
+    ${back}${skid}${dcCar(pos, p.calc && g.choice == null ? null : combo, o)}${panel}${hint}${wrong}</svg>`;
+}
+function differAnim(svg, p, choice, out, redraw) {
+  const { ox, oy, R, half, a0, a1 } = DC;
+  const s0 = dcStart();
+  const T = 3000;
+  const along = (q) => {
+    const a = rad(a0 + (a1 - a0) * q);
+    return { pos: { x: ox + R * Math.cos(a), y: oy - R * Math.sin(a), rot: -(a0 + (a1 - a0) * q) }, da: a - rad(a0) };
+  };
+  if (out.why === 'veer') {
+    const r2 = 150;
+    const cx = s0.x + r2;
+    return { T, frame: (q) => { const b = rad(180 - 55 * ease(q)); const d = rad(55 * ease(q)); redraw({ pos: { x: cx + r2 * Math.cos(b), y: s0.y - r2 * Math.sin(b), rot: 55 * ease(q) }, dl: (r2 + half) * d, dr: (r2 - half) * d, wrong: q > 0.8 }); } };
+  }
+  if (out.why === 'tight') {
+    const cx = s0.x - half;
+    return { T, frame: (q) => { const a = rad(150 * ease(q)); redraw({ pos: { x: cx + half * Math.cos(a), y: s0.y - half * Math.sin(a), rot: -150 * ease(q) }, dl: 0, dr: 2 * half * a, wrong: q > 0.8 }); } };
+  }
+  if (out.why === 'scrape') {
+    return { T, frame: (q) => {
+      const e = ease(q);
+      const { pos, da } = along(e);
+      const skid = [];
+      for (let k = 0; k <= 20; k++) { const a = rad(a0 + (a1 - a0) * e * (k / 20)); skid.push([ox + (R - half) * Math.cos(a), oy - (R - half) * Math.sin(a)]); }
+      redraw({ pos, dl: R * da, dr: R * da, skid, smoke: e > 0.1 ? 0.5 + 0.4 * Math.sin(q * 30) : 0, wrong: q > 0.8 });
+    } };
+  }
+  return { T, frame: (q) => { const { pos, da } = along(ease(q)); redraw({ pos, dl: (R - half) * da, dr: (R + half) * da }); } };
+}
+function differIcon(p, c) {
+  const [i, o] = p.combos[c];
+  const rigid = i === o && !p.speedIcons;
+  if (!p.speedIcons) {
+    return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><rect x="22" y="2" width="16" height="30" rx="4" fill="#FF8A3D" stroke="${INK}" stroke-width="1.2"/><path d="M14 28 H46" stroke="${INK}" stroke-width="${rigid ? 4 : 2}"/><rect x="10" y="22" width="6" height="12" rx="2" fill="#2B2F3A"/><rect x="44" y="22" width="6" height="12" rx="2" fill="#2B2F3A"/>${rigid ? '' : `<circle cx="30" cy="28" r="5" fill="#E7B93C" stroke="${INK}" stroke-width="1.2"/>`}</svg>`;
+  }
+  const bar = (x, v) => v === 0 ? `<text x="${x}" y="26" text-anchor="middle" font-size="12">⏸</text>` : `<path d="M${x} 34 V${34 - v * 2.4}" stroke="#3B6EA8" stroke-width="4" marker-end="url(#mh-1B2140)"/>`;
+  return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><defs>${arrowDefs()}</defs><rect x="22" y="8" width="16" height="28" rx="4" fill="#FF8A3D" stroke="${INK}" stroke-width="1.2"/>${bar(12, i)}${bar(48, o)}<text x="12" y="40" text-anchor="middle" font-size="7" font-weight="800">innen</text><text x="48" y="40" text-anchor="middle" font-size="7" font-weight="800">außen</text></svg>`;
+}
+MACHINES.differ = { scene: differScene, animate: differAnim, end: () => { const a = rad(DC.a1); return { pos: { x: DC.ox + DC.R * Math.cos(a), y: DC.oy - DC.R * Math.sin(a), rot: -DC.a1 } }; }, icon: differIcon };
