@@ -472,3 +472,27 @@ describe('recoil', () => {
     expect(tryIt(p, 5).why).toBe('many');
   });
 });
+
+describe('jet or rocket', () => {
+  const P = (id) => STRAND.find((q) => q.id === id);
+  it('a fire needs fuel and air', () => {
+    const p = P('e22');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['FA']);
+    expect(tryIt(p, 'F').why).toBe('nooxy');
+    expect(tryIt(p, 'A').why).toBe('nofuel');
+  });
+  it('only a rocket with both tanks reaches space', () => {
+    const p = P('s22');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual(['FO']);
+    expect(tryIt(p, 'jet').why).toBe('thin');
+  });
+  it('20 kg fuel × 3 = 60 kg oxygen', () => {
+    const p = P('c22');
+    expect(p.choices.filter((c) => tryIt(p, c).ok)).toEqual([60]);
+  });
+  it('only the rocket flies to the moon', () => {
+    const p = P('f11');
+    expect(tryIt(p, 'jet').ok).toBe(false);
+    expect(tryIt(p, 'rocket').ok).toBe(true);
+  });
+});

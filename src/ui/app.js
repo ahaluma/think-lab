@@ -229,7 +229,7 @@ function puzzleHTML() {
   </div>`;
 }
 
-const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge', 'slip', 'chain', 'rack', 'bevel', 'potenz', 'diff', 'piston', 'crank', 'otto', 'differ', 'recoil'];
+const MASTER_LINES = ['lever', 'ramp', 'wheel', 'pulley', 'kraft', 'tempo', 'flaschenzug', 'riemen', 'barrow', 'wedge', 'slip', 'chain', 'rack', 'bevel', 'potenz', 'diff', 'piston', 'crank', 'otto', 'differ', 'recoil', 'jet'];
 function masteryHTML() {
   const rows = MASTER_LINES.map((m) => {
     const n = masteryLevel(S.save, m);
@@ -359,7 +359,7 @@ function simpleHTML() {
       const icon = p.calc ? `<b class="bignum">${c}</b>` : p.kind === 'choose' ? optionIcon(p.options[c]) : p.kind === 'lever' ? leverCardIcon(c, p.fields) : p.kind === 'ramp' && p.cards ? rampCardIcon(c, p) : p.kind === 'ramp' ? boardIcon(c) : MACHINES[p.kind].icon(p, c);
       return `<button class="part ${g.choice === c ? 'sel' : ''} ${mk.crossed.includes(c) ? 'crossed' : ''} ${mk.ghost === c ? 'ghost' : ''}" data-act="spPick" data-c="${c}" aria-label="${esc(label)}">${icon}<span class="plabel ${label.length > 8 ? 'long' : ''}">${esc(label)}</span></button>`;
     }).join('')}</div>`;
-  const chips = p.concept ? '' : p.kind === 'recoil' ? `<div class="chips"><span class="chip wt">🛹 ${t('simple.skater', { n: p.mass })}</span><span class="chip wt">🎒 ${t('simple.sack', { n: p.sack, v: p.v })}</span></div>` : p.kind === 'differ' ? `<div class="chips"><span class="chip wt">⚙️ ${t('simple.cage', { n: p.cage })}</span><span class="chip wt">↩️ ${t('simple.innerWheel', { n: p.inner })}</span></div>` : p.kind === 'otto' ? `<div class="chips"><span class="chip wt">🔄 ${t('simple.turns', { n: p.turns })}</span></div>` : p.kind === 'crank' ? `<div class="chips"><span class="chip wt">↔️ ${t('simple.stroke', { n: p.stroke })}</span></div>` : p.kind === 'piston' ? `<div class="chips"><span class="chip arm">♨️ ${t('simple.pressure', { n: p.pressure })}</span><span class="chip wt">${t(`simple.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span></div>` : `<div class="chips"><span class="chip arm">💪 ${t('bench.arm', { n: p.strength })}</span><span class="chip wt">${t(`simple.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span>
+  const chips = p.concept ? '' : p.kind === 'jet' ? `<div class="chips"><span class="chip wt">⛽ ${t('simple.fuel', { n: p.fuel })}</span><span class="chip wt">🫧 ${t('simple.ratio', { n: p.ratio })}</span></div>` : p.kind === 'recoil' ? `<div class="chips"><span class="chip wt">🛹 ${t('simple.skater', { n: p.mass })}</span><span class="chip wt">🎒 ${t('simple.sack', { n: p.sack, v: p.v })}</span></div>` : p.kind === 'differ' ? `<div class="chips"><span class="chip wt">⚙️ ${t('simple.cage', { n: p.cage })}</span><span class="chip wt">↩️ ${t('simple.innerWheel', { n: p.inner })}</span></div>` : p.kind === 'otto' ? `<div class="chips"><span class="chip wt">🔄 ${t('simple.turns', { n: p.turns })}</span></div>` : p.kind === 'crank' ? `<div class="chips"><span class="chip wt">↔️ ${t('simple.stroke', { n: p.stroke })}</span></div>` : p.kind === 'piston' ? `<div class="chips"><span class="chip arm">♨️ ${t('simple.pressure', { n: p.pressure })}</span><span class="chip wt">${t(`simple.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span></div>` : `<div class="chips"><span class="chip arm">💪 ${t('bench.arm', { n: p.strength })}</span><span class="chip wt">${t(`simple.loadIcon.${p.load}`)} ${t('bench.load', { n: p.weight })}</span>
 </div>`;
   const lv = simpleHelp(g);
   return `<div class="screen bench simplescreen">
@@ -405,8 +405,9 @@ function goldenHTML(mode) {
 function chooseExplainHTML(p) {
   const e = (k) => t(`simple.explain.choose.${p.id}.${k}`);
   const steam = Object.values(p.options).some((q) => q.kind === 'piston' || q.kind === 'crank');
+  const fuelled = Object.values(p.options).some((q) => q.kind === 'jet');
   return `<details class="explain" open><summary>${t('simple.explain.title')}</summary><p>${esc(e('a'))}</p><p>${esc(e('b'))}</p>
-    <p class="rule">${esc(e('rule'))}</p><p class="ex">${e('icon')} ${esc(e('ex'))}</p>${goldenHTML(steam ? 'energy' : 'all')}<p class="note">🔬 ${t(steam ? 'simple.explain.pistonNote' : 'simple.explain.note')}</p></details>`;
+    <p class="rule">${esc(e('rule'))}</p><p class="ex">${e('icon')} ${esc(e('ex'))}</p>${goldenHTML(fuelled ? 'energyFuel' : steam ? 'energy' : 'all')}<p class="note">🔬 ${t(fuelled ? 'simple.explain.jetNote' : steam ? 'simple.explain.pistonNote' : 'simple.explain.note')}</p></details>`;
 }
 
 function machineExplainHTML(p, choice) {
@@ -415,8 +416,12 @@ function machineExplainHTML(p, choice) {
   let rule;
   let ex;
   let icon;
-  const gold = p.kind === 'recoil' ? 'push' : p.kind === 'differ' ? 'share' : p.kind === 'otto' ? 'energyMotor' : p.kind === 'piston' || p.kind === 'crank' ? 'energy' : p.kind === 'gearsame' || (p.kind === 'pulley' && p.solution === 1) ? 'dir' : p.speed ? 'speed' : 'force';
-  if (p.kind === 'recoil') {
+  const gold = p.kind === 'jet' ? 'energyFuel' : p.kind === 'recoil' ? 'push' : p.kind === 'differ' ? 'share' : p.kind === 'otto' ? 'energyMotor' : p.kind === 'piston' || p.kind === 'crank' ? 'energy' : p.kind === 'gearsame' || (p.kind === 'pulley' && p.solution === 1) ? 'dir' : p.speed ? 'speed' : 'force';
+  if (p.kind === 'jet') {
+    lines = [e('jetWhy'), e('jetJet'), e('jetRocket')];
+    if (p.calc) lines.push(e('jetCalc', { f: p.fuel, r: p.ratio, o: p.fuel * p.ratio }));
+    [rule, ex, icon] = [e('jetRule'), e('jetEx'), '🚀'];
+  } else if (p.kind === 'recoil') {
     lines = [e('recoilWhy'), e(p.mode === 'balloon' ? 'recoilBalloon' : p.mode === 'water' ? 'recoilWater' : 'recoilSkate')];
     if (p.calc) lines.push(e('recoilCalc', { m: p.sack, v: p.v, M: p.mass, u: (p.sack * p.v) / p.mass }));
     [rule, ex, icon] = [e('recoilRule'), e('recoilEx'), '🚀'];
@@ -566,7 +571,7 @@ function machineExplainHTML(p, choice) {
     [rule, ex, icon] = [e('kzRule'), e('kzEx'), '🚲'];
   }
   return `<details class="explain" open><summary>${t('simple.explain.title')}</summary>${lines.map((x) => `<p>${esc(x)}</p>`).join('')}
-    <p class="rule">${esc(rule)}</p><p class="ex">${icon} ${esc(ex)}</p>${goldenHTML(gold)}<p class="note">🔬 ${t(p.kind === 'recoil' ? 'simple.explain.recoilNote' : p.kind === 'differ' ? 'simple.explain.differNote' : p.kind === 'otto' ? 'simple.explain.ottoNote' : p.kind === 'piston' || p.kind === 'crank' ? 'simple.explain.pistonNote' : 'simple.explain.note')}</p></details>`;
+    <p class="rule">${esc(rule)}</p><p class="ex">${icon} ${esc(ex)}</p>${goldenHTML(gold)}<p class="note">🔬 ${t(p.kind === 'jet' ? 'simple.explain.jetNote' : p.kind === 'recoil' ? 'simple.explain.recoilNote' : p.kind === 'differ' ? 'simple.explain.differNote' : p.kind === 'otto' ? 'simple.explain.ottoNote' : p.kind === 'piston' || p.kind === 'crank' ? 'simple.explain.pistonNote' : 'simple.explain.note')}</p></details>`;
 }
 
 function simpleExplainHTML(p, choice) {
