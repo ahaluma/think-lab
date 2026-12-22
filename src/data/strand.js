@@ -597,6 +597,27 @@ STRAND.push(
     },
   },
 );
+// Island 10, Motoren-Werkstatt, part 1: the four-stroke engine.
+// A = intake, V = compression, P = power, X = exhaust. Each stroke is half a crank turn.
+STRAND.push(
+  {
+    // Stage 1: which of the four strokes pushes the piston with force?
+    id: 'e19', stage: 1, kind: 'otto', load: 'engine', cards: true, concept: true, target: 'P',
+    choices: ['A', 'V', 'P', 'X'], solution: 'P',
+    combos: { A: 'A', V: 'V', P: 'P', X: 'X' },
+  },
+  {
+    // Stage 2: put the strokes in order. Only intake, compression, power, exhaust runs.
+    id: 's19', stage: 2, kind: 'otto', load: 'engine', concept: true,
+    choices: ['apvx', 'avpx', 'axvp', 'vapx'], solution: 'avpx',
+    combos: { avpx: 'AVPX', apvx: 'APVX', axvp: 'AXVP', vapx: 'VAPX' },
+  },
+  {
+    // Stage 3: 4 strokes = 2 turns, one power stroke. 10 turns : 2 = 5 ignitions.
+    id: 'c19', stage: 3, kind: 'otto', load: 'engine', calc: true, turns: 10,
+    choices: [2, 5, 10, 20], solution: 5,
+  },
+);
 const P = Object.fromEntries(STRAND.map((p) => [p.id, p]));
 const pick = (ids) => ids.map((id) => P[id]);
 // Each island brings two machines. Each machine has three stages: 1 pick a picture, 2 decide roughly
@@ -610,5 +631,6 @@ export const QUARRY_ORDER = pick(['e7', 'e8', 's7', 's8', 'c7', 'c8', 'f4']); //
 export const HUEGEL_ORDER = pick(['e9', 'e10', 's9', 's10', 'c9', 'c10', 'f5']); // wheelbarrow and wedge
 export const UHRTURM_ORDER = pick(['e13', 'e14', 's13', 's14', 'c13', 'c14', 'f7']); // rack and pinion, zipped with bevel gears
 export const HAFEN_ORDER = pick(['e15', 'e16', 's15', 's16', 'c15', 'c16', 'f8']); // power pulley, zipped with the chain hoist
+export const MOTOREN_ORDER = pick(['e19', 's19', 'c19']); // four-stroke first; the differential follows
 export const DAMPF_ORDER = pick(['e17', 'e18', 's17', 's18', 'c17', 'c18', 'f9']); // piston and crank drive in zipper order
 export const WERFT_ORDER = pick(['e11', 'e12', 's11', 's12', 'c11', 'c12', 'f6']); // ramp + pulley block, zipped with gears + belt

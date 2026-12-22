@@ -1098,3 +1098,91 @@ function crankIcon(p, c) {
     <circle cx="40" cy="${(20 - R).toFixed(1)}" r="2.5" fill="#FF8A3D" stroke="${INK}" stroke-width="1"/><rect x="2" y="13" width="10" height="14" fill="#C7CDD8" stroke="${INK}" stroke-width="1.2"/></svg>`;
 }
 MACHINES.crank = { scene: crankScene, animate: crankAnim, end: () => ({ th: Math.PI / 2 }), icon: crankIcon };
+
+// ------------------------------------------------------------------ four-stroke engine
+const OT = { cx: 170, top: 46, bore: 72, cylH: 120, ky: 222, r: 26, rod: 78, gy: 262 };
+const STROKE_NAME = { A: 'Ansaugen', V: 'Verdichten', P: 'Arbeiten', X: 'Ausstoßen' };
+// piston crown y for crank angle th (0 = top dead centre)
+function ottoPistonY(th) {
+  const { ky, r, rod } = OT;
+  return ky - (r * Math.cos(th) + Math.sqrt(rod * rod - (r * Math.sin(th)) ** 2)) - 22;
+}
+function ottoCyl(o) {
+  const { cx, top, bore, cylH, ky, r, gy } = OT;
+  const th = o.th || 0;
+  const step = o.step || null; // A V P X
+  const py = ottoPistonY(th);
+  const L = cx - bore / 2;
+  const inOpen = step === 'A' ? 8 : 0;
+  const exOpen = step === 'X' ? 8 : 0;
+  const gas = step === 'A' ? '#BFE3F7' : step === 'V' ? '#8FC8EE' : step === 'P' ? (o.flash ? '#FFB03B' : '#FFD9A0') : step === 'X' ? '#B8B8B8' : '#EEF2F7';
+  const dots = step === 'A' || step === 'V' ? [0, 1, 2, 3, 4, 5].map((i) => `<circle cx="${(L + 10 + ((i * 23) % (bore - 18))).toFixed(1)}" cy="${(top + 12 + ((i * 17) % Math.max(8, py - top - 20))).toFixed(1)}" r="3" fill="#2F7BC0"/>`).join('') : '';
+  const pinX = cx + r * Math.sin(th);
+  const pinY = ky - r * Math.cos(th);
+  const pistonMid = py + 14;
+  const fw = `<circle cx="${cx}" cy="${ky}" r="${r + 22}" fill="none" stroke="#4A4F5C" stroke-width="10"/>${[0, 1, 2].map((i) => { const a = th + (i * 2 * Math.PI) / 3; return `<path d="M${cx} ${ky} L${(cx + (r + 18) * Math.sin(a)).toFixed(1)} ${(ky - (r + 18) * Math.cos(a)).toFixed(1)}" stroke="#4A4F5C" stroke-width="5"/>`; }).join('')}`;
+  return `<rect x="${L - 10}" y="${top - 14}" width="${bore + 20}" height="${cylH + 14}" fill="#C7CDD8" stroke="${INK}" stroke-width="2.5"/>
+    <rect x="${L}" y="${top}" width="${bore}" height="${Math.max(0, py - top)}" fill="${gas}"/>${dots}
+    ${o.flash ? `<path d="M${cx} ${top + 4} l6 14 l12 -4 l-8 12 l10 8 l-14 0 l-6 14 l-4 -14 l-14 0 l10 -8 l-8 -12 l12 4z" fill="#FFE14D" stroke="#E2531B" stroke-width="1.5"/>` : ''}
+    <path d="M${L + 14} ${top - 14} V${top - 2 + inOpen}" stroke="${INK}" stroke-width="3"/><rect x="${L + 6}" y="${top - 4 + inOpen}" width="16" height="4" fill="#3B6EA8" stroke="${INK}" stroke-width="1"/>
+    <path d="M${L + bore - 14} ${top - 14} V${top - 2 + exOpen}" stroke="${INK}" stroke-width="3"/><rect x="${L + bore - 22}" y="${top - 4 + exOpen}" width="16" height="4" fill="#7C8597" stroke="${INK}" stroke-width="1"/>
+    <path d="M${L + 14} ${top - 14} V${top - 30} H${L - 40}" stroke="#3B6EA8" stroke-width="8" fill="none"/>
+    <path d="M${L + bore - 14} ${top - 14} V${top - 30} H${L + bore + 40}" stroke="#7C8597" stroke-width="8" fill="none"/>
+    <text x="${L - 40}" y="${top - 38}" class="sp-dim">Luft + Benzin</text><text x="${L + bore + 40}" y="${top - 38}" text-anchor="end" class="sp-dim">Abgas</text>
+    <rect x="${cx - 4}" y="${top - 22}" width="8" height="16" fill="#E7B93C" stroke="${INK}" stroke-width="1.5"/>
+    <rect x="${L + 2}" y="${py}" width="${bore - 4}" height="28" rx="2" fill="#7C8597" stroke="${INK}" stroke-width="2"/>
+    ${fw}
+    <path d="M${cx} ${pistonMid} L${pinX.toFixed(1)} ${pinY.toFixed(1)}" stroke="#3B6EA8" stroke-width="8" stroke-linecap="round"/>
+    <path d="M${cx} ${ky} L${pinX.toFixed(1)} ${pinY.toFixed(1)}" stroke="#6E4422" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${ky}" r="5" fill="${INK}"/><circle cx="${pinX.toFixed(1)}" cy="${pinY.toFixed(1)}" r="5" fill="#FF8A3D" stroke="${INK}" stroke-width="1.5"/>
+    <path d="M${cx - 60} ${gy} L${cx - 40} ${ky + 10} H${cx + 40} L${cx + 60} ${gy}Z" fill="#9AA3B5" stroke="${INK}" stroke-width="2" opacity=".5"/>`;
+}
+function ottoScene(p, g, o) {
+  const back = `<rect x="-400" y="-600" width="${W + 800}" height="${H + 1200}" fill="#EDEFF4"/>
+    <rect x="-400" y="${OT.gy}" width="${W + 800}" height="600" fill="#8C7B66" stroke="${INK}" stroke-width="2"/>`;
+  const seq = p.calc ? 'AVPX' : g.choice != null ? p.combos[g.choice] : null;
+  const cur = o.i != null ? o.i : -1;
+  const chips = seq && !p.target && !p.calc ? seq.split('').map((c, i) => `<g transform="translate(262 ${48 + i * 40})"><rect x="0" y="0" width="108" height="30" rx="8" fill="${i === cur ? (o.bad && i === o.badAt ? '#FFD1C7' : '#FFE9A8') : '#fff'}" stroke="${INK}" stroke-width="${i === cur ? 2.5 : 1.5}"/><text x="54" y="20" text-anchor="middle" font-size="12" font-weight="800">${i + 1}. ${STROKE_NAME[c]}</text></g>`).join('') : '';
+  const label = p.target && o.step ? `<text x="316" y="70" text-anchor="middle" font-size="14" font-weight="900">${STROKE_NAME[o.step]}</text>` : '';
+  const count = p.calc ? `<g transform="translate(262 60)"><rect width="108" height="70" rx="10" fill="#fff" stroke="${INK}" stroke-width="2"/><text x="54" y="22" text-anchor="middle" font-size="11" font-weight="800">Umdrehungen</text><text x="54" y="40" text-anchor="middle" font-size="16" font-weight="900">${o.turns != null ? o.turns : 0} / ${p.turns}</text><text x="54" y="60" text-anchor="middle" font-size="11" font-weight="800">💥 Zündungen: ${o.fires != null ? o.fires : '?'}</text></g>` : '';
+  const hint = g.choice == null && !p.calc ? `<text x="316" y="140" text-anchor="middle" class="sp-dim">${p.cards ? 'Tippe auf ein Bild.' : 'Wähle eine Reihenfolge.'}</text>` : '';
+  const wrong = o.wrong ? `<text x="300" y="${p.target ? 120 : 228}" font-size="30" font-weight="900" fill="#FF5A36">✗</text>` : '';
+  return `<svg class="simple otto" viewBox="0 0 ${W} ${H}" role="img" aria-label="Viertaktmotor"><defs>${arrowDefs()}</defs>
+    ${back}${ottoCyl(o)}${chips}${label}${count}${hint}${wrong}</svg>`;
+}
+function ottoAnim(svg, p, choice, out, redraw) {
+  if (p.calc) {
+    const T = 3800;
+    return { T, frame: (q) => { const th = q * p.turns * 2 * Math.PI; const k = Math.floor(th / Math.PI) % 4; const step = 'AVPX'[k]; const half = th / Math.PI; const fires = Math.floor((half + 2) / 4); const flash = step === 'P' && half % 1 < 0.25; redraw({ th, step, flash, turns: Math.min(p.turns, Math.floor(q * p.turns + 1e-6)), fires: q >= 1 ? p.turns / 2 : fires }); } };
+  }
+  const seq = p.combos[choice];
+  if (p.target) {
+    // one stroke: down for A and P, up for V and X
+    const down = seq === 'A' || seq === 'P';
+    const from = down ? 0 : Math.PI;
+    const spin = seq === 'P' && out.ok ? 3 : 1;
+    return { T: 2600, frame: (q) => { const e = ease(c01(q / 0.7)); redraw({ th: from + Math.PI * spin * e, step: seq === 'P' && spin > 1 && e > 0.34 ? 'P' : seq, flash: seq === 'P' && q < 0.25, wrong: !out.ok && q > 0.8 }); } };
+  }
+  const badAt = out.ok ? -1 : seq === 'AVPX' ? -1 : seq.indexOf('P');
+  const steps = out.ok ? 4 : badAt + 1;
+  const T = 800 * steps + 400;
+  return { T, frame: (q) => {
+    const t = Math.min(steps, (q * T) / 800);
+    const i = Math.min(steps - 1, Math.floor(t));
+    const c = seq[i % 4];
+    const flash = c === 'P' && t - i < 0.3 && (out.ok || out.why === 'weak');
+    redraw({ th: t * Math.PI, step: c, i: i % 4, flash, bad: !out.ok && i === badAt, badAt, wrong: !out.ok && t >= steps - 0.2 });
+  } };
+}
+function ottoIcon(p, c) {
+  const seq = p.combos[c];
+  if (p.target) {
+    const down = seq === 'A' || seq === 'P';
+    const gas = seq === 'A' ? '#BFE3F7' : seq === 'V' ? '#8FC8EE' : seq === 'P' ? '#FFB03B' : '#B8B8B8';
+    const py = down ? 26 : 12;
+    return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true"><rect x="16" y="4" width="28" height="34" fill="#C7CDD8" stroke="${INK}" stroke-width="1.5"/><rect x="18" y="6" width="24" height="${py - 6}" fill="${gas}"/>${seq === 'P' ? '<path d="M30 6 l3 6 l5 -2 l-3 5 l4 3 l-6 0 l-3 6 l-2 -6 l-6 0 l4 -3 l-3 -5 l5 2z" fill="#FFE14D" stroke="#E2531B" stroke-width=".8"/>' : ''}<rect x="18" y="${py}" width="24" height="7" fill="#7C8597" stroke="${INK}" stroke-width="1"/><path d="M50 ${down ? 10 : 30} V${down ? 30 : 10}" stroke="${INK}" stroke-width="2" marker-end="url(#mh-1B2140)"/><defs>${arrowDefs()}</defs>${seq === 'A' ? '<rect x="20" y="2" width="6" height="3" fill="#3B6EA8"/>' : ''}${seq === 'X' ? '<rect x="34" y="2" width="6" height="3" fill="#7C8597"/>' : ''}</svg>`;
+  }
+  const col = { A: '#BFE3F7', V: '#8FC8EE', P: '#FFB03B', X: '#B8B8B8' };
+  return `<svg viewBox="0 0 60 40" width="56" height="38" aria-hidden="true">${seq.split('').map((ch, i) => `<rect x="${2 + i * 14.5}" y="10" width="12" height="20" rx="3" fill="${col[ch]}" stroke="${INK}" stroke-width="1.2"/><text x="${8 + i * 14.5}" y="24" text-anchor="middle" font-size="9">${{ A: '💨', V: '🗜️', P: '💥', X: '🌫️' }[ch]}</text>`).join('')}</svg>`;
+}
+MACHINES.otto = { scene: ottoScene, animate: ottoAnim, end: (p) => (p.calc ? { th: 0, turns: p.turns, fires: p.turns / 2 } : { th: 0, step: 'P' }), icon: ottoIcon };
