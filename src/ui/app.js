@@ -337,6 +337,12 @@ function variantVars(p) {
   if (m === 'pulley') return { w: p.weight, s: p.strength, h: p.height, rope: p.rope, k: p.solution, r: p.height * p.solution, lead };
   if (m === 'kraft') return { w: p.weight, s: p.strength, b: p.solution, k: p.solution / 8, lead };
   if (m === 'tempo') return { v: p.speed, b: p.solution, lead };
+  if (m === 'piston') return { w: p.weight, pr: p.pressure, A: p.solution, lead };
+  if (m === 'crank') return { s: p.stroke, r: p.solution, lead };
+  if (m === 'otto') return { t: p.turns, k: p.solution, lead };
+  if (m === 'differ') return { c: p.cage, i: p.inner, o: p.solution, c2: 2 * p.cage, lead };
+  if (m === 'recoil') return { M: p.mass, m: p.sack, v: p.v, u: p.solution, mv: p.sack * p.v, lead };
+  if (m === 'jet') return { f: p.fuel, r: p.ratio, o: p.solution, lead };
   return { w: p.weight, s: p.strength, h: p.height, L: p.solution, space: p.space, wh: p.weight * p.height, lead };
 }
 function ptx(p, key, vars = {}) {
@@ -1427,7 +1433,7 @@ const actions = {
   spStart() {
     const g = S.sp.g;
     if (g.choice == null) {
-      S.rix = t('simple.needChoice');
+      S.rix = t(S.sp.g.puzzle.calc ? 'simple.pickNumber' : 'simple.needChoice');
       S.rixMood = '';
       return;
     }

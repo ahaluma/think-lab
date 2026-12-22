@@ -138,13 +138,93 @@ export function tempoVariant(rnd, n = 0) {
   };
 }
 
-export const VARIANTS = { lever: leverVariant, ramp: rampVariant, wheel: wheelVariant, pulley: pulleyVariant, kraft: kraftVariant, tempo: tempoVariant };
+const story = (rnd) => Math.floor(rnd() * 4);
+const sorted = (xs) => [...new Set(xs)].sort((a, b) => a - b);
+
+/** Steam piston: the steam presses pr kg on every cm². Take the smallest piston that lifts the hammer. */
+export const AREAS = [20, 30, 40, 50, 60, 80, 100, 120];
+export function pistonVariant(rnd, n = 0) {
+  const opts = [];
+  for (let i = 1; i < AREAS.length - 1; i++) for (const pr of [4, 5, 6, 8]) {
+    const w = AREAS[i] * pr;
+    if (w <= 600) opts.push({ i, pr, w });
+  }
+  const o = pick(rnd, opts);
+  const lo = Math.max(0, Math.min(o.i - 2 + Math.floor(rnd() * 2), AREAS.length - 4));
+  const choices = AREAS.slice(lo, lo + 4);
+  return {
+    id: `pv-piston-${n}`, variant: true, story: story(rnd), stage: 3, kind: 'piston', load: 'hammer', calc: true,
+    weight: o.w, pressure: o.pr, choices, solution: AREAS[o.i],
+    combos: Object.fromEntries(choices.map((a) => [a, [a, o.pr]])),
+  };
+}
+
+/** Crank drive: the piston travels `stroke` cm, so the pin sits stroke : 2 from the middle. */
+export function crankVariant(rnd, n = 0) {
+  const stroke = pick(rnd, [40, 50, 60, 70, 80, 90]);
+  const r = stroke / 2;
+  const choices = sorted([r - 10, r, r + 10, stroke]);
+  return {
+    id: `pv-crank-${n}`, variant: true, story: story(rnd), stage: 3, kind: 'crank', load: 'saw', calc: true, stroke,
+    choices, solution: r, combos: Object.fromEntries(choices.map((c) => [c, [c, true]])),
+  };
+}
+
+/** Four-stroke engine: one ignition every 2 crank turns. */
+export function ottoVariant(rnd, n = 0) {
+  const turns = pick(rnd, [4, 6, 8, 12, 14, 16, 20]);
+  const k = turns / 2;
+  return {
+    id: `pv-otto-${n}`, variant: true, story: story(rnd), stage: 3, kind: 'otto', load: 'engine', calc: true, turns,
+    choices: sorted([k - 1, k, k + 1, turns]), solution: k,
+  };
+}
+
+/** Differential: the cage turns as often as the average of both wheels, so outer = 2 × cage − inner. */
+export function differVariant(rnd, n = 0) {
+  const cage = pick(rnd, [6, 8, 10, 12, 15]);
+  const inner = cage - pick(rnd, [1, 2, 3, 4]);
+  const outer = 2 * cage - inner;
+  return {
+    id: `pv-differ-${n}`, variant: true, story: story(rnd), stage: 3, kind: 'differ', load: 'car', calc: true, cage, inner,
+    choices: sorted([inner, cage, outer, outer + 2]), solution: outer,
+  };
+}
+
+/** Recoil on a skateboard: sack × speed = you × your speed. Always a whole answer. */
+export function recoilVariant(rnd, n = 0) {
+  const opts = [];
+  for (const mass of [30, 40, 50, 60]) for (const sack of [5, 6, 8, 10, 12]) for (const u of [1, 2, 3]) {
+    const v = (u * mass) / sack;
+    if (Number.isInteger(v) && v <= 12 && v > u + 1) opts.push({ mass, sack, u, v });
+  }
+  const o = pick(rnd, opts);
+  return {
+    id: `pv-recoil-${n}`, variant: true, story: story(rnd), stage: 3, kind: 'recoil', mode: 'skate', load: 'rocket', calc: true,
+    mass: o.mass, sack: o.sack, v: o.v, choices: sorted([o.u - 1, o.u, o.u + 1, o.v].filter((x) => x >= 1)), solution: o.u,
+  };
+}
+
+/** Rocket: for every kg of fuel it needs `ratio` kg of oxygen. */
+export function jetVariant(rnd, n = 0) {
+  const fuel = pick(rnd, [10, 15, 20, 25, 30, 40]);
+  const ratio = pick(rnd, [2, 3]);
+  const o = fuel * ratio;
+  return {
+    id: `pv-jet-${n}`, variant: true, story: story(rnd), stage: 3, kind: 'jet', mode: 'fly', load: 'rocket', calc: true, fuel, ratio,
+    choices: sorted([fuel, o, o + fuel, 2 * o]), solution: o,
+  };
+}
+
+export const VARIANTS = { lever: leverVariant, ramp: rampVariant, wheel: wheelVariant, pulley: pulleyVariant, kraft: kraftVariant, tempo: tempoVariant,
+  piston: pistonVariant, crank: crankVariant, otto: ottoVariant, differ: differVariant, recoil: recoilVariant, jet: jetVariant };
 const lineOf = (p) => p.line || p.kind;
 
 /**
  * The machines the Werkstatt can practise: those whose number step the child has solved.
  */
-export const CALC_OF = { lever: 'c1', ramp: 'c2', wheel: 'c3', pulley: 'c4', kraft: 'c5', tempo: 'c6' };
+export const CALC_OF = { lever: 'c1', ramp: 'c2', wheel: 'c3', pulley: 'c4', kraft: 'c5', tempo: 'c6',
+  piston: 'c17', crank: 'c18', otto: 'c19', differ: 'c20', recoil: 'c21', jet: 'c22' };
 export function practiceMachines(solvedIds) {
   return Object.keys(CALC_OF).filter((m) => solvedIds.includes(CALC_OF[m]));
 }
